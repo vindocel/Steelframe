@@ -1,0 +1,131 @@
+package steelframe.api.widget;
+
+import java.util.List;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Util;
+import net.neoforged.neoforge.fluids.FluidStack;
+import steelframe.api.Steelframe;
+import steelframe.api.paint.Canvas;
+import steelframe.api.style.Style;
+
+/**
+ * The liquid gauge of the author's mods, the liquid counterpart of the energy bar: a framed tank 64 pixels tall whose
+ * interior fills from the bottom with the liquid's own animated texture and color (at 80% of its opacity), with a
+ * shimmering reflection running over the liquid (42 frames, in step with the energy bar) and the frame with its level
+ * marks on top. Width from 18 to 30 pixels: narrower tanks drop central columns, never stretch the frame or the marks
+ * (origin: Dimensional Flux Miner {@code FluidGauge} and Bigger Reactors Rework {@code GaugeBar}, by the same author).
+ * Its tooltip shows the liquid and the amount, unless the mod gives its own.
+ */
+public final class FluidGauge extends Widget<FluidGauge> {
+
+    private static final Identifier EMPTY = Steelframe.id("textures/gui/gauge/fluid_empty.png");
+    private static final Identifier MARKS = Steelframe.id("textures/gui/gauge/fluid_marks.png");
+    private static final Identifier SHIMMER = Steelframe.id("textures/gui/gauge/fluid_shimmer_sheet.png");
+    /** Textures of the gauge, protected from resource packs by the library. */
+    public static final Identifier[] TEXTURES = {EMPTY, MARKS, SHIMMER};
+
+    /** Widest gauge (the art's own width) and narrowest one. */
+    public static final int MAX_WIDTH = 30, MIN_WIDTH = 18;
+    /** Height of the gauge. */
+    public static final int HEIGHT = 64;
+    private static final int FRAME = 3, INTERIOR = HEIGHT - 2 * FRAME, FRAMES = 42;
+    private static final long FRAME_MS = 100;
+    private static final float OPACITY = 0.8F;
+
+    private final Supplier<FluidStack> fluid;
+    private final DoubleSupplier capacity;
+
+    private FluidGauge(Supplier<FluidStack> fluid, DoubleSupplier capacity) {
+        super(MAX_WIDTH, HEIGHT);
+        this.fluid = fluid;
+        this.capacity = capacity;
+        tooltip(() -> {
+            FluidStack stack = fluid.get();
+            String amount = String.format("%,d / %,d mB", stack.getAmount(), (long) capacity.getAsDouble());
+            return stack.isEmpty() ? List.of(Component.literal(amount))
+                    : List.of(stack.getHoverName(), Component.literal(amount));
+        });
+    }
+
+    /** A gauge of the liquid {@code fluid} returns, out of {@code capacity} mB. */
+    public static FluidGauge of(Supplier<FluidStack> fluid, DoubleSupplier capacity) {
+        return new FluidGauge(fluid, capacity);
+    }
+
+    /** Only the width counts (18 to 30); the height is always 64. */
+    @Override
+    public FluidGauge size(int width, int height) {
+        return super.size(Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, width)), HEIGHT);
+    }
+
+    @Override
+    public FluidGauge width(int width) {
+        return size(width, HEIGHT);
+    }
+
+    @Override
+    protected boolean focusable() {
+        return false;
+    }
+
+    @Override
+    protected void paint(Canvas c, Style style, WidgetState state, int mouseX, int mouseY) {
+        int chrome = c.theme().chrome(0xFFFFFFFF);
+        frameTexture(c, EMPTY, chrome);
+        FluidStack stack = fluid.get();
+        int bottom = HEIGHT - FRAME;
+        int top = bottom - filled(stack, capacity.getAsDouble());
+        if (top < bottom) {
+            liquid(c, top, stack);
+            int frameV = (int) ((Util.getMillis() / FRAME_MS) % FRAMES) * HEIGHT;
+            int shimmerU = FRAME + (MAX_WIDTH - width) / 2; // keeps the diagonal reflection whole when narrower
+            c.texture(SHIMMER, x + FRAME, y + top, width - 2 * FRAME, bottom - top, shimmerU, frameV + top,
+                    width - 2 * FRAME, bottom - top, MAX_WIDTH, HEIGHT * FRAMES, 0xFFFFFFFF);
+        }
+        frameTexture(c, MARKS, chrome);
+    }
+
+    /** The frame art at this width: the left part and the right part, central columns left out. */
+    private void frameTexture(Canvas c, Identifier texture, int tint) {
+        int split = width - 2 * FRAME;
+        c.texture(texture, x, y, split, HEIGHT, 0, 0, split, HEIGHT, MAX_WIDTH, HEIGHT, tint);
+        c.texture(texture, x + split, y, width - split, HEIGHT, split + MAX_WIDTH - width, 0, width - split, HEIGHT,
+                MAX_WIDTH, HEIGHT, tint);
+    }
+
+    private static int filled(FluidStack stack, double capacity) {
+        if (stack.isEmpty() || !(capacity > 0)) return 0;
+        return (int) Math.max(1, Math.min(INTERIOR, INTERIOR * (double) stack.getAmount() / capacity));
+    }
+
+    /** Interior rows {@code top..HEIGHT - FRAME} tiled with the liquid's still sprite, tinted with its color. */
+    private void liquid(Canvas c, int top, FluidStack stack) {
+        FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
+                .get(stack.getFluid().defaultFluidState());
+        TextureAtlasSprite sprite = model.stillMaterial().sprite();
+        int tint = model.fluidTintSource() != null ? model.fluidTintSource().colorAsStack(stack) : 0xFFFFFFFF;
+        int color = ARGB.color(Math.round(ARGB.alpha(tint) * OPACITY), tint);
+        int spriteWidth = sprite.contents().width(), spriteHeight = sprite.contents().height();
+        int atlasWidth = Math.round(spriteWidth / (sprite.getU1() - sprite.getU0()));
+        int atlasHeight = Math.round(spriteHeight / (sprite.getV1() - sprite.getV0()));
+        float spriteU = sprite.getU0() * atlasWidth, spriteV = sprite.getV0() * atlasHeight;
+        for (int tileY = FRAME; tileY < HEIGHT - FRAME; tileY += 16) {
+            int drawY = Math.max(tileY, top);
+            int drawHeight = Math.min(tileY + 16, HEIGHT - FRAME) - drawY;
+            if (drawHeight <= 0) continue;
+            for (int tileX = FRAME; tileX < width - FRAME; tileX += 16) {
+                int drawWidth = Math.min(16, width - FRAME - tileX);
+                c.texture(sprite.atlasLocation(), x + tileX, y + drawY, drawWidth, drawHeight,
+                        spriteU, spriteV + (drawY - tileY) * spriteHeight / 16.0F,
+                        drawWidth * spriteWidth / 16, drawHeight * spriteHeight / 16, atlasWidth, atlasHeight, color);
+            }
+        }
+    }
+}

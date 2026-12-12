@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "steelframe_example:block/example_machine" }
+  }
+}

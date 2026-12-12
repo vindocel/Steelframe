@@ -1,0 +1,101 @@
+package steelframe.api.screen;
+
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+import steelframe.impl.client.ClientScreens;
+
+/**
+ * A Steelframe screen without a menu (settings, a guide, a showcase): the panel centered on the screen, with its home
+ * content, side tabs and windows, described in {@link #build}. Escape or {@link #onClose()} returns to the parent.
+ */
+public abstract class SteelframeScreen extends Screen implements SteelframeAreas {
+
+    private final ScreenBuilder spec = new ScreenBuilder();
+    private ScreenHost host;
+    @Nullable
+    private final Screen parent;
+
+    /**
+     * A screen without a menu.
+     *
+     * @param title  the title, written at the top of the panel
+     * @param parent the screen Escape returns to, or null to return to the game
+     */
+    protected SteelframeScreen(Component title, @Nullable Screen parent) {
+        super(title);
+        this.parent = parent;
+    }
+
+    /** Describes the screen; called each time it is laid out. */
+    protected abstract void build(ScreenBuilder screen);
+
+    /** Opens a window of this screen (or brings it to the front). */
+    public void openWindow(Window window) {
+        host.open(window);
+    }
+
+    @Override
+    protected void init() {
+        ScreenBuilder fresh = new ScreenBuilder();
+        build(fresh);
+        if (host == null) host = new ScreenHost(fresh, title);
+        else host = host.rebuild(fresh);
+        host.layout((width - fresh.width) / 2, Math.max(32, (height - fresh.height) / 2), width, height);
+    }
+
+    @Override
+    public List<Rect2i> steelframeAreas() {
+        return host.extraAreas();
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        boolean covered = host.covered(mouseX, mouseY);
+        super.extractRenderState(g, covered ? -10000 : mouseX, covered ? -10000 : mouseY, partialTick);
+        host.renderPanel(g, font);
+        host.renderContent(g, font, mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        return host.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return host.mouseReleased(event) || super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        return host.mouseDragged(event, dx, dy) || super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return host.mouseScrolled(mouseX, mouseY, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        return host.keyPressed(event) || super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        return host.charTyped(event) || super.charTyped(event);
+    }
+
+    @Override
+    public void onClose() {
+        host.closeAll();
+        ClientScreens.set(parent);
+    }
+}

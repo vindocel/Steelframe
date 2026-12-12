@@ -1,0 +1,86 @@
+package steelframe.api.style;
+
+import org.jspecify.annotations.Nullable;
+import steelframe.api.icon.Icon;
+import steelframe.api.paint.Canvas;
+import steelframe.api.theme.StatusColor;
+import steelframe.api.widget.WidgetState;
+
+/**
+ * How the components are painted. Widgets, layout and input are shared; a style only decides the look of each
+ * primitive in each {@link WidgetState}. {@link Styles#STEELFRAME} is the Steelframe look; a plain vanilla-like style
+ * comes in a later version, and a mod may implement its own.
+ *
+ * <p>Every method paints inside the rectangle it receives, in GUI pixels, with the colors of the canvas theme.
+ */
+public interface Style {
+
+    /** A panel with its frame, which lies {@link Metrics#BAND} pixels outside it. */
+    default void panel(Canvas c, int x, int y, int width, int height) {
+        c.steelframePanel(x, y, width, height);
+    }
+
+    /** An ear holding side tabs, {@link Metrics#EAR} wide, beside the panel. */
+    default void ear(Canvas c, int x, int y, int height, boolean leftSide) {
+        c.steelframeEar(x, y, height, leftSide);
+    }
+
+    /** A read-out well (the glass display in the Steelframe look). */
+    default void display(Canvas c, int x, int y, int width, int height) {
+        c.steelframeGlass(x, y, width, height);
+    }
+
+    /** Text color inside a read-out. */
+    default int displayText(Canvas c) {
+        return c.theme().accent().displayText();
+    }
+
+    /** Label color inside a read-out. */
+    default int displayLabel(Canvas c) {
+        return c.theme().accent().displayLabel();
+    }
+
+    /** Frame and fill of a button (text, icon, tab and action buttons). */
+    void button(Canvas c, int x, int y, int width, int height, WidgetState state);
+
+    /** Pixels the content of a button moves down while it is pressed. */
+    default int pressOffset(WidgetState state) {
+        return state.showsPress() ? 1 : 0;
+    }
+
+    /** Color of a button label. */
+    int buttonLabel(Canvas c, WidgetState state, int requested);
+
+    /** Tint of an icon on a button: white for library icons, their own colors for mod icons, grey when disabled. */
+    int iconTint(Canvas c, WidgetState state, Icon icon);
+
+    /** The keyboard focus ring around a component (only when {@code state.showsFocus()}). */
+    void focusRing(Canvas c, int x, int y, int width, int height, WidgetState state);
+
+    /**
+     * An on/off switch; {@code state.active()} is on, lit in the accent or in {@code status} when it is not null. Size
+     * from {@link Metrics#SWITCH_WIDTH}.
+     */
+    void toggle(Canvas c, int x, int y, WidgetState state, @Nullable StatusColor status);
+
+    /**
+     * A selector of cells in the switch frame, {@code height} tall and {@link Metrics#selectorWidth(int, int)} wide;
+     * the cell {@code selected} is lit in {@code lit} ({top, left, fill}, opaque) or in the accent when it is null.
+     *
+     * @param hoveredCell the cell under the mouse, or -1
+     */
+    void selector(Canvas c, int x, int y, int cells, int height, int selected, int @Nullable [] lit, int hoveredCell,
+                  WidgetState state);
+
+    /** A slider: track {@code width} wide, lit up to {@code fraction} (0..1), with its knob. */
+    void slider(Canvas c, int x, int y, int width, double fraction, WidgetState state);
+
+    /** The well of a text field (glass in the Steelframe look); the text is drawn by the field. */
+    void field(Canvas c, int x, int y, int width, int height, WidgetState state);
+
+    /** A segmented gauge of {@link Metrics#GAUGE_SEGMENTS} segments, filled to {@code fraction} in {@code argb}. */
+    void gauge(Canvas c, int x, int y, int width, int height, double fraction, int argb, int idleArgb);
+
+    /** A row of a list: a wash and outline in {@code argb}; selected rows take the accent outline. */
+    void listRow(Canvas c, int x, int y, int width, int height, int argb, WidgetState state);
+}

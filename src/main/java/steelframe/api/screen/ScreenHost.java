@@ -1,0 +1,390 @@
+package steelframe.api.screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+import steelframe.api.icon.Icons;
+import steelframe.api.paint.Canvas;
+import steelframe.api.style.Metrics;
+import steelframe.api.theme.Theme;
+import steelframe.api.widget.Button;
+import steelframe.api.widget.WidgetHost;
+
+/**
+ * The engine behind every Steelframe screen: the panel and its title, the side tabs on their ears, the home content
+ * and the floating windows, with their painting, z-order, drag, kept positions and input (origin of the behavior:
+ * Dimensional Flux {@code GuiPopupHost}, {@code GuiPopupCore} and {@code GuiTabCore}, by the same author).
+ */
+final class ScreenHost {
+
+    /** Where each window was left, as its offset from its default position, while the game runs. */
+    private static final Map<String, int[]> OFFSETS = new HashMap<>();
+    private static final int CASCADE = Metrics.WINDOW_BAR + 4;
+    private static final int TITLE_COLOR = Theme.TEXT;
+
+    private final ScreenBuilder spec;
+    private final Component title;
+    private int panelX, panelY, screenWidth, screenHeight;
+    private Panel home;
+    private final WidgetHost tabs = new WidgetHost();
+    private final List<OpenWindow> windows = new ArrayList<>();
+    @Nullable
+    private OpenWindow dragging;
+    private double grabX, grabY;
+    /** What took the current mouse press: a window, the home, the tabs, or nothing. */
+    @Nullable
+    private Object pressTarget;
+    private int leftTabs, rightTabs;
+    /** Windows to open again after the next layout, when the screen was rebuilt with them open. */
+    private final List<Window> reopen = new ArrayList<>();
+
+    ScreenHost(ScreenBuilder spec, Component title) {
+        this.spec = spec;
+        this.title = title;
+        this.home = new Panel(this, spec.width, spec.height);
+    }
+
+    /** Lays the screen out with the panel's top-left corner at (x, y); open windows keep their place. */
+    void layout(int x, int y, int screenWidth, int screenHeight) {
+        this.panelX = x;
+        this.panelY = y;
+        this.screenWidth = screenWidth;
+        this.screenHeight = screenHeight;
+        home = new Panel(this, spec.width, spec.height);
+        spec.home.accept(home);
+        home.host().style(spec.style);
+        tabs.clear();
+        tabs.style(spec.style);
+        leftTabs = rightTabs = 0;
+        for (Tab tab : spec.tabs) {
+            int index = tab.isLeft() ? leftTabs++ : rightTabs++;
+            int earX = tab.isLeft() ? panelX - Metrics.EAR : panelX + spec.width;
+            int bx = earX + (tab.isLeft() ? Metrics.TAB_BUTTON_INSET : Metrics.EAR - Metrics.TAB_BUTTON_INSET - Metrics.TAB_BUTTON);
+            int by = earTop() + 4 + index * Metrics.TAB_PITCH;
+            Window window = tab.window();
+            Button button = Button.icon(tab.icon(), () -> {
+                if (window != null) toggle(window);
+                Runnable action = tab.action();
+                if (action != null) action.run();
+            }).tooltip(tab.tooltip()).size(Metrics.TAB_BUTTON, Metrics.TAB_BUTTON);
+            if (window != null) button.activeWhen(() -> isOpen(window.key()));
+            tabs.add(button.at(bx, by));
+        }
+        for (OpenWindow window : windows) place(window, false);
+        for (Window window : reopen) open(window);
+        reopen.clear();
+    }
+
+    /** A host for a rebuilt description of the same screen, which opens the windows open now again. */
+    ScreenHost rebuild(ScreenBuilder fresh) {
+        ScreenHost next = new ScreenHost(fresh, title);
+        for (OpenWindow window : windows) next.reopen.add(window.spec);
+        return next;
+    }
+
+    private int earTop() {
+        return panelY + 4;
+    }
+
+    private Theme theme() {
+        return spec.theme.get();
+    }
+
+    // ---- windows ---------------------------------------------------------------------------------------------------
+
+    /** Opens a window, or brings it to the front if a window with its key is open. */
+    void open(Window window) {
+        OpenWindow existing = find(window.key());
+        if (existing != null) {
+            windows.remove(existing);
+            windows.add(existing);
+            return;
+        }
+        OpenWindow opened = new OpenWindow(window);
+        place(opened, true);
+        windows.add(opened);
+    }
+
+    /** Opens the window, or closes it when it is open (a tab's behavior). */
+    void toggle(Window window) {
+        OpenWindow existing = find(window.key());
+        if (existing != null) close(existing);
+        else open(window);
+    }
+
+    boolean isOpen(String key) {
+        return find(key) != null;
+    }
+
+    void close(String key) {
+        OpenWindow window = find(key);
+        if (window != null) close(window);
+    }
+
+    void closeAll() {
+        for (OpenWindow window : List.copyOf(windows)) close(window);
+    }
+
+    private void close(OpenWindow window) {
+        windows.remove(window);
+        if (dragging == window) dragging = null;
+        Runnable action = window.spec.closeAction();
+        if (action != null) action.run();
+    }
+
+    @Nullable
+    private OpenWindow find(String key) {
+        for (OpenWindow window : windows) {
+            if (window.spec.key().equals(key)) return window;
+        }
+        return null;
+    }
+
+    /** Default position: centered over the panel; then the kept offset; then cascaded off other windows. */
+    private void place(OpenWindow window, boolean cascade) {
+        int defaultX = panelX + (spec.width - window.spec.width()) / 2;
+        int defaultY = panelY + (spec.height - window.outerHeight()) / 2;
+        int[] offset = OFFSETS.getOrDefault(window.spec.key(), new int[2]);
+        window.x = defaultX + offset[0];
+        window.y = defaultY + offset[1];
+        if (cascade) {
+            for (int i = 0; i < 12 && overlapsAnother(window); i++) {
+                window.x += CASCADE;
+                window.y += CASCADE;
+            }
+        }
+        keepOnScreen(window);
+        window.defaultX = defaultX;
+        window.defaultY = defaultY;
+    }
+
+    private boolean overlapsAnother(OpenWindow window) {
+        for (OpenWindow other : windows) {
+            if (other != window && Math.abs(other.x - window.x) < CASCADE && Math.abs(other.y - window.y) < CASCADE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void keepOnScreen(OpenWindow window) {
+        int band = Metrics.BAND;
+        window.x = Math.max(band, Math.min(screenWidth - window.spec.width() - band, window.x));
+        window.y = Math.max(band, Math.min(screenHeight - window.outerHeight() - band, window.y));
+    }
+
+    @Nullable
+    private OpenWindow windowAt(double mouseX, double mouseY) {
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (windows.get(i).contains(mouseX, mouseY)) return windows.get(i);
+        }
+        return null;
+    }
+
+    /** Whether the point is on a window, so the screen below must not react to it. */
+    boolean covered(double mouseX, double mouseY) {
+        return windowAt(mouseX, mouseY) != null;
+    }
+
+    // ---- painting --------------------------------------------------------------------------------------------------
+
+    /** The panel, its ears and title: drawn first, under the slots and items. */
+    void renderPanel(GuiGraphicsExtractor g, Font font) {
+        Canvas c = Canvas.of(g, font, theme()).withStyle(spec.style);
+        c.panel(panelX, panelY, spec.width, spec.height);
+        if (leftTabs > 0) c.ear(panelX - Metrics.EAR, earTop(), 8 + leftTabs * Metrics.TAB_PITCH - 4, true);
+        if (rightTabs > 0) c.ear(panelX + spec.width, earTop(), 8 + rightTabs * Metrics.TAB_PITCH - 4, false);
+        if (spec.title) c.scrollingPanelText(title.getString(), panelX + 8, panelY + 6, spec.width - 16, TITLE_COLOR);
+    }
+
+    /** Home content, tabs and windows: drawn over the slots; windows over everything. */
+    void renderContent(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
+        Theme theme = theme();
+        boolean covered = covered(mouseX, mouseY);
+        int hx = covered ? -10000 : mouseX, hy = covered ? -10000 : mouseY;
+        g.pose().pushMatrix();
+        g.pose().translate(panelX, panelY);
+        Canvas home = Canvas.of(g, font, theme).withStyle(spec.style);
+        this.home.paintAll(home);
+        this.home.host().render(home, hx - panelX, hy - panelY, mouseX, mouseY);
+        g.pose().popMatrix();
+        tabs.render(Canvas.of(g, font, theme).withStyle(spec.style), hx, hy);
+        OpenWindow top = windowAt(mouseX, mouseY);
+        for (OpenWindow window : windows) {
+            boolean hovered = window == top;
+            g.nextStratum();
+            g.pose().pushMatrix();
+            g.pose().translate(window.x, window.y);
+            Canvas c = Canvas.of(g, font, theme).withStyle(spec.style);
+            int wx = hovered ? mouseX - window.x : -10000, wy = hovered ? mouseY - window.y : -10000;
+            c.panel(0, 0, window.spec.width(), window.outerHeight());
+            window.chrome.render(c, wx, wy, mouseX, mouseY);
+            c.scrollingPanelText(window.spec.title().getString(), 5 + Metrics.CLOSE_BUTTON + 4, 6,
+                    window.spec.width() - Metrics.CLOSE_BUTTON - 14, TITLE_COLOR);
+            g.pose().translate(0, Metrics.WINDOW_BAR);
+            window.panel.paintAll(c);
+            window.panel.host().render(c, wx, wy - Metrics.WINDOW_BAR, mouseX, mouseY);
+            g.pose().popMatrix();
+        }
+    }
+
+    // ---- areas for recipe viewers ----------------------------------------------------------------------------------
+
+    /** The areas outside the panel: tab ears and every window with its band, in screen coordinates. */
+    List<Rect2i> extraAreas() {
+        List<Rect2i> areas = new ArrayList<>();
+        int earHeight = Metrics.TAB_PITCH;
+        if (leftTabs > 0) areas.add(new Rect2i(panelX - Metrics.EAR, earTop(), Metrics.EAR, 8 + leftTabs * earHeight));
+        if (rightTabs > 0) areas.add(new Rect2i(panelX + spec.width, earTop(), Metrics.EAR, 8 + rightTabs * earHeight));
+        for (OpenWindow window : windows) {
+            areas.add(new Rect2i(window.x - Metrics.BAND, window.y - Metrics.BAND,
+                    window.spec.width() + 2 * Metrics.BAND, window.outerHeight() + 2 * Metrics.BAND + 2));
+        }
+        return areas;
+    }
+
+    // ---- input -----------------------------------------------------------------------------------------------------
+
+    boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        OpenWindow window = windowAt(event.x(), event.y());
+        if (window != null) {
+            windows.remove(window);
+            windows.add(window);
+            pressTarget = window;
+            double lx = event.x() - window.x, ly = event.y() - window.y;
+            if (window.chrome.mouseClicked(shift(event, window.x, window.y), doubleClick)) return true;
+            if (ly < Metrics.WINDOW_BAR) {
+                if (event.button() == 0) {
+                    dragging = window;
+                    grabX = lx;
+                    grabY = ly;
+                }
+                return true;
+            }
+            window.panel.host().mouseClicked(shift(event, window.x, window.y + Metrics.WINDOW_BAR), doubleClick);
+            return true;
+        }
+        if (tabs.mouseClicked(event, doubleClick)) {
+            pressTarget = tabs;
+            return true;
+        }
+        if (home.host().mouseClicked(shift(event, panelX, panelY), doubleClick)) {
+            pressTarget = home;
+            return true;
+        }
+        pressTarget = null;
+        return false;
+    }
+
+    boolean mouseReleased(MouseButtonEvent event) {
+        if (dragging != null) {
+            OpenWindow window = dragging;
+            dragging = null;
+            OFFSETS.put(window.spec.key(), new int[]{window.x - window.defaultX, window.y - window.defaultY});
+            return true;
+        }
+        Object target = pressTarget;
+        pressTarget = null;
+        if (target instanceof OpenWindow window) {
+            window.chrome.mouseReleased(shift(event, window.x, window.y));
+            window.panel.host().mouseReleased(shift(event, window.x, window.y + Metrics.WINDOW_BAR));
+            return true;
+        }
+        if (target == tabs) return tabs.mouseReleased(event);
+        if (target == home) return home.host().mouseReleased(shift(event, panelX, panelY));
+        return false;
+    }
+
+    boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragging != null) {
+            dragging.x = (int) Math.round(event.x() - grabX);
+            dragging.y = (int) Math.round(event.y() - grabY);
+            keepOnScreen(dragging);
+            return true;
+        }
+        if (pressTarget instanceof OpenWindow window) {
+            return window.panel.host().mouseDragged(shift(event, window.x, window.y + Metrics.WINDOW_BAR), dx, dy);
+        }
+        if (pressTarget == home) return home.host().mouseDragged(shift(event, panelX, panelY), dx, dy);
+        return pressTarget == tabs && tabs.mouseDragged(event, dx, dy);
+    }
+
+    boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        OpenWindow window = windowAt(mouseX, mouseY);
+        if (window != null) {
+            window.panel.host().mouseScrolled(mouseX - window.x, mouseY - window.y - Metrics.WINDOW_BAR, amount);
+            return true;
+        }
+        return home.host().mouseScrolled(mouseX - panelX, mouseY - panelY, amount);
+    }
+
+    /** Keys go to the top window when one of its widgets is focused, otherwise to the home. */
+    boolean keyPressed(KeyEvent event) {
+        OpenWindow top = windows.isEmpty() ? null : windows.getLast();
+        if (top != null && top.panel.host().focused() != null) {
+            return top.panel.host().keyPressed(event);
+        }
+        if (event.key() == InputConstants.KEY_TAB && top != null && home.host().focused() == null) {
+            return top.panel.host().keyPressed(event);
+        }
+        return home.host().keyPressed(event);
+    }
+
+    boolean charTyped(CharacterEvent event) {
+        OpenWindow top = windows.isEmpty() ? null : windows.getLast();
+        if (top != null && top.panel.host().focused() != null) return top.panel.host().charTyped(event);
+        return home.host().charTyped(event);
+    }
+
+    /** Whether a text field has the focus, so the screen leaves typing keys (and the inventory key) to it. */
+    boolean editingText() {
+        if (home.host().editingText()) return true;
+        for (OpenWindow window : windows) {
+            if (window.panel.host().editingText()) return true;
+        }
+        return false;
+    }
+
+    private static MouseButtonEvent shift(MouseButtonEvent event, double dx, double dy) {
+        return new MouseButtonEvent(event.x() - dx, event.y() - dy, event.buttonInfo());
+    }
+
+    // ---- an open window --------------------------------------------------------------------------------------------
+
+    private final class OpenWindow {
+        final Window spec;
+        final Panel panel;
+        final WidgetHost chrome = new WidgetHost();
+        int x, y, defaultX, defaultY;
+
+        OpenWindow(Window spec) {
+            this.spec = spec;
+            this.panel = new Panel(ScreenHost.this, spec.width(), spec.height());
+            spec.content().accept(panel);
+            panel.host().style(ScreenHost.this.spec.style);
+            chrome.style(ScreenHost.this.spec.style);
+            chrome.add(Button.icon(Icons.CLOSE, () -> close(this))
+                    .tooltip(Component.translatable("steelframe.window.close"))
+                    .size(Metrics.CLOSE_BUTTON, Metrics.CLOSE_BUTTON).at(5, 5));
+        }
+
+        int outerHeight() {
+            return spec.height() + Metrics.WINDOW_BAR;
+        }
+
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x - Metrics.BAND && mouseY >= y - Metrics.BAND
+                    && mouseX < x + spec.width() + Metrics.BAND && mouseY < y + outerHeight() + Metrics.BAND;
+        }
+    }
+}

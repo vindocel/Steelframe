@@ -1,0 +1,14 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      { "when": "gui", "model": { "type": "minecraft:model", "model": "steelframe:item/guide_book_icon" } }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "steelframe:item/guide_book",
+      "model": { "type": "steelframe:guide_book" }
+    }
+  }
+}

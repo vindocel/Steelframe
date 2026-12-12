@@ -1,0 +1,122 @@
+# Guide books
+
+The library builds the guide book of the author's mods for your mod: an open book with a cover page and clickable
+contents, chapters flowing page after page, animated page turns, item references in the text, crafting recipes,
+notes, item rows and tables; and the book item itself, a 3D book that opens in the player's hand while the guide is
+open and turns a leaf with every page. Steelframe Lib itself has no guide: its documentation is this folder.
+
+![A guide built with the library](images/guide.png)
+
+## 1. Build and register the guide
+
+In your client entry point:
+
+```java
+Guides.register(Guide.builder(Identifier.fromNamespaceAndPath("yourmod", "guide"))
+        .palette(GuidePalette.STEEL)                         // colors of the open book and its inks
+        .icon(Identifier.fromNamespaceAndPath("yourmod", "textures/gui/guide_icon.png"), 64) // cover picture
+        .chapter("start", () -> new ItemStack(YourItems.MACHINE.get()), chapter -> chapter
+                .text("guide.yourmod.start.welcome", "machine", "minecraft:redstone")
+                .crafting(Identifier.fromNamespaceAndPath("yourmod", "machine"))
+                .tip("guide.yourmod.tip", "guide.yourmod.start.tip"))
+        .chapter("modes", () -> new ItemStack(Items.CLOCK), chapter -> chapter
+                .heading("guide.yourmod.modes.title")
+                .table(headers, new float[]{2, 1}, rows))
+        .build());
+```
+
+Chapter content, top to bottom:
+
+| Method | What it shows |
+| --- | --- |
+| `text(key, references...)` | a paragraph; the first mention in the chapter of each listed item (an id, or a path in your namespace) is underlined and shows the item on hover. Highlight colors of the translation (§b, §e, §a, §c) print in darker inks on the paper |
+| `heading(key)` | a section title with a rule |
+| `tip(title, body)`, `warning(title, body)` | a boxed note in the tip or warning ink |
+| `expandable(key, title, summary, details)` | a boxed note with a one-line summary and a button to show details that flow across pages; use a distinct key for each note in the guide |
+| `link(title, body, url)` | a note whose title opens a web page after the game's confirmation |
+| `item(stack, description)` | an item with its name and a description beside it |
+| `items(stacks)` | a row of items with their tooltips |
+| `crafting(recipeId)` | a crafting table recipe from the recipes the server sends (tag ingredients cycle) |
+| `cooking(recipeId, alternatives...)` | a furnace, blast furnace, smoker or campfire recipe from the server, showing its station and cooking time; available alternatives and tag ingredients cycle |
+| `process(title, input, station, output)` | an item flow for a process described by the mod, using item stack suppliers |
+| `table(headers, columns, rows)` | a table; a long one continues on the next pages with its header |
+| `structure(GuideStructure)` | a 3D viewer of a multiblock (drag to turn it, one layer at a time, the formed machine) and its parts list; hovering a part shows only that part |
+| `space(pixels)` | empty space |
+| `add(GuideElement)` | an element of your own (`GuideElement`: height, render, click) |
+| `spread(GuideSpread)` | content with whole pages of its own, from a left page |
+
+Texts from your language files, under `guide.<modid>.`: `cover.title`, `cover.subtitle`, `cover.version` (with the
+version as `%s`; the version is the `guideVersion` property of your `neoforge.mods.toml`, or the mod version),
+`cover.intro`, `index.title`, `index.howto`, `index.back`, `chapter.<chapter>`, and `alias.<namespace>.<path>`: other
+words naming an item, separated by `|`.
+
+### 3D structures
+
+```java
+GuideStructure frame = GuideStructure.builder()
+        .box(-1, -1, -1, 1, -1, 1, Blocks.IRON_BLOCK::defaultBlockState, "frame")  // a 3×3 floor; .block(x, y, z, state, part) for one
+        .block(0, 0, 0, () -> YourBlocks.CORE.get().defaultBlockState(), "core") // on the floor
+        .part("frame", Component.translatable("guide.yourmod.frame"), null)
+        .part("core", Component.translatable("guide.yourmod.core"), null)
+        .formed(Identifier.fromNamespaceAndPath("yourmod", "block/machine_formed"), 0, 0, 0, 0) // optional
+        .build();
+chapter.structure(frame);
+```
+
+List each position once. The formed view's model must be loaded
+as a standalone model: call `Guides.model(id)` in your client entry point.
+
+## 2. The book item
+
+Register a `GuideBookItem` with the guide's id:
+
+```java
+public static final DeferredItem<GuideBookItem> GUIDE = ITEMS.registerItem("guide_book",
+        props -> new GuideBookItem(props.stacksTo(1), Identifier.fromNamespaceAndPath("yourmod", "guide")));
+```
+
+and give it the library's book as its item model, `assets/yourmod/items/guide_book.json`:
+
+```json
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      { "when": "gui", "model": { "type": "minecraft:model", "model": "steelframe:item/guide_book_icon" } }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "steelframe:item/guide_book",
+      "model": { "type": "steelframe:guide_book" }
+    }
+  }
+}
+```
+
+Using the book opens the guide while the book opens in the hand. With a guide book registered, the server sends the
+crafting and cooking recipes to the clients so the guide can show them.
+
+## 3. Your own book (optional)
+
+The library's book is the steel one. For a book in your colors, draw your texture (128×128, laid out like
+`steelframe:textures/block/guide_book.png`), add the five part models in a folder of yours, each a child of the
+library's part with your texture:
+
+```json
+{ "parent": "steelframe:item/guide_book/front_cover", "textures": { "0": "yourmod:block/guide_book", "particle": "yourmod:block/guide_book" } }
+```
+
+(`back_cover`, `front_cover`, `leaf_1`, `leaf_2`, `spine`), then tell the guide and the item model about them:
+
+```java
+Guide.builder(id).book(Identifier.fromNamespaceAndPath("yourmod", "textures/block/guide_book.png"),
+                       Identifier.fromNamespaceAndPath("yourmod", "item/guide_book"))
+```
+
+```json
+"model": { "type": "steelframe:guide_book", "model": "yourmod:item/guide_book" }
+```
+
+and pick a `GuidePalette` with the colors of your texture. The palette also colors the page arrows: their textures
+are neutral and take `arrow` (at rest) and `arrowHover` (under the mouse), so the arrows match any book.

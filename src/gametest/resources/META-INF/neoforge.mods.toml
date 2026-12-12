@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="steelframe_gametest"
+version="1.0.0"
+displayName="Steelframe Lib GameTests"
+description="GameTests of Steelframe Lib; loaded only by the test server run, never released."
+
+[[dependencies.steelframe_gametest]]
+modId="steelframe"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

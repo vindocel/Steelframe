@@ -1,0 +1,69 @@
+# Components
+
+Every component comes styled, with its states and the vanilla click sound built in. Change only what you want
+different: `.at(x, y)`, `.size(w, h)`, `.tooltip(...)`, `.disabledWhen(condition, reason)`, `.visible(bool)`,
+`.style(Style)`. Values come from a `Bind<T>` — a getter and a setter read every frame:
+
+```java
+Bind<Integer> level = Bind.of(menu::level, menu::setLevel);   // live value
+Bind<Boolean> local = Bind.holder(false);                     // value held by the binding (screen-local state)
+Bind<String> readOnly = Bind.of(() -> machine.name());        // read only
+```
+
+![Every component, light look](images/widgets-light.png)
+![Every component, dark look](images/widgets-dark.png)
+
+## States
+
+| State | When | Steelframe look |
+| --- | --- | --- |
+| Normal | idle | slate fill, light border, dark outline |
+| Hover | mouse over it, not covered by a window | outline in the accent |
+| Pressed | mouse button held on it | top and left border shaded, fill one step darker, content 1 px lower |
+| Active | on, chosen, selected, its window open | fill or lit block in the accent (or a status color) |
+| Focus | keyboard focus (after Tab; always on text fields) | ring just outside it in the accent |
+| Disabled | `disabledWhen` holds | grey border and fill, grey icon and label; the tooltip adds the reason |
+
+A disabled component takes the click and does nothing; its reason shows as the last tooltip line.
+
+## The components
+
+| Component | Make it | Notes |
+| --- | --- | --- |
+| Text button | `Button.text(label, action)` | 80×20 by default; `.labelColor(red)` keeps a red label readable; `.withIcon(icon)` adds an icon left of the label; `.activeWhen(condition)` keeps it lit |
+| Icon button | `Button.icon(icon, action)` | 20×20 for 16-pixel icons (tab size), 14×14 for 8-pixel ones (action size); the frame follows the accent and the icon stays white, unless `.iconColor(argb)` recolors it |
+| Switch | `Toggle.of(Bind<Boolean>)` | 31×14; knob right after a lit block when on; `.status(StatusColor.RED)` |
+| Selector | `Selector.of(Bind<Integer>, cells)` | any number of cells; the width follows the cells and `.height(h)` (cells `h - 6` tall); a click picks a cell; `.cellTips(...)`, `.cellColor(cell, rgb)` / `.cellColors(rgb...)` light each cell in its own color, `.cellStatus(cell, StatusColor)` |
+| Cycle | `Cycle.of(Bind<Integer>, labels...)` | left click next, right click previous, one click sound; `.icons(...)` shows an icon per value with the label as tooltip |
+| Slider | `Slider.of(Bind<Integer>, min, max)` | drag or click the track; wheel and arrows move one `.step(n)` |
+| Text field | `Field.text(Bind<String>)` | one glass well holding `.label(...)` and the value; `.placeholder(...)`, `.maxLength(n)`, `.digits()`, `.hex()`, `.filter(predicate)`; editing, selection and clipboard come from the game's text box |
+| Gauge | `Gauge.segmented(DoubleSupplier)` | ten segments, the last partial one at half strength; `.color(argb)`, `.idle(argb)` |
+| Energy bar | `EnergyGauge.of(DoubleSupplier)` | the shimmering energy bar of the author's mods; `.inAccent()` fills it in the accent; `EnergyGauge.fraction(stored, capacity)` |
+| Liquid gauge | `FluidGauge.of(Supplier<FluidStack>, DoubleSupplier capacity)` | 64 tall, 18 to 30 wide (`.width(w)`); the liquid's own animated texture and color, a shimmering reflection over it, level marks on top; tooltip with the liquid and the amount |
+| Color palette | `ColorSwatches.of(Bind<Integer>)` | the 16 dye colors, 8 per row, by default (`.colors(rgb...)`, `.names(...)`, `.perRow(n)`); each swatch a sunken slot, the chosen one outlined in white, a hovered one in the accent; a right click picks the color and runs `.onRightClick(rgb -> ...)`, usually to open the picker; arrows move the choice |
+| Color button | `ColorButton.of(IntSupplier, action)` / `ColorPicker.button(panel, key, Bind<Integer>)` | a button holding a sunken sample of a color, 22×22 alone or with `.label(...)` beside the sample; `.selectedWhen(...)` lights it and checks the sample; `ColorPicker.button` opens the picker for the color it shows |
+| Color picker | `ColorPicker.window(key, Bind<Integer>)` | a window: the color code in a `#` field with Copy and a preview, hue, saturation and brightness tracks painted with the colors they reach, Cancel and Apply; it edits a draft and writes the color only on Apply. Open it with `panel.open(...)` |
+| Label | `Label.of(Component)` / `Label.of(Supplier<Component>)` | panel text in its own cell, scrolling when wider; `.color(argb)`, `.centered()` |
+| Paged list | `PagedList.of(Supplier<List<T>>, rowHeight)` | rows with a wash and outline in their color (`.rowColor`), `.selected(...)`, `.onClick(...)`, `.rowTooltip(...)`, `.rows(painter)`; page bar, wheel, Page Up/Down |
+
+The color pieces work alone or together: a palette of the colors the mod chooses, a color button that opens the
+picker for any color, or both:
+
+```java
+Bind<Integer> color = Bind.of(machine::color, machine::setColor);
+// the palette only, with the mod's own colors
+p.add(ColorSwatches.of(color).colors(0x3A7BD5, 0x4CAF50, 0xE53935, 0xF2C21B), 6, 20);
+// the color button only: a click opens the picker
+p.add(ColorPicker.button(p, "machine.color", color).label(Component.translatable("steelframe.color.customize"))
+        .size(95, 22), 80, 20);
+```
+
+## Text that does not fit
+
+Text is drawn at native size only. When it is wider than its cell it slides back and forth inside the cell and never
+covers its neighbors; labels and values sit in separate cells.
+
+## Your own component
+
+Extend `Widget<YourType>`, paint in `paint(Canvas, Style, WidgetState, mouseX, mouseY)` and react in `onPress`,
+`onDrag`, `onScroll`, `onKey`, `onChar`, `onActivate`. See [painting](painting.md).

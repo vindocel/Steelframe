@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "lit=false": [
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore"
+      },
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore",
+        "y": 90
+      },
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore",
+        "y": 180
+      },
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore",
+        "y": 270
+      }
+    ],
+    "lit=true": [
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore_lit"
+      },
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore_lit",
+        "y": 90
+      },
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore_lit",
+        "y": 180
+      },
+      {
+        "model": "steelframe:block/dimensional_flux_shard_ore_lit",
+        "y": 270
+      }
+    ]
+  }
+}
