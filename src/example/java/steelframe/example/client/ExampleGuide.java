@@ -6,7 +6,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import steelframe.api.guide.Guide;
-import steelframe.api.guide.GuidePalette;
 import steelframe.api.guide.GuideStructure;
 import net.minecraft.world.level.block.Blocks;
 import steelframe.example.SteelframeExample;
@@ -48,7 +47,6 @@ final class ExampleGuide {
     static Guide create() {
         String g = "guide.steelframe_example.";
         return Guide.builder(SteelframeExample.GUIDE_ID)
-                .palette(GuidePalette.STEEL)
                 .chapter("start", () -> new ItemStack(SteelframeExample.MACHINE_ITEM.get()), chapter -> chapter
                         .text(g + "start.welcome", "example_machine", "minecraft:redstone")
                         .crafting(Identifier.fromNamespaceAndPath(SteelframeExample.MOD_ID, "example_machine"))

@@ -44,7 +44,7 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         spec.panel(width, height);
         build(spec);
         spec.panel(width, height);
-        host = new ScreenHost(spec, title);
+        host = new ScreenHost(spec, title, getClass().getName());
     }
 
     /** Describes the screen; called once, when the screen is created. */

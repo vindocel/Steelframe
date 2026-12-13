@@ -13,7 +13,7 @@ In your client entry point:
 
 ```java
 Guides.register(Guide.builder(Identifier.fromNamespaceAndPath("yourmod", "guide"))
-        .palette(GuidePalette.STEEL)                         // colors of the open book and its inks
+        .palette(GuidePalette.LEATHER)                       // defaults to the palette of the library's book
         .icon(Identifier.fromNamespaceAndPath("yourmod", "textures/gui/guide_icon.png"), 64) // cover picture
         .chapter("start", () -> new ItemStack(YourItems.MACHINE.get()), chapter -> chapter
                 .text("guide.yourmod.start.welcome", "machine", "minecraft:redstone")
@@ -99,7 +99,8 @@ crafting and cooking recipes to the clients so the guide can show them.
 
 ## 3. Your own book (optional)
 
-The library's book is the steel one. For a book in your colors, draw your texture (128×128, laid out like
+The library's default book has a brown leather cover, brass fittings, cream paper and a wine-colored ribbon.
+For a book in your colors, draw your texture (128×128, laid out like
 `steelframe:textures/block/guide_book.png`), add the five part models in a folder of yours, each a child of the
 library's part with your texture:
 

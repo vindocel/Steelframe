@@ -31,7 +31,7 @@ panel.paint(c -> c.icon(fuel, 10, 10, 0xFFFFFFFF));
 
 `protect()` loads the texture straight from your jar after every resource reload.
 
-## The library set (118 icons)
+## The library set
 
 When the same name exists on two grids, the constant ends with the grid (`Icons.STAR_16`, `Icons.STAR_8`).
 
@@ -131,6 +131,8 @@ When the same name exists on two grids, the constant ends with the grid (`Icons.
 | `Icons.PAUSE_8` | 8×8 | `steelframe:textures/gui/icon/8/pause.png` |
 | `Icons.PIN_8` | 8×8 | `steelframe:textures/gui/icon/8/pin.png` |
 | `Icons.PINNED` | 8×8 | `steelframe:textures/gui/icon/8/pinned.png` |
+| `Icons.PIN_SMALL` | 6×6 | `steelframe:textures/gui/icon/6/pin_small.png` |
+| `Icons.PINNED_SMALL` | 6×6 | `steelframe:textures/gui/icon/6/pinned_small.png` |
 | `Icons.PLAY_8` | 8×8 | `steelframe:textures/gui/icon/8/play.png` |
 | `Icons.PLUS_8` | 8×8 | `steelframe:textures/gui/icon/8/plus.png` |
 | `Icons.QUESTION` | 8×8 | `steelframe:textures/gui/icon/8/question.png` |

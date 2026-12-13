@@ -45,7 +45,7 @@ public abstract class SteelframeScreen extends Screen implements SteelframeAreas
     protected void init() {
         ScreenBuilder fresh = new ScreenBuilder();
         build(fresh);
-        if (host == null) host = new ScreenHost(fresh, title);
+        if (host == null) host = new ScreenHost(fresh, title, getClass().getName());
         else host = host.rebuild(fresh);
         host.layout((width - fresh.width) / 2, Math.max(32, (height - fresh.height) / 2), width, height);
     }

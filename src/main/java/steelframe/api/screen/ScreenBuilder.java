@@ -1,7 +1,9 @@
 package steelframe.api.screen;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import steelframe.api.style.Style;
@@ -19,6 +21,7 @@ public final class ScreenBuilder {
     Style style = Styles.STEELFRAME;
     Consumer<Panel> home = panel -> { };
     final List<Tab> tabs = new ArrayList<>();
+    final Map<String, Window> registeredWindows = new LinkedHashMap<>();
     boolean title = true;
 
     ScreenBuilder() {
@@ -57,6 +60,12 @@ public final class ScreenBuilder {
     /** Adds a side tab. */
     public ScreenBuilder tab(Tab tab) {
         tabs.add(tab);
+        return this;
+    }
+
+    /** Registers a window opened without a tab, so a {@link Window#pinnable pinned window} can reopen on its own. */
+    public ScreenBuilder window(Window window) {
+        registeredWindows.put(window.key(), window);
         return this;
     }
 

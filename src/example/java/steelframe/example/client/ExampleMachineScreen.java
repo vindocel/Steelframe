@@ -77,7 +77,7 @@ public final class ExampleMachineScreen extends SteelframeContainerScreen<Exampl
                             .disabledWhen(() -> menu.energy() == 0, t("drain.empty")).size(62, 20), 8, 80);
                 })
                 .tab(Tab.left(Icons.STATISTICS, t("tab.statistics")).opens(
-                        Window.of("example.statistics", t("tab.statistics"), 140, 50).content(p -> p.paint(c -> {
+                        Window.of("example.statistics", t("tab.statistics"), 140, 50).pinnable().content(p -> p.paint(c -> {
                             c.glass(6, 4, 128, 40);
                             c.displayLabel(t("charge").getString(), 12, 10, 60);
                             c.displayText(Math.round(charge() * 100) + "%", 80, 10, 48);
@@ -85,7 +85,7 @@ public final class ExampleMachineScreen extends SteelframeContainerScreen<Exampl
                             c.displayText(t("mode." + menu.mode()).getString(), 80, 22, 48);
                         }))))
                 .tab(Tab.left(Icons.SETTINGS, t("tab.color")).opens(
-                        Window.of("example.color", t("tab.color"), 232, 46).content(p -> {
+                        Window.of("example.color", t("tab.color"), 232, 46).pinnable().content(p -> {
                             // a palette of the mod's choice and a button that opens the picker for any color
                             p.add(ColorSwatches.of(color).onRightClick(rgb -> p.open(ColorPicker.window("example.picker", color))), 6, 6);
                             p.add(ColorPicker.button(p, "example.picker", color).label(t("customize")).size(86, 17), 140, 14);

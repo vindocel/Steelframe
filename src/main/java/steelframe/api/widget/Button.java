@@ -1,5 +1,6 @@
 package steelframe.api.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -128,7 +129,7 @@ public final class Button extends Widget<Button> {
 
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) return false;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         return onActivate();
     }
 

@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.bind.Bind;
 import steelframe.api.icon.Icons;
+import steelframe.api.paint.Canvas;
 import steelframe.api.screen.ColorPicker;
 import steelframe.api.screen.Panel;
 import steelframe.api.screen.ScreenBuilder;
@@ -25,6 +26,7 @@ import steelframe.api.widget.Field;
 import steelframe.api.widget.Gauge;
 import steelframe.api.widget.Label;
 import steelframe.api.widget.PagedList;
+import steelframe.api.widget.ScrollingList;
 import steelframe.api.widget.Slider;
 import steelframe.api.widget.Toggle;
 
@@ -43,7 +45,6 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
     private static final Bind<Boolean> RUNNING = Bind.holder(true);
     private static final Bind<Integer> MODE = Bind.holder(0);
     private static final Bind<Integer> CHANNEL = Bind.holder(1);
-    private static final Bind<Boolean> PINNED = Bind.holder(false);
     private static final List<Rod> RODS = new ArrayList<>();
 
     static {
@@ -78,7 +79,8 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
                 .home(this::home)
                 .tab(Tab.left(Icons.STATISTICS, t("tab.statistics")).opens(statistics()))
                 .tab(Tab.left(Icons.SETTINGS, t("tab.settings")).opens(settings()))
-                .tab(Tab.right(Icons.CONNECTIONS, t("tab.rods")).opens(rods()));
+                .tab(Tab.right(Icons.CONNECTIONS, t("tab.rods")).opens(rods()))
+                .tab(Tab.right(Icons.LIST_SELECT, t("tab.scrolling")).opens(scrollingRods()));
     }
 
     private void home(Panel p) {
@@ -97,13 +99,10 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
         p.add(Label.of(() -> t("hint")).size(160, 9).color(0xFF6B6B6B), 8, 70);
         p.add(Button.text(t("edit_first"), () -> openWindow(editor(RODS.get(0)))).withIcon(Icons.EDIT).size(86, 20), 8, 84);
         p.add(Button.text(t("edit_second"), () -> openWindow(editor(RODS.get(1)))).withIcon(Icons.EDIT).size(56, 20), 96, 84);
-        // the pin: its own icon normally, the pushed-in pin while on (for pinning windows later)
-        p.add(Button.icon(Icons.PIN_8, () -> PINNED.set(!PINNED.get())).activeWhen(PINNED::get).activeIcon(Icons.PINNED)
-                .tooltip(() -> List.of(t(PINNED.get() ? "pinned" : "pin"))), 156, 87);
     }
 
     private Window statistics() {
-        return Window.of("sample.statistics", t("tab.statistics"), 150, 140).content(p -> {
+        return Window.of("sample.statistics", t("tab.statistics"), 150, 140).pinnable().content(p -> {
             p.add(steelframe.api.widget.FluidGauge.of(() -> new net.neoforged.neoforge.fluids.FluidStack(
                     net.minecraft.world.level.material.Fluids.WATER, (int) (progress() * 8000)), () -> 8000), 6, 70);
             p.add(steelframe.api.widget.FluidGauge.of(() -> new net.neoforged.neoforge.fluids.FluidStack(
@@ -123,7 +122,7 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
 
     private Window settings() {
         Bind<Boolean> dark = Bind.of(() -> ShowcaseScreen.dark(), ShowcaseScreen::setDark);
-        return Window.of("sample.settings", t("tab.settings"), 231, 104).content(p -> {
+        return Window.of("sample.settings", t("tab.settings"), 231, 104).pinnable().content(p -> {
             p.add(Label.of(t("settings.dark")).size(100, 14), 6, 6);
             p.add(Toggle.of(dark), 112, 6);
             p.add(Label.of(t("settings.channel")).size(40, 16), 6, 28);
@@ -150,10 +149,21 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
     }
 
     private Window rods() {
-        return Window.of("sample.rods", t("tab.rods"), 160, 92).content(p -> p.add(PagedList.of(() -> RODS, 12)
-                .rows((c, rod, x, y, w, h, hovered) -> c.scrollingPanelText(rod.name().get(), x + 4, y + 2, w - 8,
-                        c.theme().text()))
+        return Window.of("sample.rods", t("tab.rods"), 160, 92).pinnable().content(p -> p.add(PagedList.of(() -> RODS, 12)
+                .rows(SampleMachineScreen::paintRod)
                 .onClick(rod -> openWindow(editor(rod))).size(148, 84), 6, 4));
+    }
+
+    private Window scrollingRods() {
+        return Window.of("sample.scrolling", t("tab.scrolling"), 160, 92).pinnable().content(p ->
+                p.add(ScrollingList.of(() -> RODS, 12)
+                        .rows(SampleMachineScreen::paintRod)
+                        .rowTooltip(rod -> List.of(t("rod.insertion", rod.insertion().get())))
+                        .onClick(rod -> openWindow(editor(rod))).size(148, 84), 6, 4));
+    }
+
+    private static void paintRod(Canvas canvas, Rod rod, int x, int y, int width, int height, boolean hovered) {
+        canvas.scrollingPanelText(rod.name().get(), x + 4, y + 2, width - 8, canvas.theme().text());
     }
 
     /** One edit window per rod; several can be open at once, each with its own key. */

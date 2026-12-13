@@ -23,7 +23,7 @@ import steelframe.impl.guide.GuideReferences;
  *
  * <pre>{@code
  * Guides.register(Guide.builder(Identifier.fromNamespaceAndPath("yourmod", "guide"))
- *         .palette(GuidePalette.STEEL)
+ *         .palette(GuidePalette.LEATHER)
  *         .chapter("start", () -> new ItemStack(YourItems.MACHINE.get()), chapter -> chapter
  *                 .text("guide.yourmod.start.welcome", "machine", "minecraft:redstone")
  *                 .crafting(Identifier.fromNamespaceAndPath("yourmod", "machine"))
@@ -136,7 +136,7 @@ public final class Guide {
     /** Describes a guide. */
     public static final class Builder {
         private final Identifier id;
-        private GuidePalette palette = GuidePalette.STEEL;
+        private GuidePalette palette = GuidePalette.LEATHER;
         private Identifier icon = steelframe.api.Steelframe.id("textures/item/guide_book_icon.png");
         private int iconSize = 32;
         private Identifier bookTexture = steelframe.api.Steelframe.id("textures/block/guide_book.png");
@@ -149,7 +149,7 @@ public final class Guide {
             this.id = id;
         }
 
-        /** The colors of the open book and its inks ({@link GuidePalette#STEEL} by default). */
+        /** The colors of the open book and its inks ({@link GuidePalette#LEATHER} by default). */
         public Builder palette(GuidePalette value) {
             palette = value;
             return this;

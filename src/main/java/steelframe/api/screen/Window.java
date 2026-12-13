@@ -16,6 +16,7 @@ public final class Window {
     private final Component title;
     private final int width, height;
     private Consumer<Panel> content = panel -> { };
+    private boolean pinnable;
     @Nullable
     private Runnable onClose;
 
@@ -42,6 +43,15 @@ public final class Window {
     /** What the window holds, built each time it opens. */
     public Window content(Consumer<Panel> builder) {
         content = builder;
+        return this;
+    }
+
+    /**
+     * Adds a pin button. Declare the window in a tab or with {@link ScreenBuilder#window} so it can reopen
+     * automatically. Pinned windows remember their position per screen class and window key on this client.
+     */
+    public Window pinnable() {
+        pinnable = true;
         return this;
     }
 
@@ -73,6 +83,10 @@ public final class Window {
 
     Consumer<Panel> content() {
         return content;
+    }
+
+    boolean canPin() {
+        return pinnable;
     }
 
     @Nullable

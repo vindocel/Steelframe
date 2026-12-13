@@ -3,6 +3,7 @@ package steelframe.api.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
@@ -13,6 +14,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+import steelframe.api.screen.WindowPins.Offset;
 import steelframe.api.icon.Icons;
 import steelframe.api.paint.Canvas;
 import steelframe.api.style.Metrics;
@@ -28,12 +30,19 @@ import steelframe.api.widget.WidgetHost;
 final class ScreenHost {
 
     /** Where each window was left, as its offset from its default position, while the game runs. */
-    private static final Map<String, int[]> OFFSETS = new HashMap<>();
+    private static final Map<String, Offset> OFFSETS = new HashMap<>();
+    private static final Offset CENTER = new Offset(0, 0);
     private static final int CASCADE = Metrics.WINDOW_BAR + 4;
     private static final int TITLE_COLOR = Theme.TEXT;
+    private static final int TITLE_X = 5 + Metrics.CLOSE_BUTTON + 4;
+    private static final Component PIN = Component.translatable("steelframe.window.pin");
+    private static final Component UNPIN = Component.translatable("steelframe.window.unpin");
 
     private final ScreenBuilder spec;
     private final Component title;
+    private final String screenKey;
+    private final Map<String, Window> pinnable = new LinkedHashMap<>();
+    private boolean restorePins = true;
     private int panelX, panelY, screenWidth, screenHeight;
     private Panel home;
     private final WidgetHost tabs = new WidgetHost();
@@ -48,10 +57,18 @@ final class ScreenHost {
     /** Windows to open again after the next layout, when the screen was rebuilt with them open. */
     private final List<Window> reopen = new ArrayList<>();
 
-    ScreenHost(ScreenBuilder spec, Component title) {
+    ScreenHost(ScreenBuilder spec, Component title, String screenKey) {
         this.spec = spec;
         this.title = title;
+        this.screenKey = screenKey;
         this.home = new Panel(this, spec.width, spec.height);
+        for (Tab tab : spec.tabs) {
+            Window window = tab.window();
+            if (window != null && window.canPin()) pinnable.putIfAbsent(window.key(), window);
+        }
+        for (Window window : spec.registeredWindows.values()) {
+            if (window.canPin()) pinnable.putIfAbsent(window.key(), window);
+        }
     }
 
     /** Lays the screen out with the panel's top-left corner at (x, y); open windows keep their place. */
@@ -83,11 +100,18 @@ final class ScreenHost {
         for (OpenWindow window : windows) place(window, false);
         for (Window window : reopen) open(window);
         reopen.clear();
+        if (restorePins) {
+            restorePins = false;
+            for (Window window : pinnable.values()) {
+                if (!isOpen(window.key()) && WindowPins.client().get(pinKey(window)) != null) open(window);
+            }
+        }
     }
 
     /** A host for a rebuilt description of the same screen, which opens the windows open now again. */
     ScreenHost rebuild(ScreenBuilder fresh) {
-        ScreenHost next = new ScreenHost(fresh, title);
+        ScreenHost next = new ScreenHost(fresh, title, screenKey);
+        next.restorePins = restorePins;
         for (OpenWindow window : windows) next.reopen.add(window.spec);
         return next;
     }
@@ -133,11 +157,13 @@ final class ScreenHost {
 
     void closeAll() {
         for (OpenWindow window : List.copyOf(windows)) close(window);
+        pressTarget = null;
+        restorePins = true;
     }
 
     private void close(OpenWindow window) {
         windows.remove(window);
-        if (dragging == window) dragging = null;
+        if (dragging == window) finishDrag();
         Runnable action = window.spec.closeAction();
         if (action != null) action.run();
     }
@@ -154,10 +180,11 @@ final class ScreenHost {
     private void place(OpenWindow window, boolean cascade) {
         int defaultX = panelX + (spec.width - window.spec.width()) / 2;
         int defaultY = panelY + (spec.height - window.outerHeight()) / 2;
-        int[] offset = OFFSETS.getOrDefault(window.spec.key(), new int[2]);
-        window.x = defaultX + offset[0];
-        window.y = defaultY + offset[1];
-        if (cascade) {
+        Offset offset = window.pinnedOffset != null ? window.pinnedOffset
+                : OFFSETS.getOrDefault(window.spec.key(), CENTER);
+        window.x = defaultX + offset.x();
+        window.y = defaultY + offset.y();
+        if (cascade && window.pinnedOffset == null) {
             for (int i = 0; i < 12 && overlapsAnother(window); i++) {
                 window.x += CASCADE;
                 window.y += CASCADE;
@@ -166,6 +193,20 @@ final class ScreenHost {
         keepOnScreen(window);
         window.defaultX = defaultX;
         window.defaultY = defaultY;
+    }
+
+    private String pinKey(Window window) {
+        return screenKey + "/" + window.key();
+    }
+
+    private void finishDrag() {
+        OpenWindow window = dragging;
+        if (window == null) return;
+        dragging = null;
+        pressTarget = null;
+        Offset offset = window.offset();
+        OFFSETS.put(window.spec.key(), offset);
+        if (window.pinnedOffset != null) window.setPin(offset);
     }
 
     private boolean overlapsAnother(OpenWindow window) {
@@ -228,9 +269,11 @@ final class ScreenHost {
             Canvas c = Canvas.of(g, font, theme).withStyle(spec.style);
             int wx = hovered ? mouseX - window.x : -10000, wy = hovered ? mouseY - window.y : -10000;
             c.panel(0, 0, window.spec.width(), window.outerHeight());
-            window.chrome.render(c, wx, wy, mouseX, mouseY);
-            c.scrollingPanelText(window.spec.title().getString(), 5 + Metrics.CLOSE_BUTTON + 4, 6,
-                    window.spec.width() - Metrics.CLOSE_BUTTON - 14, TITLE_COLOR);
+            int titleX = window.pinKey == null ? TITLE_X : TITLE_X + Metrics.CLOSE_BUTTON + 4;
+            int titleWidth = window.spec.width() - titleX - 5;
+            if (titleWidth > 0) {
+                c.scrollingPanelText(window.spec.title().getString(), titleX, 6, titleWidth, TITLE_COLOR);
+            }
             g.pose().translate(0, Metrics.WINDOW_BAR);
             window.panel.paintAll(c);
             window.panel.host().render(c, wx, wy - Metrics.WINDOW_BAR, mouseX, mouseY);
@@ -262,16 +305,16 @@ final class ScreenHost {
             windows.add(window);
             pressTarget = window;
             double lx = event.x() - window.x, ly = event.y() - window.y;
-            if (window.chrome.mouseClicked(shift(event, window.x, window.y), doubleClick)) return true;
+            if (window.panel.host().mouseClicked(shift(event, window.x, window.y + Metrics.WINDOW_BAR), doubleClick)) {
+                return true;
+            }
             if (ly < Metrics.WINDOW_BAR) {
-                if (event.button() == 0) {
+                if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                     dragging = window;
                     grabX = lx;
                     grabY = ly;
                 }
-                return true;
             }
-            window.panel.host().mouseClicked(shift(event, window.x, window.y + Metrics.WINDOW_BAR), doubleClick);
             return true;
         }
         if (tabs.mouseClicked(event, doubleClick)) {
@@ -288,15 +331,12 @@ final class ScreenHost {
 
     boolean mouseReleased(MouseButtonEvent event) {
         if (dragging != null) {
-            OpenWindow window = dragging;
-            dragging = null;
-            OFFSETS.put(window.spec.key(), new int[]{window.x - window.defaultX, window.y - window.defaultY});
+            finishDrag();
             return true;
         }
         Object target = pressTarget;
         pressTarget = null;
         if (target instanceof OpenWindow window) {
-            window.chrome.mouseReleased(shift(event, window.x, window.y));
             window.panel.host().mouseReleased(shift(event, window.x, window.y + Metrics.WINDOW_BAR));
             return true;
         }
@@ -364,7 +404,10 @@ final class ScreenHost {
     private final class OpenWindow {
         final Window spec;
         final Panel panel;
-        final WidgetHost chrome = new WidgetHost();
+        @Nullable
+        final String pinKey;
+        @Nullable
+        Offset pinnedOffset;
         int x, y, defaultX, defaultY;
 
         OpenWindow(Window spec) {
@@ -372,10 +415,36 @@ final class ScreenHost {
             this.panel = new Panel(ScreenHost.this, spec.width(), spec.height());
             spec.content().accept(panel);
             panel.host().style(ScreenHost.this.spec.style);
-            chrome.style(ScreenHost.this.spec.style);
-            chrome.add(Button.icon(Icons.CLOSE, () -> close(this))
+            String key = spec.canPin() && pinnable.containsKey(spec.key()) ? pinKey(spec) : null;
+            this.pinKey = key;
+            this.pinnedOffset = key == null ? null : WindowPins.client().get(key);
+            int buttonSize = Metrics.CLOSE_BUTTON;
+            int buttonY = 5 - Metrics.WINDOW_BAR;
+            panel.add(Button.icon(Icons.CLOSE, () -> close(this))
                     .tooltip(Component.translatable("steelframe.window.close"))
-                    .size(Metrics.CLOSE_BUTTON, Metrics.CLOSE_BUTTON).at(5, 5));
+                    .size(buttonSize, buttonSize), 5, buttonY);
+            if (key != null) {
+                panel.add(Button.icon(Icons.PIN_SMALL, this::togglePin).activeIcon(Icons.PINNED_SMALL)
+                        .activeWhen(() -> pinnedOffset != null)
+                        .tooltip(() -> List.of(pinnedOffset == null ? PIN : UNPIN))
+                        .size(buttonSize, buttonSize), TITLE_X, buttonY);
+            }
+        }
+
+        Offset offset() {
+            return new Offset(x - defaultX, y - defaultY);
+        }
+
+        void togglePin() {
+            Offset offset = offset();
+            OFFSETS.put(spec.key(), offset);
+            setPin(pinnedOffset == null ? offset : null);
+        }
+
+        void setPin(@Nullable Offset offset) {
+            if (pinKey == null) return;
+            pinnedOffset = offset;
+            WindowPins.client().set(pinKey, offset);
         }
 
         int outerHeight() {

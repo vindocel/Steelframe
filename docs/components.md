@@ -45,6 +45,7 @@ A disabled component takes the click and does nothing; its reason shows as the l
 | Color picker | `ColorPicker.window(key, Bind<Integer>)` | a window: the color code in a `#` field with Copy and a preview, hue, saturation and brightness tracks painted with the colors they reach, Cancel and Apply; it edits a draft and writes the color only on Apply. Open it with `panel.open(...)` |
 | Label | `Label.of(Component)` / `Label.of(Supplier<Component>)` | panel text in its own cell, scrolling when wider; `.color(argb)`, `.centered()` |
 | Paged list | `PagedList.of(Supplier<List<T>>, rowHeight)` | rows with a wash and outline in their color (`.rowColor`), `.selected(...)`, `.onClick(...)`, `.rowTooltip(...)`, `.rows(painter)`; page bar, wheel, Page Up/Down |
+| Scrolling list | `ScrollingList.of(Supplier<List<T>>, rowHeight)` | continuously scrolls rows with the wheel or draggable scrollbar; same row painter, selection, click and tooltip options as `PagedList`; Up/Down, Page Up/Down and Home/End when focused |
 
 The color pieces work alone or together: a palette of the colors the mod chooses, a color button that opens the
 picker for any color, or both:

@@ -223,13 +223,13 @@ public class GuideScreen extends Screen implements GuideContext {
         }
     }
 
-    /** Steel covers with beveled edges, copper corners with rivets, the spine between them, and the page block. */
+    /** Beveled covers, metal corners with rivets, the spine between them, and the page block. */
     private void renderCover(GuiGraphicsExtractor g) {
         int x0 = bookX;
         int y0 = bookY;
         int x1 = bookX + bookW;
         int y1 = bookY + bookH;
-        SteelframePaint.fill(g, x0 + 3, y1, x1 + 3, y1 + 3, 0x55000000);
+        SteelframePaint.fill(g, x0 + 3, y1, x1, y1 + 3, 0x55000000);
         SteelframePaint.fill(g, x0, y0, x1, y1, p.coverDark());
         SteelframePaint.fill(g, x0 + 1, y0 + 1, x1 - 1, y1 - 1, p.cover());
         SteelframePaint.fill(g, x0 + 1, y0 + 1, x1 - 1, y0 + 2, p.coverLight());
@@ -244,7 +244,7 @@ public class GuideScreen extends Screen implements GuideContext {
         SteelframePaint.fill(g, sx - 1, y0, sx + 1, y1, p.coverLight());
         for (int band : new int[] {y0 + 22, y0 + bookH / 2 - 2, y1 - 26}) {
             SteelframePaint.fill(g, sx - 3, band, sx + 3, band + 4, p.cornerDark());
-            SteelframePaint.fill(g, sx - 2, band + 1, sx + 2, band + 3, p.ribbon());
+            SteelframePaint.fill(g, sx - 2, band + 1, sx + 2, band + 3, p.corner());
         }
         // page block: the stacked edges under the open pages
         int py = pageY();
@@ -330,7 +330,7 @@ public class GuideScreen extends Screen implements GuideContext {
         g.pose().popMatrix();
     }
 
-    /** The cyan ribbon hanging over the right page, edged in copper like the book's own: back to the contents. */
+    /** The ribbon hanging over the right page: back to the contents. */
     private void renderRibbon(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int x = ribbonX();
         int y = bookY;
