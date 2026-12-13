@@ -1,5 +1,6 @@
 package steelframe.api.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
@@ -97,7 +98,7 @@ public final class ColorButton extends Widget<ColorButton> {
 
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) return false;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         return onActivate();
     }
 

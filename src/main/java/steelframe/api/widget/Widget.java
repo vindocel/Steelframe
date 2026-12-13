@@ -28,6 +28,7 @@ public abstract class Widget<W extends Widget<W>> {
     /** Position and size, in screen GUI pixels (in its panel's coordinates inside a window or panel). */
     protected int x, y, width, height;
     private boolean visible = true;
+    @Nullable private BooleanSupplier visibility;
     @Nullable
     private Style style;
     private final List<Component> tooltip = new ArrayList<>();
@@ -104,6 +105,12 @@ public abstract class Widget<W extends Widget<W>> {
         return self();
     }
 
+    /** A live condition that must hold for this widget to be shown and accept input. */
+    public W visibleWhen(BooleanSupplier condition) {
+        visibility = condition;
+        return self();
+    }
+
     /** Paints this widget with another style than its host's. */
     public W style(Style value) {
         style = value;
@@ -132,7 +139,7 @@ public abstract class Widget<W extends Widget<W>> {
 
     /** Whether the widget is shown. */
     public boolean isVisible() {
-        return visible;
+        return visible && (visibility == null || visibility.getAsBoolean());
     }
 
     /** Whether the widget is disabled now. */
@@ -148,7 +155,7 @@ public abstract class Widget<W extends Widget<W>> {
 
     /** Whether the point is on the widget. */
     public boolean contains(double mouseX, double mouseY) {
-        return visible && mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
+        return isVisible() && mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
     }
 
     /** The tooltip lines now, with the disabled reason last when the widget is disabled. */
@@ -216,4 +223,8 @@ public abstract class Widget<W extends Widget<W>> {
     /** The widget gained or lost keyboard focus. */
     protected void onFocus(boolean focused) {
     }
+
+    protected boolean shiftPressed() { return false; }
+
+    protected void shiftReleased() {}
 }

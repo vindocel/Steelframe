@@ -29,6 +29,7 @@ public final class Field extends Widget<Field> {
     private Component label;
     @Nullable
     private Component placeholder;
+    private boolean masked;
     private final Box box;
     private boolean focused;
 
@@ -62,6 +63,14 @@ public final class Field extends Widget<Field> {
     /** The longest value accepted. */
     public Field maxLength(int length) {
         box.setMaxLength(length);
+        return this;
+    }
+
+    /** Shows the value as dots (a password); editing works as usual. */
+    public Field masked() {
+        masked = true;
+        box.addFormatter((text, cursor) -> net.minecraft.util.FormattedCharSequence.forward("\u2022".repeat(text.length()),
+                net.minecraft.network.chat.Style.EMPTY));
         return this;
     }
 
@@ -114,7 +123,7 @@ public final class Field extends Widget<Field> {
         } else if (box.getValue().isEmpty() && placeholder != null) {
             c.scrollingText(placeholder.getString(), textX, textY, inner, style.displayLabel(c));
         } else {
-            c.scrollingText(box.getValue(), textX, textY, inner, textColor);
+            c.scrollingText(masked ? "\u2022".repeat(box.getValue().length()) : box.getValue(), textX, textY, inner, textColor);
         }
     }
 

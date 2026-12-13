@@ -47,6 +47,8 @@ public final class Guide {
     private final Supplier<String> version;
     private final Map<String, ChapterSpec> chapters;
     private final Identifier bookModel;
+    @Nullable
+    private final PageArrows pageArrows;
 
     private record ChapterSpec(Supplier<ItemStack> icon, Consumer<Chapter> content) {
     }
@@ -65,6 +67,7 @@ public final class Guide {
         this.version = builder.version != null ? builder.version : () -> defaultVersion(modId);
         this.chapters = new LinkedHashMap<>(builder.chapters);
         this.bookModel = builder.bookModel;
+        this.pageArrows = builder.pageArrows;
     }
 
     /** A builder for the guide {@code id}; its namespace is the mod whose texts it uses. */
@@ -112,6 +115,21 @@ public final class Guide {
         return bookModel;
     }
 
+    /** Custom navigation artwork, or null to use the palette-tinted library arrows. */
+    public @Nullable PageArrows pageArrows() {
+        return pageArrows;
+    }
+
+    /** The four 23×13 navigation textures, drawn in their own colors. */
+    public record PageArrows(Identifier forward, Identifier forwardHovered, Identifier backward,
+                             Identifier backwardHovered) {
+        /** Gets the texture for the direction and hover state. */
+        public Identifier texture(boolean next, boolean hovered) {
+            if (next) return hovered ? forwardHovered : forward;
+            return hovered ? backwardHovered : backward;
+        }
+    }
+
     public String version() {
         return version.get();
     }
@@ -141,6 +159,7 @@ public final class Guide {
         private int iconSize = 32;
         private Identifier bookTexture = steelframe.api.Steelframe.id("textures/block/guide_book.png");
         private Identifier bookModel = steelframe.api.Steelframe.id("item/guide_book");
+        @Nullable private PageArrows pageArrows;
         @Nullable
         private Supplier<String> version;
         private final Map<String, ChapterSpec> chapters = new LinkedHashMap<>();
@@ -170,6 +189,12 @@ public final class Guide {
         public Builder book(Identifier texture, Identifier modelFolder) {
             bookTexture = texture;
             bookModel = modelFolder;
+            return this;
+        }
+
+        /** Uses mod-supplied page arrow textures, including separate hovered artwork. */
+        public Builder pageArrows(PageArrows value) {
+            pageArrows = value;
             return this;
         }
 

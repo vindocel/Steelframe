@@ -1,5 +1,8 @@
 package steelframe.example.client;
 
+import java.util.Map;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -13,6 +16,8 @@ import steelframe.example.SteelframeExample;
 /** The example mod on the client: its screen is registered like any container screen. */
 @Mod(value = SteelframeExample.MOD_ID, dist = Dist.CLIENT)
 public final class ExampleClient {
+    private static boolean previewOverrides;
+    private static final String EXACT = "machine.exactLimit";
 
     public ExampleClient(IEventBus modBus, ModContainer container) {
         modBus.addListener((RegisterMenuScreensEvent event) ->
@@ -25,6 +30,29 @@ public final class ExampleClient {
                 screen -> screen.accent(0x3FA7D6)
                         .tab("client", ExampleConfig.CLIENT_SPEC, false)
                         .tab("machine", ExampleConfig.SERVER_SPEC, true, "machine")
-                        .tab("world", ExampleConfig.SERVER_SPEC, true, "world")));
+                        .tabRemaining("world", ExampleConfig.SERVER_SPEC, true, "machine")
+                        .toggle("client", "previewOverrides", false, () -> previewOverrides, value -> previewOverrides = value)
+                        .values(() -> previewOverrides ? Map.of("machine.capacity", 28_000) : Map.of())
+                        .editable(key -> !key.equals(EXACT) || ExampleConfig.SERVER_SPEC.isLoaded())
+                        .readOnly(key -> previewOverrides && key.equals("machine.capacity")
+                                ? Component.translatable("config.steelframe_example.override") : null)
+                        .validator(EXACT, ExampleClient::parseLimit)
+                        .onSave(ExampleConfig::save)
+                        .preview(EXACT, preview("exact_limit.png"), 160, 48)
+                        .previewFor("pt_br", EXACT, preview("pt_br/exact_limit.png"), 160, 48)));
+    }
+
+    private static long parseLimit(String text) {
+        try {
+            long value = Long.parseLong(text.trim());
+            if (value > 0) return value;
+        } catch (NumberFormatException ignored) {
+            // The same message covers invalid syntax and overflow.
+        }
+        throw new IllegalArgumentException(Component.translatable("config.steelframe_example.invalid_long").getString());
+    }
+
+    private static Identifier preview(String path) {
+        return Identifier.fromNamespaceAndPath(SteelframeExample.MOD_ID, "textures/gui/config/" + path);
     }
 }

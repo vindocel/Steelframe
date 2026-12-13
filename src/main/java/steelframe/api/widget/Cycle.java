@@ -79,8 +79,8 @@ public final class Cycle extends Widget<Cycle> {
 
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) step(1);
-        else if (event.button() == 1) step(-1);
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) step(1);
+        else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) step(-1);
         else return false;
         return true;
     }

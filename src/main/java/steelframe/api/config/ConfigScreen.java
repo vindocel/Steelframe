@@ -11,7 +11,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -77,8 +80,12 @@ public final class ConfigScreen extends Screen {
     private final List<String> tabs;
     private final List<Option> options;
     private final Map<String, Preview> previews;
-    private final Predicate<String> readOnly;
-    private final Component readOnlyReason;
+    private final Map<String, Map<String, Preview>> localizedPreviews;
+    private final Function<String, @Nullable Component> readOnly;
+    private final Predicate<String> editableOption;
+    private final Map<String, Function<String, Object>> parsers;
+    private final Map<String, Predicate<List<String>>> listChecks;
+    @Nullable private final BiConsumer<Boolean, Map<String, Object>> customSave;
     private final Map<String, Object> opened = new LinkedHashMap<>(), draft = new LinkedHashMap<>();
     private final Map<String, String> errors = new LinkedHashMap<>();
     private final List<Row> rows = new ArrayList<>();
@@ -98,10 +105,16 @@ public final class ConfigScreen extends Screen {
         this.tabs = List.copyOf(builder.tabs);
         this.options = List.copyOf(builder.options);
         this.previews = Map.copyOf(builder.previews);
+        this.localizedPreviews = new HashMap<>();
+        builder.localizedPreviews.forEach((language, values) -> localizedPreviews.put(language, Map.copyOf(values)));
         this.readOnly = builder.readOnly;
-        this.readOnlyReason = builder.readOnlyReason;
+        this.editableOption = builder.editableOption;
+        this.parsers = Map.copyOf(builder.parsers);
+        this.listChecks = Map.copyOf(builder.listChecks);
+        this.customSave = builder.customSave;
+        Map<String, Object> effective = builder.values.get();
         for (Option option : options) {
-            opened.put(option.key, current(option));
+            opened.put(option.key, effective.containsKey(option.key) ? effective.get(option.key) : current(option));
         }
         draft.putAll(opened);
     }
@@ -142,15 +155,16 @@ public final class ConfigScreen extends Screen {
         return comment != null ? Component.literal(comment) : Component.empty();
     }
 
-    private boolean locked(Option option) {
-        return readOnly.test(option.key);
+    private @Nullable Component lockReason(Option option) {
+        Component reason = readOnly.apply(option.key);
+        if (reason != null) return reason;
+        if (option.server && minecraft.getSingleplayerServer() == null) return t("server_read_only");
+        if (!editableOption.test(option.key) || option.spec != null && !option.spec.isLoaded()) return t("unavailable");
+        return null;
     }
 
     private boolean editable(Option option) {
-        if (saving || locked(option)) return false;
-        if (option.setter != null) return true;
-        if (!option.spec.isLoaded()) return false;
-        return !option.server || minecraft.getSingleplayerServer() != null;
+        return !saving && lockReason(option) == null;
     }
 
     // ---- layout ----------------------------------------------------------------------------------------------------
@@ -184,8 +198,6 @@ public final class ConfigScreen extends Screen {
             int y = contentTop + (i - scroll) * ROW;
             AbstractWidget control = control(option, y);
             control.active = editable(option);
-            if (locked(option)) control.setTooltip(Tooltip.create(readOnlyReason));
-            else if (!editable(option) && option.server) control.setTooltip(Tooltip.create(t("server_read_only")));
             addRenderableWidget(control);
             Button reset = addRenderableWidget(ConfigWidgets.iconButton(steelframe.api.icon.Icons.UNDO, t("reset_option"), barRight + 4, y + 1, 20, 20,
                     button -> {
@@ -235,7 +247,8 @@ public final class ConfigScreen extends Screen {
         if (fallback instanceof List<?>) {
             return ConfigWidgets.button(t("edit_list", ((List<?>) draft.get(option.key)).size()), x, y + 1, controlWidth, 20,
                     button -> ClientScreens.set(new ConfigListScreen(this, name(option), (List<?>) draft.get(option.key),
-                            values -> option.value == null || option.value.getSpec().test(values), values -> {
+                            values -> listChecks.containsKey(option.key) ? listChecks.get(option.key).test(values)
+                                    : option.value == null || option.value.getSpec().test(values), values -> {
                                 draft.put(option.key, new ArrayList<>(values));
                                 rebuild = true;
                             }, accent)), accent);
@@ -249,7 +262,7 @@ public final class ConfigScreen extends Screen {
                 checked(option);
                 errors.remove(option.key);
             } catch (IllegalArgumentException error) {
-                errors.put(option.key, error.getMessage());
+                errors.put(option.key, Objects.toString(error.getMessage(), t("invalid_value").getString()));
             }
         });
         return field;
@@ -259,7 +272,10 @@ public final class ConfigScreen extends Screen {
     private Object checked(Option option) {
         Object raw = draft.get(option.key), fallback = option.fallback;
         Object value;
-        if (raw instanceof String text && !(fallback instanceof String)) {
+        Function<String, Object> parser = parsers.get(option.key);
+        if (raw instanceof String text && parser != null) {
+            return Objects.requireNonNull(parser.apply(text), "A parser must return a config value");
+        } else if (raw instanceof String text && !(fallback instanceof String)) {
             try {
                 value = switch (fallback) {
                     case Integer ignored -> Integer.parseInt(text.trim());
@@ -300,8 +316,12 @@ public final class ConfigScreen extends Screen {
 
     private void updateControls() {
         for (Row row : rows) {
-            row.control.active = editable(row.option);
-            row.reset.active = editable(row.option) && !Objects.equals(String.valueOf(draft.get(row.option.key)),
+            Component reason = lockReason(row.option);
+            row.control.active = !saving && reason == null;
+            String error = errors.get(row.option.key);
+            row.control.setTooltip(reason != null ? Tooltip.create(reason)
+                    : error == null ? null : Tooltip.create(Component.literal(error)));
+            row.reset.active = row.control.active && !Objects.equals(String.valueOf(draft.get(row.option.key)),
                     String.valueOf(row.option.fallback));
         }
         if (done != null) {
@@ -352,9 +372,10 @@ public final class ConfigScreen extends Screen {
         y = paragraph(g, selected == null ? intro : description(selected), y + 4, ConfigWidgets.TEXT);
         if (selected != null) {
             y = paragraph(g, t("default_value", fallbackText(selected.fallback)), y + 6, ConfigWidgets.MUTED);
-            if (locked(selected)) y = paragraph(g, readOnlyReason, y + 4, accent);
-            else if (!editable(selected) && selected.server) y = paragraph(g, t("server_read_only"), y + 4, ConfigWidgets.MUTED);
-            if (errors.containsKey(selected.key)) y = paragraph(g, t("invalid_value"), y + 4, ConfigWidgets.ERROR);
+            Component reason = lockReason(selected);
+            if (reason != null) y = paragraph(g, reason, y + 4, accent);
+            String error = errors.get(selected.key);
+            if (error != null) y = paragraph(g, Component.literal(error), y + 4, ConfigWidgets.ERROR);
             preview(c, selected.key, y + 8);
         }
         if (!saveError.getString().isEmpty()) paragraph(g, saveError, contentTop + 8, ConfigWidgets.ERROR);
@@ -382,7 +403,8 @@ public final class ConfigScreen extends Screen {
 
     /** The option's picture: drawn at half its size (sharp at GUI scale 2), shrunk to fit, hidden when too small. */
     private void preview(Canvas c, String key, int y) {
-        Preview preview = previews.get(key);
+        Preview preview = localizedPreviews.getOrDefault(minecraft.getLanguageManager().getSelected(), Map.of()).get(key);
+        if (preview == null) preview = previews.get(key);
         if (preview == null) return;
         int w = Math.min(Math.min(PREVIEW_MAX, preview.width / 2), panelWidth - 16);
         int h = w * preview.height / preview.width, room = height - 57 - y;
@@ -415,6 +437,7 @@ public final class ConfigScreen extends Screen {
             return;
         }
         List<Runnable> client = new ArrayList<>(), server = new ArrayList<>();
+        Map<String, Object> clientChanges = new LinkedHashMap<>(), serverChanges = new LinkedHashMap<>();
         Set<ModConfigSpec> clientSpecs = new LinkedHashSet<>(), serverSpecs = new LinkedHashSet<>();
         try {
             for (Option option : options) {
@@ -422,6 +445,8 @@ public final class ConfigScreen extends Screen {
                 Object value = checked(option);
                 if (option.setter != null) {
                     client.add(() -> option.setter.accept(value));
+                } else if (customSave != null) {
+                    (option.server ? serverChanges : clientChanges).put(option.key, value);
                 } else if (option.server) {
                     server.add(() -> ((ModConfigSpec.ConfigValue<Object>) option.value).set(value));
                     serverSpecs.add(option.spec);
@@ -430,9 +455,13 @@ public final class ConfigScreen extends Screen {
                     clientSpecs.add(option.spec);
                 }
             }
+            if (!clientChanges.isEmpty()) customSave.accept(false, Map.copyOf(clientChanges));
             client.forEach(Runnable::run);
             clientSpecs.forEach(ModConfigSpec::save);
-            if (server.isEmpty()) {
+            for (Option option : options) {
+                if (!option.server && editable(option) && changed(option)) opened.put(option.key, checked(option));
+            }
+            if (server.isEmpty() && serverChanges.isEmpty()) {
                 onClose();
                 return;
             }
@@ -441,6 +470,7 @@ public final class ConfigScreen extends Screen {
             saving = true;
             localServer.execute(() -> {
                 try {
+                    if (!serverChanges.isEmpty()) customSave.accept(true, Map.copyOf(serverChanges));
                     server.forEach(Runnable::run);
                     serverSpecs.forEach(ModConfigSpec::save);
                     minecraft.execute(() -> {
@@ -476,8 +506,13 @@ public final class ConfigScreen extends Screen {
         private final List<String> tabs = new ArrayList<>();
         private final List<Option> options = new ArrayList<>();
         private final Map<String, Preview> previews = new HashMap<>();
-        private Predicate<String> readOnly = key -> false;
-        private Component readOnlyReason = Component.empty();
+        private final Map<String, Map<String, Preview>> localizedPreviews = new HashMap<>();
+        private final Map<String, Function<String, Object>> parsers = new HashMap<>();
+        private final Map<String, Predicate<List<String>>> listChecks = new HashMap<>();
+        private Function<String, @Nullable Component> readOnly = key -> null;
+        private Predicate<String> editableOption = key -> true;
+        private Supplier<Map<String, Object>> values = Map::of;
+        @Nullable private BiConsumer<Boolean, Map<String, Object>> customSave;
 
         private Builder(Screen parent, String modId) {
             this.parent = parent;
@@ -513,17 +548,24 @@ public final class ConfigScreen extends Screen {
         public Builder tab(String id, ModConfigSpec spec, boolean server, String... sections) {
             int index = tabIndex(id);
             Set<String> wanted = Set.of(sections);
-            collect(spec, spec.getValues(), server, index, wanted);
+            collect(spec, spec.getValues(), server, index, key -> wanted.isEmpty() || wanted.contains(key));
             return this;
         }
 
-        private void collect(ModConfigSpec spec, UnmodifiableConfig level, boolean server, int index, Set<String> wanted) {
+        /** Adds options outside the named top-level sections, including root options. */
+        public Builder tabRemaining(String id, ModConfigSpec spec, boolean server, String... excludedSections) {
+            Set<String> excluded = Set.of(excludedSections);
+            collect(spec, spec.getValues(), server, tabIndex(id), key -> !excluded.contains(key));
+            return this;
+        }
+
+        private void collect(ModConfigSpec spec, UnmodifiableConfig level, boolean server, int index, Predicate<String> wanted) {
             for (Object entry : level.valueMap().values()) {
                 if (entry instanceof UnmodifiableConfig child) {
                     collect(spec, child, server, index, wanted);
                 } else if (entry instanceof ModConfigSpec.ConfigValue<?> value) {
                     List<String> path = value.getPath();
-                    if (!wanted.isEmpty() && !wanted.contains(path.getFirst())) continue;
+                    if (!wanted.test(path.getFirst())) continue;
                     options.add(new Option(String.join(".", path), index, value, spec, server, value.getDefault(),
                             null, null));
                 }
@@ -551,8 +593,52 @@ public final class ConfigScreen extends Screen {
 
         /** Options shown but locked (set by a script or a pack), with the reason in their tooltip and description. */
         public Builder readOnly(Predicate<String> keys, Component reason) {
-            readOnly = keys;
-            readOnlyReason = reason;
+            return readOnly(key -> keys.test(key) ? reason : null);
+        }
+
+        /** Supplies the current lock reason for an option, or null when there is no custom lock. */
+        public Builder readOnly(Function<String, @Nullable Component> reason) {
+            readOnly = reason;
+            return this;
+        }
+
+        /** Further limits which options can be edited, in addition to the config-side and read-only checks. */
+        public Builder editable(Predicate<String> rule) {
+            editableOption = rule;
+            return this;
+        }
+
+        /** Supplies effective values when this screen is created. Omitted keys use their usual values. */
+        public Builder values(Supplier<Map<String, Object>> effective) {
+            values = effective;
+            return this;
+        }
+
+        /** Parses and validates this text field. Throw IllegalArgumentException with the error shown in the screen. */
+        public Builder validator(String key, Function<String, Object> parser) {
+            parsers.put(key, parser);
+            return this;
+        }
+
+        /**
+         * Checks the entries of a list option when its editor's Done is pressed, instead of the spec's own test. A
+         * refused list keeps the editor open with an error, so the player can correct it.
+         */
+        public Builder listValidator(String key, Predicate<List<String>> valid) {
+            listChecks.put(key, valid);
+            return this;
+        }
+
+        /** Replaces spec writes. Called per changed side; server changes run on the integrated server thread. */
+        public Builder onSave(BiConsumer<Boolean, Map<String, Object>> save) {
+            customSave = save;
+            return this;
+        }
+
+        /** Adds a localized preview. Falls back to the regular preview for other languages. */
+        public Builder previewFor(String language, String key, Identifier texture, int width, int height) {
+            localizedPreviews.computeIfAbsent(language, unused -> new HashMap<>())
+                    .put(key, new Preview(texture, width, height));
             return this;
         }
 

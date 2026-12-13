@@ -22,3 +22,11 @@ First version.
 - `screen`: `SteelframeContainerScreen`, `SteelframeScreen`, `ScreenBuilder`, `Panel`, `Window`, `Tab`,
   `SteelframeAreas`, `ColorPicker`.
   `Window.pinnable()` and `ScreenBuilder.window(window)` support reopening pinned windows at their saved positions.
+- `ConfigScreen.Builder` adds per-key validators, custom side-aware saves, effective values, live option locks,
+  localized previews and catch-all tabs. `Guide.PageArrows` supplies custom navigation textures.
+- `Window.sizeWhen`, `Window.refreshWhen` and `Panel.reuse` let open windows change layout while retaining
+  stateful controls. `Notice` provides temporary warnings in a panel.
+- `Tab` supports individual ears, live icons, secondary clicks and availability. Split themes reach the home
+  and window widgets, including list actions.
+- `BarChart`, `Viewport`, `Button.armWithShift`, `Widget.visibleWhen` and list `rowButtons` support live controls.
+- Controls and the color picker use the game's mouse button constants on both supported versions.

@@ -31,6 +31,8 @@ makes one to open from your own screens.
 | `defineList`, `defineListAllowEmpty` | a button that opens a list editor, one field per entry |
 
 Every row has a reset button (back to the spec's default). Defaults and Undo apply to the open tab.
+Escape discards the draft. The option sidebar shows the default alongside the description. Scroll long tabs with the
+wheel or scrollbar.
 
 **Server options** (a `SERVER` config, `SYNCED` on 26.3) can be changed only in a single-player world: they are
 saved on the world's server thread. On a multiplayer server they are shown read-only with the reason.
@@ -53,4 +55,19 @@ From your language files:
   Done.
 - `.preview(key, texture, width, height)`: a picture of the option's effect under its description, drawn at half the
   image size (sharp at GUI scale 2) and shrunk to the panel.
+- `.previewFor("pt_br", key, texture, width, height)` adds a variant for the current Minecraft language. Other
+  languages use the regular preview.
 - `.readOnly(keys, reason)`: options locked by a script or a pack, shown with the reason.
+- `.readOnly(key -> reasonOrNull)`: resolve a different lock reason for each option. It is checked live for the row
+  and the sidebar. A custom lock takes precedence, followed by the server-side and unavailable reasons.
+- `.editable(key -> boolean)`: add a condition to the built-in loaded-config and single-player checks.
+- `.values(() -> Map<String, Object>)`: supply effective values when the screen opens. Keys omitted from the map
+  use their regular values. Supply each value in its option's own type.
+- `.validator(key, text -> ...)`: parse and validate a specific text field using your own rules. Return the typed value
+  or throw `IllegalArgumentException` with the message to show. Use `Long.parseLong(text.trim())` to keep the full
+  precision of a `long`.
+- `.onSave((server, changed) -> ...)`: replace spec writes for changed spec options. The map contains typed values
+  and only the changed keys of that side. The client side runs on the client thread and the server side on the
+  integrated server thread. Throw to keep the screen open and show the save error. Custom toggles use their own setters.
+- `.tabRemaining("other", spec, true, "energy", "worldgen", "blacklist")`: include root options and the other
+  top-level sections after assigning the named sections to explicit tabs.

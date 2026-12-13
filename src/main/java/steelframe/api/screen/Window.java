@@ -1,6 +1,8 @@
 package steelframe.api.screen;
 
 import java.util.function.Consumer;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -16,6 +18,8 @@ public final class Window {
     private final Component title;
     private final int width, height;
     private Consumer<Panel> content = panel -> { };
+    @Nullable private BiFunction<Integer, Integer, Size> sizing;
+    @Nullable private Supplier<?> revision;
     private boolean pinnable;
     @Nullable
     private Runnable onClose;
@@ -44,6 +48,33 @@ public final class Window {
     public Window content(Consumer<Panel> builder) {
         content = builder;
         return this;
+    }
+
+    /** Size of the content, below the title bar, in GUI pixels. */
+    public record Size(int width, int height) {
+        public Size {
+            if (width <= 0 || height <= 0) throw new IllegalArgumentException("Window dimensions must be positive");
+        }
+    }
+
+    /** Computes content size from the current screen's GUI width and height. Read while the window is open. */
+    public Window sizeWhen(BiFunction<Integer, Integer, Size> size) {
+        sizing = size;
+        return this;
+    }
+
+    /** Rebuilds the content in place whenever the supplied revision changes. Reuse stateful controls with Panel.reuse. */
+    public Window refreshWhen(Supplier<?> value) {
+        revision = value;
+        return this;
+    }
+
+    @Nullable Size sizeFor(int screenWidth, int screenHeight) {
+        return sizing == null ? null : sizing.apply(screenWidth, screenHeight);
+    }
+
+    @Nullable Object revision() {
+        return revision == null ? null : revision.get();
     }
 
     /**

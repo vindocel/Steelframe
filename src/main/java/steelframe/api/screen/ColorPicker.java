@@ -186,7 +186,7 @@ public final class ColorPicker {
 
         @Override
         protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-            if (event.button() != 0) return false;
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
             Sounds.click();
             setFromMouse(event.x());
             return true;
