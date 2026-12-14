@@ -21,8 +21,6 @@ fill of selected buttons and lit switches (deep enough for white icons), the hov
 hue and its text, chart lines. Grey, black and white colors keep the plain steel and the navy glass. `Accent.DEFAULT`
 is the Steelframe teal.
 
-![The paint layer](images/paint.png)
-
 ### Light and dark
 
 In the dark look neutral colors keep about a third of their brightness, while saturated ones (the accent) keep their
@@ -50,9 +48,15 @@ A style only changes the painting: components, sizes, layout, tabs and windows a
 | `Styles.STEELFRAME` | light panel in a riveted metal band, metal ears, slate controls, sliding switch, navy glass read-outs; drawn through the library's own pipeline, so recoloring mods and resource packs do not reach it |
 | `Styles.PLAIN` | the vanilla container bevel, the game's own button, slider and text field sprites (resource packs restyle them), grey read-out wells; the accent still marks active controls and focus |
 
-![The plain style](images/plain-style.png)
-
 Set it for a screen (`screen.style(Styles.PLAIN)`) or one component (`.style(...)`).
+
+### Steelframe
+
+![Steelframe style on the Showcase machine, with side tabs and the Statistics window](images/paint.png)
+
+### Classic
+
+![Plain vanilla-style Showcase machine with the same side tabs and Statistics window](images/plain-style.png)
 
 ### Your own style
 

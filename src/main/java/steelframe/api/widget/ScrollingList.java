@@ -44,6 +44,7 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     private T hoveredRow;
     private double offset;
     private double thumbGrab = -1;
+    private final RowButtons<T> rowButtons = new RowButtons<>();
 
     private ScrollingList(Supplier<List<T>> rows, int rowHeight) {
         super(160, 100);
@@ -52,6 +53,8 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
         this.rowHeight = rowHeight;
         this.pitch = (long) rowHeight + ROW_GAP;
         tooltip(() -> {
+            var buttonTip = rowButtons.tooltip();
+            if (buttonTip != null) return buttonTip;
             T row = hoveredRow;
             return row == null || rowTooltip == null ? List.of() : rowTooltip.apply(row);
         });
@@ -89,6 +92,12 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     /** Tooltip lines for the visible row under the pointer. */
     public ScrollingList<T> rowTooltip(Function<T, List<Component>> value) {
         rowTooltip = value;
+        return this;
+    }
+
+    /** Positioned buttons in each row's local coordinates. Return stable buttons for guarded actions. */
+    public ScrollingList<T> rowButtons(Function<T, List<Button>> value) {
+        rowButtons.provider = value;
         return this;
     }
 
@@ -139,6 +148,7 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
 
     @Override
     protected void paint(Canvas c, Style style, WidgetState state, int mouseX, int mouseY) {
+        rowButtons.beginPaint();
         if (width <= 0 || height <= 0) return;
         List<T> data = rows.get();
         int count = data.size();
@@ -162,6 +172,7 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
                     style.listRow(c, x, ry, rowWidth, rowHeight,
                             rowColor == null ? defaultColor : rowColor.applyAsInt(row), rowState);
                     painter.paint(c, row, x, ry, rowWidth, rowHeight, over);
+                    rowButtons.paint(c, style, row, x, ry, rowWidth, rowHeight, mouseX, mouseY, rowState);
                 }
             });
         }
@@ -180,11 +191,12 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
         thumbGrab = -1;
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !contains(event.x(), event.y())) return false;
+        if (!contains(event.x(), event.y())) return false;
         List<T> data = rows.get();
         long pixels = (long) clampOffset(data.size());
         long max = maxOffset(data.size());
         if (hasScrollbar(max) && event.x() >= x + width - BAR_WIDTH) {
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
             int thumbHeight = thumbHeight(max), top = thumbTop(max, thumbHeight);
             boolean inThumb = event.y() >= top && event.y() < top + thumbHeight;
             thumbGrab = inThumb ? event.y() - top : thumbHeight / 2.0;
@@ -192,9 +204,13 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
             return true;
         }
         int index = rowAt(event.x(), event.y(), data.size(), rowWidth(max), pixels);
-        if (index < 0 || onClick == null) return false;
+        if (index < 0) return false;
+        T row = data.get(index);
+        double rowY = y + (long) index * pitch - pixels;
+        if (rowButtons.press(row, event.x() - x, event.y() - rowY, event, doubleClick)) return true;
+        if (onClick == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         Sounds.click();
-        onClick.accept(data.get(index));
+        onClick.accept(row);
         return true;
     }
 
@@ -213,7 +229,11 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     @Override
     protected void onRelease(MouseButtonEvent event) {
         thumbGrab = -1;
+        rowButtons.release();
     }
+
+    @Override protected boolean shiftPressed() { return !isDisabled() && rowButtons.shiftPressed(); }
+    @Override protected void shiftReleased() { rowButtons.shiftReleased(); }
 
     @Override
     protected boolean onScroll(double mouseX, double mouseY, double amount) {

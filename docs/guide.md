@@ -47,8 +47,13 @@ Chapter content, top to bottom:
 
 Texts from your language files, under `guide.<modid>.`: `cover.title`, `cover.subtitle`, `cover.version` (with the
 version as `%s`; the version is the `guideVersion` property of your `neoforge.mods.toml`, or the mod version),
-`cover.intro`, `index.title`, `index.howto`, `index.back`, `chapter.<chapter>`, and `alias.<namespace>.<path>`: other
-words naming an item, separated by `|`.
+`cover.intro`, `index.title`, `index.howto`, `index.back`, `chapter.<chapter>`, and `alias.<namespace>.<path>` for other
+words naming an item, separated by `|`. Bake a rounded backdrop into the cover PNG when the illustration calls for one.
+
+Reference highlighting starts fresh in each chapter and searches only the references explicitly named for the
+paragraph. Table row suppliers are read as the guide is laid out when opened. Keep them consistent while the guide
+is open so pagination and row drawing agree. The `link` title uses the note's highlight color, is underlined,
+and uses Minecraft's link confirmation when clicked.
 
 ### 3D structures
 
@@ -121,3 +126,8 @@ Guide.builder(id).book(Identifier.fromNamespaceAndPath("yourmod", "textures/bloc
 
 and pick a `GuidePalette` with the colors of your texture. The palette also colors the page arrows: their textures
 are neutral and take `arrow` (at rest) and `arrowHover` (under the mouse), so the arrows match any book.
+The atlas includes the blank-page illustrations for left and right at `(64, 0, 32, 48)` and `(96, 0, 32, 48)`
+respectively (x, y, width, height), so a custom atlas can supply those illustrations too.
+
+Use `.pageArrows(new Guide.PageArrows(forward, forwardHovered, backward, backwardHovered))` to use four
+mod-provided 23×13 textures. Their original colors are used.

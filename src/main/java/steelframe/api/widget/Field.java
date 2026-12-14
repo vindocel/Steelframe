@@ -29,6 +29,7 @@ public final class Field extends Widget<Field> {
     private Component label;
     @Nullable
     private Component placeholder;
+    private boolean masked;
     private final Box box;
     private boolean focused;
 
@@ -65,6 +66,14 @@ public final class Field extends Widget<Field> {
         return this;
     }
 
+    /** Shows the value as dots (a password); editing works as usual. */
+    public Field masked() {
+        masked = true;
+        box.addFormatter((text, cursor) -> net.minecraft.util.FormattedCharSequence.forward("\u2022".repeat(text.length()),
+                net.minecraft.network.chat.Style.EMPTY));
+        return this;
+    }
+
     /** Accepts digits only. */
     public Field digits() {
         return filter(s -> s.chars().allMatch(Character::isDigit));
@@ -88,7 +97,8 @@ public final class Field extends Widget<Field> {
 
     private int labelWidth(Canvas c) {
         if (label == null) return 0;
-        return Math.min(c.font().width(label) + 4, Math.min(MAX_LABEL_WIDTH, Math.max(0, width - 48)));
+        // the value starts right after the label, whose text ends in its own space ("Name: "), as in Dimensional Flux
+        return Math.min(c.font().width(label), Math.min(MAX_LABEL_WIDTH, Math.max(0, width - 48)));
     }
 
     @Override
@@ -100,7 +110,7 @@ public final class Field extends Widget<Field> {
         int labelW = labelWidth(c);
         int textX = x + 4 + labelW, textY = y + (height - 8) / 2, inner = Math.max(0, width - 8 - labelW);
         if (label != null) {
-            c.scrollingText(label.getString(), x + 4, textY, labelW - 4, style.displayLabel(c));
+            c.scrollingText(label.getString(), x + 4, textY, labelW, style.displayLabel(c));
         }
         int textColor = state.disabled() ? style.displayLabel(c) : style.displayText(c);
         box.setX(textX);
@@ -114,7 +124,7 @@ public final class Field extends Widget<Field> {
         } else if (box.getValue().isEmpty() && placeholder != null) {
             c.scrollingText(placeholder.getString(), textX, textY, inner, style.displayLabel(c));
         } else {
-            c.scrollingText(box.getValue(), textX, textY, inner, textColor);
+            c.scrollingText(masked ? "\u2022".repeat(box.getValue().length()) : box.getValue(), textX, textY, inner, textColor);
         }
     }
 

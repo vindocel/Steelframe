@@ -64,6 +64,35 @@ p.add(ColorPicker.button(p, "machine.color", color).label(Component.translatable
 Text is drawn at native size only. When it is wider than its cell it slides back and forth inside the cell and never
 covers its neighbors; labels and values sit in separate cells.
 
+`Field.label(Component)` displays a label inside the glass and scrolls long labels. Include punctuation such as
+the colon in the localized label. `Field.placeholder(Component)` uses the label ink while the value is empty.
+Click the label or the value to focus the same field.
+Use `Field.masked()` to hide the displayed characters of a sensitive field.
+
+## Rich lists and charts
+
+With `.rows(...)` on either list, use the row coordinates and width to paint items, player faces, multiple text
+lines, colored stripes, or tinted icons. Use `.rowButtons(row -> List<Button>)` for independent actions with their
+own tooltips. Position buttons in row-local coordinates and return the same button instances for a stable row.
+Paged lists also support `.rowGap(...)`, `.extraHeight(...)`, and `.onRightClick(...)`.
+An 8-pixel icon uses the standard 14×14 action button. `Button.armWithShift()` gives a gray button an arming
+tooltip. Two distinct Shift presses arm it and turn it red. List actions use the row button under the pointer.
+Use `Button.whileShiftHeld()` when an action should be available while Shift is physically held.
+
+`BarChart.of(capacity, seriesSupplier)` draws one lane per series with a common nonnegative scale. Supply
+histories oldest to newest and set `.values(...)` for exact `long` values and units in the tooltip and axis.
+`BarChart.history(...)` draws a small per-row history with its own scale. Use `.compact()` to hide axes.
+Use `.scaleLabel(...)` to format the scale line independently of individual values.
+
+## Custom viewport
+
+`Viewport.of(frame -> ...)` clips the drawing to its own bounds. It provides the `Canvas`, raw
+`GuiGraphicsExtractor`, bounds and pointer in panel coordinates. A custom NeoForge picture-in-picture state
+can be submitted through the extractor. Use `frame.screenBounds()` for its translated bounds and
+`frame.canvas().graphics().peekScissorStack()` for the clip. Its renderer registration belongs to the mod. Use `.onPress` for double
+click, `.onDrag` for orbit and pan with the native button from the event, and `.onScroll` for zoom. A drag
+started inside the rectangle continues when the pointer leaves it.
+
 ## Your own component
 
 Extend `Widget<YourType>`, paint in `paint(Canvas, Style, WidgetState, mouseX, mouseY)` and react in `onPress`,

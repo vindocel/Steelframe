@@ -1,21 +1,36 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/main/resources/logo.png">
+  <img alt="Steelframe Lib" src="src/main/resources/icon.png">
+</picture>
+
 # Steelframe Lib
 
-A screen library for NeoForge mods (Minecraft 26.1.2 and 26.3). Describe a screen — its panel, side tabs, floating
-windows and components — and the library draws it, handles the mouse and keyboard, keeps recipe viewers out of the
-way and follows the player's light or dark look and your accent color. Use the Steelframe look or a plain,
-vanilla-like one.
+A UI library for NeoForge mods on **Minecraft 26.1.2 and 26.3**. Build screens with reusable widgets, side tabs,
+and floating windows. Choose the Steelframe style or a plain, vanilla-like style.
 
-![Components in the Steelframe style](docs/images/widgets-light.png)
+## Install
 
-- Ready components with every state built in: hover, pressed, active, keyboard focus, disabled with its reason.
-- Side tabs on metal ears that open movable windows; several windows at once; positions kept; JEI and REI keep
-  their lists clear of tabs and windows, even while a window is dragged.
-- One accent color recolors the whole screen; light and dark looks; protection from recoloring mods and resource
-  packs for the Steelframe look.
-- A configuration screen built from your config specs, and a guide book builder with its 3D book item.
-- In game samples of everything: run `/steelframe showcase` or press the library's button in the mod list; an
-  example mod in `src/example` shows a real machine, its config screen and its guide.
+Use the JAR for your exact Minecraft version when a mod requires Steelframe Lib. Install it on the client and
+server. The first release is a beta.
 
-Read the [documentation](docs/README.md) to get started.
+## Build with Steelframe Lib
 
-Steelframe Lib is released under the [MIT license](LICENSE).
+- [Add the dependency and build your first screen](docs/getting-started.md).
+- [Browse the documentation](docs/README.md) for pinnable windows, scrolling lists, charts, config screens,
+  guide books, and other components.
+- [Migrate an existing screen](docs/migration.md) in stages while keeping your menu and server synchronization.
+
+Run `/steelframe showcase` in game to see the widgets and sample screens. The
+[example mod](docs/example-mod.md) demonstrates a server-synced machine, configuration screen, and guide book.
+
+## Styles in game
+
+The same Showcase machine uses the same tabs and floating window in both styles.
+
+| Steelframe | Classic (`Styles.PLAIN`) |
+| --- | --- |
+| [![Metal-framed sample machine with side tabs and a statistics window](docs/images/paint.png)](docs/images/paint.png) | [![Vanilla-style sample machine with side tabs and a statistics window](docs/images/plain-style.png)](docs/images/plain-style.png) |
+
+See [themes and styles](docs/themes-and-styles.md) for setup.
+
+Licensed under [MIT](LICENSE).

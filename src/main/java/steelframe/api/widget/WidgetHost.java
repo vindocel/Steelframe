@@ -73,9 +73,14 @@ public final class WidgetHost {
         return focused;
     }
 
+    /** Whether keyboard navigation is showing the focus indicator. */
+    public boolean focusVisible() {
+        return focusVisible;
+    }
+
     /** Whether a text field has the focus, so the screen should leave typing keys to it. */
     public boolean editingText() {
-        return focused != null && focused.editsText();
+        return focused != null && focused.isVisible() && !focused.isDisabled() && focused.editsText();
     }
 
     /** Paints every visible widget and the tooltip of the one under the mouse. */
@@ -163,11 +168,18 @@ public final class WidgetHost {
     /** A key; returns true when the host or the focused widget used it. */
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        if (key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_RSHIFT) {
+            boolean handled = false;
+            for (Widget<?> widget : widgets) {
+                if (widget.isVisible()) handled |= widget.shiftPressed();
+            }
+            if (handled) return true;
+        }
         if (key == KEY_TAB) {
             moveFocus(event.hasShiftDown() ? -1 : 1);
             return true;
         }
-        if (focused == null || focused.isDisabled()) return false;
+        if (focused == null || !focused.isVisible() || focused.isDisabled()) return false;
         if (key == KEY_ESCAPE && focused.editsText()) {
             setFocus(null, false);
             return true;
@@ -179,9 +191,17 @@ public final class WidgetHost {
         return false;
     }
 
+    /** Releases Shift for guarded buttons so holding the key cannot arm an action through key repeat. */
+    public void keyReleased(KeyEvent event) {
+        if (event.key() != InputConstants.KEY_LSHIFT && event.key() != InputConstants.KEY_RSHIFT) return;
+        for (Widget<?> widget : widgets) {
+            widget.shiftReleased();
+        }
+    }
+
     /** A typed character, for the focused widget. */
     public boolean charTyped(CharacterEvent event) {
-        return focused != null && !focused.isDisabled() && focused.onChar(event);
+        return focused != null && focused.isVisible() && !focused.isDisabled() && focused.onChar(event);
     }
 
     /** Moves the keyboard focus to the next (1) or previous (-1) focusable, enabled, visible widget. */

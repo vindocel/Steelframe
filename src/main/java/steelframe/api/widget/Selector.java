@@ -106,7 +106,7 @@ public final class Selector extends Widget<Selector> {
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
         int cell = cellAt(event.x());
-        if (event.button() != 0 || cell < 0) return false;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || cell < 0) return false;
         choose(cell);
         return true;
     }

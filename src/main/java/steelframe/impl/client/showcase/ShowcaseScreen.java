@@ -194,7 +194,7 @@ public final class ShowcaseScreen extends Screen {
                 .size(124, 12).at(x + 98, y + 4));
         y += 26;
         host.add(Field.text(NAME).label(t("widgets.field.name")).maxLength(32).size(130, 14).at(x, y));
-        host.add(Field.text(CODE).label(Component.literal("#")).hex().maxLength(6).size(86, 14).at(x + 134, y));
+        host.add(Field.text(CODE).label(Component.literal("# ")).hex().maxLength(6).size(86, 14).at(x + 134, y));
         y += 20;
         host.add(Gauge.segmented(() -> LEVEL.get() / 100.0)
                 .tooltip(() -> List.of(Component.literal(LEVEL.get() + "%"))).size(PANEL_W - 16, 6).at(x, y));

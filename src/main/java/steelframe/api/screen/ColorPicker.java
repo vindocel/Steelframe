@@ -36,8 +36,8 @@ import steelframe.impl.style.Sounds;
 public final class ColorPicker {
 
     /** Size of the picker's content area. */
-    public static final int WIDTH = 172, HEIGHT = 138;
-    private static final int INSET = 12, TRACK_HEIGHT = 9, FIRST_TRACK = 40, TRACK_PITCH = 26;
+    public static final int WIDTH = 172, HEIGHT = 144;
+    private static final int INSET = 12, TRACK_HEIGHT = 9, FIRST_TRACK = 45, TRACK_PITCH = 26;
     private static final String[] TRACKS = {"hue", "saturation", "brightness"};
 
     private ColorPicker() {
@@ -81,14 +81,14 @@ public final class ColorPicker {
     private static void build(Panel p, String key, int start, IntConsumer onApply) {
         Draft draft = new Draft(start);
         int trackWidth = WIDTH - 2 * INSET;
-        Field code = Field.text(draft.hex).label(Component.literal("#")).maxLength(6).hex().size(70, 15);
-        p.add(code, INSET, 6);
+        Field code = Field.text(draft.hex).label(Component.literal("#")).maxLength(6).hex().size(73, 15);
+        p.add(code, INSET, 10);
         p.add(Button.text(t("copy"), () -> Minecraft.getInstance().keyboardHandler.setClipboard("#" + draft.hex.get()))
-                .disabledWhen(() -> !draft.valid(), t("invalid")).size(44, 15), INSET + 75, 6);
+                .disabledWhen(() -> !draft.valid(), t("invalid")).size(39, 15), INSET + 79, 10);
         p.paint(c -> {
             int previewX = INSET + 124;
-            c.glass(previewX, 6, trackWidth - 124, 15);
-            c.fill(previewX + 3, 9, INSET + trackWidth - 3, 18, 0xFF000000 | draft.rgb);
+            c.glass(previewX, 10, trackWidth - 124, 15);
+            c.fill(previewX + 3, 13, INSET + trackWidth - 3, 22, 0xFF000000 | draft.rgb);
             for (int i = 0; i < TRACKS.length; i++) {
                 c.scrollingPanelText(t(TRACKS[i]).getString(), INSET, FIRST_TRACK + i * TRACK_PITCH - 11, trackWidth,
                         Theme.TEXT);
@@ -186,7 +186,7 @@ public final class ColorPicker {
 
         @Override
         protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-            if (event.button() != 0) return false;
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
             Sounds.click();
             setFromMouse(event.x());
             return true;

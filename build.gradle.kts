@@ -161,6 +161,11 @@ tasks.processResources {
         "mod_version" to releaseVersion,
         "minecraft_version" to minecraftVersion,
         "neo_version" to neoVersion,
+        "mod_images" to if (sc.current.parsed >= "26.3") {
+            "bannerFile=\"logo.png\"\niconFile=\"icon.png\""
+        } else {
+            "logoFile=\"logo.png\""
+        },
     )
     inputs.properties(metadata)
     filesMatching("META-INF/neoforge.mods.toml") {

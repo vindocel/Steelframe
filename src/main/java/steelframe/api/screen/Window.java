@@ -1,6 +1,8 @@
 package steelframe.api.screen;
 
 import java.util.function.Consumer;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +18,10 @@ public final class Window {
     private final Component title;
     private final int width, height;
     private Consumer<Panel> content = panel -> { };
+    @Nullable private BiFunction<Integer, Integer, Size> sizing;
+    @Nullable private Supplier<?> revision;
     private boolean pinnable;
+    @Nullable private Integer left, top;
     @Nullable
     private Runnable onClose;
 
@@ -46,6 +51,33 @@ public final class Window {
         return this;
     }
 
+    /** Size of the content, below the title bar, in GUI pixels. */
+    public record Size(int width, int height) {
+        public Size {
+            if (width <= 0 || height <= 0) throw new IllegalArgumentException("Window dimensions must be positive");
+        }
+    }
+
+    /** Computes content size from the current screen's GUI width and height. Read while the window is open. */
+    public Window sizeWhen(BiFunction<Integer, Integer, Size> size) {
+        sizing = size;
+        return this;
+    }
+
+    /** Rebuilds the content in place whenever the supplied revision changes. Reuse stateful controls with Panel.reuse. */
+    public Window refreshWhen(Supplier<?> value) {
+        revision = value;
+        return this;
+    }
+
+    @Nullable Size sizeFor(int screenWidth, int screenHeight) {
+        return sizing == null ? null : sizing.apply(screenWidth, screenHeight);
+    }
+
+    @Nullable Object revision() {
+        return revision == null ? null : revision.get();
+    }
+
     /**
      * Adds a pin button. Declare the window in a tab or with {@link ScreenBuilder#window} so it can reopen
      * automatically. Pinned windows remember their position per screen class and window key on this client.
@@ -53,6 +85,31 @@ public final class Window {
     public Window pinnable() {
         pinnable = true;
         return this;
+    }
+
+    /**
+     * Where the window opens, from the panel's top-left corner to the window's (its top bar included), instead of
+     * centered over the panel; a dragged window still opens where it was left. For screens moved to the library whose
+     * windows players already know in a fixed place.
+     */
+    public Window opensAt(int x, int y) {
+        left = x;
+        top = y;
+        return this;
+    }
+
+    /** Like {@link #opensAt}, keeping the window centered across the panel. */
+    public Window opensAtTop(int y) {
+        top = y;
+        return this;
+    }
+
+    @Nullable Integer openLeft() {
+        return left;
+    }
+
+    @Nullable Integer openTop() {
+        return top;
     }
 
     /** Runs after the window closed. */

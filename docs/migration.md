@@ -7,10 +7,15 @@ Move in steps; the screen keeps working after each one.
    Steelframe look, the light and dark looks and the anti-recolor protection.
 2. **Replace hand-drawn controls with components.** Keep a `WidgetHost` in your screen, add components to it, call
    `host.render(canvas, mouseX, mouseY)` after your drawing, and forward `mouseClicked`, `mouseReleased`,
-   `mouseDragged`, `mouseScrolled`, `keyPressed` and `charTyped` to it first.
+   `mouseDragged`, `mouseScrolled`, `keyPressed`, `keyReleased` and `charTyped` to it first.
 3. **Move to the screen builder.** Extend `SteelframeContainerScreen` (or `SteelframeScreen`), move your content to
    `build(...)`: the home content, the tabs and the windows. Remove your own window code, tab code and recipe-viewer
    plugins: the library does it.
+
+Keep your existing menu, packet routing, and server synchronization. To match your old layout, use
+`panelOffsetX()` and `panelOffsetY()` in container screens and `Window.opensAt(x, y)` for initial window placement.
+Use stable window keys to preserve each window's position. For the other parts of a mod's UI, see
+[configuration screens](config-screen.md) and [guide books](guide.md).
 
 ## What replaces what
 
@@ -29,11 +34,13 @@ Move in steps; the screen keeps working after each one.
 | segmented gauge | `Gauge.segmented(...)` |
 | energy bar with shimmer | `EnergyGauge.of(...)` |
 | paged list with page bar | `PagedList.of(rows, rowHeight)` |
+| continuously scrolling list | `ScrollingList.of(rows, rowHeight)` |
+| custom chart and sample tooltips | `BarChart.of(capacity, seriesSupplier)` |
 | static accent and dark-look state | an immutable `Theme` passed to the screen |
 | dark mode mod guards | `Steelframe.protectScreens(package)` |
 | texture reload guards | `Steelframe.protectTextures(...)` |
 
-## Keys
+## Input
 
-Compare keys with `InputConstants.KEY_*`, never with numbers: the codes differ between Minecraft 26.1.2 and 26.3
-(see [versions](versions.md)).
+Use `InputConstants.KEY_*` and `InputConstants.MOUSE_BUTTON_*` when you handle raw input.
+The codes differ between [Minecraft versions](versions.md).

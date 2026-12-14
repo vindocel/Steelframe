@@ -55,9 +55,34 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         host.open(window);
     }
 
+    /** Closes the window with this key, when it is open. */
+    public void closeWindow(String key) {
+        host.close(key);
+    }
+
+    /** Whether the window with this key is open. */
+    public boolean isWindowOpen(String key) {
+        return host.isOpen(key);
+    }
+
+    /**
+     * How far the panel sits from the centered place, in GUI pixels (right and down); zero by default. A mod moving
+     * its screens to the library returns the offset of its earlier placement, so the panel does not move for players.
+     */
+    protected int panelOffsetX() {
+        return 0;
+    }
+
+    /** See {@link #panelOffsetX()}. */
+    protected int panelOffsetY() {
+        return 0;
+    }
+
     @Override
     protected void init() {
         super.init();
+        leftPos += panelOffsetX();
+        topPos += panelOffsetY();
         host.layout(leftPos, topPos, width, height);
     }
 
@@ -68,6 +93,7 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        host.updateWindows();
         // slots and items under a window do not react to the mouse
         boolean covered = host.covered(mouseX, mouseY);
         super.extractRenderState(g, covered ? -10000 : mouseX, covered ? -10000 : mouseY, partialTick);
@@ -120,6 +146,12 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
     @Override
     public boolean charTyped(CharacterEvent event) {
         return host.charTyped(event) || super.charTyped(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        host.keyReleased(event);
+        return super.keyReleased(event);
     }
 
     @Override

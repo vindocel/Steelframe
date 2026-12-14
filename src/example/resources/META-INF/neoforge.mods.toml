@@ -8,6 +8,9 @@ version="1.0.0"
 displayName="Steelframe Lib Example"
 description="An example mod built on Steelframe Lib: a machine block whose screen, tabs, windows, colors and configuration screen come from the library. Development only, never released."
 
+[modproperties.steelframe_example]
+guideVersion="1.0"
+
 [[dependencies.steelframe_example]]
 modId="steelframe"
 type="required"

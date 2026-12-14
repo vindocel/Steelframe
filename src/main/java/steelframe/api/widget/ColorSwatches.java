@@ -143,9 +143,9 @@ public final class ColorSwatches extends Widget<ColorSwatches> {
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
         int swatch = swatchAt(event.x(), event.y());
-        if (swatch < 0 || (event.button() != 0 && event.button() != 1)) return false;
+        if (swatch < 0 || (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT)) return false;
         choose(swatch);
-        if (event.button() == 1 && onRightClick != null) onRightClick.accept(colors[swatch]);
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && onRightClick != null) onRightClick.accept(colors[swatch]);
         return true;
     }
 

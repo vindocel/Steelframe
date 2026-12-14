@@ -47,6 +47,10 @@ final class ExampleGuide {
     static Guide create() {
         String g = "guide.steelframe_example.";
         return Guide.builder(SteelframeExample.GUIDE_ID)
+                .book(Identifier.parse("steelframe:textures/block/guide_book.png"),
+                        Identifier.parse("steelframe:item/guide_book"))
+                .pageArrows(new Guide.PageArrows(arrow("page_forward"), arrow("page_forward_highlighted"),
+                        arrow("page_backward"), arrow("page_backward_highlighted")))
                 .chapter("start", () -> new ItemStack(SteelframeExample.MACHINE_ITEM.get()), chapter -> chapter
                         .text(g + "start.welcome", "example_machine", "minecraft:redstone")
                         .crafting(Identifier.fromNamespaceAndPath(SteelframeExample.MOD_ID, "example_machine"))
@@ -68,9 +72,9 @@ final class ExampleGuide {
                         .text(g + "modes.intro")
                         .table(List.of(Component.translatable(g + "modes.mode"), Component.translatable(g + "modes.gain")),
                                 new float[]{2, 1}, () -> List.of(
-                                        List.of(Component.translatable("screen.steelframe_example.mode.0").getString(), "1×"),
-                                        List.of(Component.translatable("screen.steelframe_example.mode.1").getString(), "2×"),
-                                        List.of(Component.translatable("screen.steelframe_example.mode.2").getString(), "3×")))
+                                        List.of(Component.translatable("screen.steelframe_example.mode.0").getString(), gain(1)),
+                                        List.of(Component.translatable("screen.steelframe_example.mode.1").getString(), gain(2)),
+                                        List.of(Component.translatable("screen.steelframe_example.mode.2").getString(), gain(3))))
                         .link(g + "link", g + "modes.link", "https://github.com/vindocel/Steelframe"))
                 .chapter("processing", () -> new ItemStack(Items.FURNACE), chapter -> chapter
                         .expandable("cooking", g + "processing.note", g + "processing.summary", g + "processing.details")
@@ -80,5 +84,15 @@ final class ExampleGuide {
                                 () -> new ItemStack(Items.STONE), () -> new ItemStack(Items.STONECUTTER),
                                 () -> new ItemStack(Items.STONE_BRICKS)))
                 .build();
+    }
+
+    private static Identifier arrow(String name) {
+        return Identifier.fromNamespaceAndPath("steelframe", "textures/gui/guide/" + name + ".png");
+    }
+
+    private static String gain(int multiplier) {
+        var gain = steelframe.example.ExampleConfig.GAIN;
+        int base = steelframe.example.ExampleConfig.SERVER_SPEC.isLoaded() ? gain.get() : gain.getDefault();
+        return (base * multiplier) + " FE/t";
     }
 }

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.icon.Icon;
@@ -77,6 +78,12 @@ public final class Canvas {
         return this;
     }
 
+    /** Sets the split accent boundary for controls painted separately from the panel. */
+    public Canvas withSplitAt(int x) {
+        splitX = x;
+        return this;
+    }
+
     /** The style panels, ears and displays are painted in. */
     public Style style() {
         return style;
@@ -140,6 +147,24 @@ public final class Canvas {
     /** One line of text at native size, without shadow, in exactly {@code argb}. */
     public void text(Component text, int x, int y, int argb) {
         SteelframePaint.text(graphics, font, text, x, y, argb, false);
+    }
+
+    /** One line of already laid out text (such as a line of {@link Font#split}) at native size, without shadow. */
+    public void text(FormattedCharSequence text, int x, int y, int argb) {
+        SteelframePaint.text(graphics, font, text, x, y, argb, false);
+    }
+
+    /**
+     * One line of text with the game's drop shadow under it (for text on a picture or a colored button rather than on
+     * the panel), still drawn through the library's pipelines.
+     */
+    public void shadowedText(@Nullable String text, int x, int y, int argb) {
+        SteelframePaint.text(graphics, font, text, x, y, argb, true);
+    }
+
+    /** {@link #shadowedText(String, int, int, int)} for a component. */
+    public void shadowedText(Component text, int x, int y, int argb) {
+        SteelframePaint.text(graphics, font, text, x, y, argb, true);
     }
 
     /** Panel text: no shadow, in a color kept readable on the panel of this look ({@link Theme#readable(int)}). */
@@ -392,6 +417,14 @@ public final class Canvas {
         // the glass keeps the main accent on both halves of a split window, as in Dimensional Flux
         Accent a = theme.accent();
         int top = a.glassTop(), bottom = a.glassBottom(), rim = a.glassRim();
+        // a display tall enough for the diagonal shine is hundreds of one-pixel rectangles: draw its cached texture
+        if (h - 4 >= 10) {
+            Identifier cached = steelframe.impl.paint.GlassCache.body(w - 2, h - 2, top, bottom, rim);
+            if (cached != null) {
+                texture(cached, x + 1, y + 1, w - 2, h - 2, w - 2, h - 2, 0xFFFFFFFF);
+                return;
+            }
+        }
         fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF000000 | rim);
         int gx = x + 2, gy = y + 2, gw = w - 4, gh = h - 4;
         if (gw <= 0 || gh <= 0) return;

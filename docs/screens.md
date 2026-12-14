@@ -18,6 +18,10 @@ Both describe themselves in `build(ScreenBuilder)`:
 | `tab(Tab)` | a side tab |
 | `noTitle()` | leaves out the title written at the top of the panel |
 
+Container screens keep the mod's menu and the usual game synchronization. The example sends its own action ID
+with `menu.containerId` using the normal inventory button packet. Mods can also use their own menu protocol.
+Override `panelOffsetX()` and `panelOffsetY()` to move a container panel from its centered position, in GUI pixels.
+
 ## Panels
 
 A `Panel` is a content area with its own coordinates: (0, 0) is its top-left corner, also inside a window that the
@@ -40,6 +44,12 @@ screen.tab(Tab.right(Icons.SETTINGS, Component.translatable("tab.settings")).onC
 
 Tabs stack from the top of each side on metal ears, 24 px apart, with 20×20 buttons. A tab that opens a window closes
 it on a second click and stays lit while it is open.
+For a separate ear, use `.atY(panelHeight -> panelHeight - 33)`. Use `.iconWhen(...)` for a live icon,
+`.onRightClick(...)` for the reverse action, and `.visibleWhen(...)` or `.disabledWhen(...)` for device-specific
+availability. A completed tab click plays the standard button sound.
+
+A live theme such as `screen.theme(() -> base.withSplit(secondaryAccent))` applies the secondary accent to the
+right half of the home and each window, their controls, and the right ears.
 
 ## Floating windows
 
@@ -56,13 +66,30 @@ Window editor = Window.of("rod." + rod.id(), Component.translatable("edit.rod"),
 - Several windows can be open at once. The **key** identifies a window: one key per instance gives one window per
   row (`"rod." + id`); windows that would sit on top of each other cascade.
 - Each key remembers where its window was left while the game runs.
+- Use `opensAt(x, y)` to place a new window relative to the panel's top-left corner, counting the title bar as
+  part of the window. `opensAtTop(y)` keeps it horizontally centered. Saved positions take precedence.
 - The screen below stays usable; slots and items under a window do not react to the mouse.
 - Escape leaves a focused text field first, then closes the screen with all its windows.
+
+### Changing an open window
+
+`sizeWhen((guiWidth, guiHeight) -> new Window.Size(contentWidth, contentHeight))` calculates the open window's
+dimensions each frame. Reserve space for the title bar when sizing for a short screen. A change relays out the
+content and retains the top-left position where there is room.
+
+`refreshWhen(() -> serverSnapshot.revision())` rebuilds the contents on a new revision. Use
+`panel.reuse("members", () -> ScrollingList.of(this::members, 20), 6, 6)` for stateful controls that must
+keep their instance. A retained control preserves its focus, cursor or scroll offset. Use live suppliers for its
+data and retain the same widget type for a key.
+
+Use `Notice.show(Component)` for a red, wrapped warning inside the window. Include
+`notice.height(font, width)` when sizing, call `notice.draw(canvas, x, y, width)` in a painter, and call
+`notice.clear()` when the next action supersedes the warning. It expires automatically after six seconds.
 
 ### Pinning a window
 
 Call `Window.pinnable()` on a window declared with `Tab.opens(window)` or `ScreenBuilder.window(window)`.
-The title bar shows a 10×10 pin button beside the close button, using `Icons.PIN_SMALL` and `Icons.PINNED_SMALL`.
+The title bar shows a 10×10 pin button on the right, using `Icons.PIN_SMALL` and `Icons.PINNED_SMALL`.
 Use `Icons.PIN_8` and `Icons.PINNED` for larger buttons in your own layouts. Pinned windows can still be dragged, and the next time
 the player opens that screen the window opens at its saved position. Closing the window with its close button
 hides it until the player opens it again or reopens the screen. Clicking the pin again stops automatic reopening.

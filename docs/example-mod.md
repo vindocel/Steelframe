@@ -20,7 +20,7 @@ starts the game with the library and the example mod (`:26.3:runExampleClient` f
 | `ExampleMachineBlockEntity` | The machine's state on the server (running, energy, mode, color), saved with the world, synced through a `ContainerData`, changed by menu buttons. |
 | `ExampleMachineMenu` | The menu: the player's inventory in panel coordinates, the synced values as getters, `clickMenuButton`. |
 | `client/ExampleClient` | Registers the screen with `RegisterMenuScreensEvent`, as for any container screen. |
-| `ExampleConfig`, `client/ExampleClient` | A plain NeoForge config (client and server specs) and its configuration screen from `ConfigScreen.factory`. |
+| `ExampleConfig`, `client/ExampleClient` | NeoForge client and server specs with an exact long field, side-aware custom saving, and a preview with an English fallback. Enable the client override preview and reopen the configuration to see an effective server value with its own lock reason. |
 | `client/ExampleGuide` | The example guide book: three chapters with references, a recipe, notes, items and a table; the `example_guide` item opens it. |
 | `client/ExampleMachineScreen` | The whole screen in one `build` method: a switch, a mode cycle, the energy bar and a button bound to the menu; a statistics tab; a color tab with a palette and the color picker that recolors the screen. |
 

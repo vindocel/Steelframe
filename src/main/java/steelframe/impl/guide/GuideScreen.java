@@ -368,9 +368,11 @@ public class GuideScreen extends Screen implements GuideContext {
     /** The page arrows: neutral textures tinted with the guide's arrow colors, protected from external recoloring. */
     private void arrow(GuiGraphicsExtractor g, int x, int y, boolean forward, boolean hover) {
         String name = "page_" + (forward ? "forward" : "backward") + (hover ? "_highlighted" : "");
+        var arrows = guide.pageArrows();
+        var texture = arrows == null ? Steelframe.id("textures/gui/guide/" + name + ".png") : arrows.texture(forward, hover);
+        int tint = arrows == null ? (hover ? p.arrowHover() : p.arrow()) : 0xFFFFFFFF;
         steelframe.api.paint.Canvas.of(g, font, steelframe.api.theme.Theme.LIGHT).texture(
-                Steelframe.id("textures/gui/guide/" + name + ".png"), x, y, ARROW_W, ARROW_H, 0, 0, ARROW_W, ARROW_H,
-                ARROW_W, ARROW_H, hover ? p.arrowHover() : p.arrow());
+                texture, x, y, ARROW_W, ARROW_H, 0, 0, ARROW_W, ARROW_H, ARROW_W, ARROW_H, tint);
     }
 
     @Override
