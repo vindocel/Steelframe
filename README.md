@@ -23,6 +23,14 @@ server. The first release is a beta.
 Run `/steelframe showcase` in game to see the widgets and sample screens. The
 [example mod](docs/example-mod.md) demonstrates a server-synced machine, configuration screen, and guide book.
 
-![Components in the Steelframe style](docs/images/widgets-light.png)
+## Styles in game
+
+The same Showcase machine uses the same tabs and floating window in both styles.
+
+| Steelframe | Classic (`Styles.PLAIN`) |
+| --- | --- |
+| [![Metal-framed sample machine with side tabs and a statistics window](docs/images/paint.png)](docs/images/paint.png) | [![Vanilla-style sample machine with side tabs and a statistics window](docs/images/plain-style.png)](docs/images/plain-style.png) |
+
+See [themes and styles](docs/themes-and-styles.md) for setup.
 
 Licensed under [MIT](LICENSE).

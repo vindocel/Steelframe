@@ -89,7 +89,7 @@ Use `Notice.show(Component)` for a red, wrapped warning inside the window. Inclu
 ### Pinning a window
 
 Call `Window.pinnable()` on a window declared with `Tab.opens(window)` or `ScreenBuilder.window(window)`.
-The title bar shows a 10×10 pin button beside the close button, using `Icons.PIN_SMALL` and `Icons.PINNED_SMALL`.
+The title bar shows a 10×10 pin button on the right, using `Icons.PIN_SMALL` and `Icons.PINNED_SMALL`.
 Use `Icons.PIN_8` and `Icons.PINNED` for larger buttons in your own layouts. Pinned windows can still be dragged, and the next time
 the player opens that screen the window opens at its saved position. Closing the window with its close button
 hides it until the player opens it again or reopens the screen. Clicking the pin again stops automatic reopening.
