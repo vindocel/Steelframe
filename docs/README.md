@@ -18,7 +18,7 @@
 
 All the library's documentation lives here, in the repository; the library has no in-game guide book.
 
-Everything in `steelframe.api` is public API and follows semantic versioning; `steelframe.impl` is internal.
+Use `steelframe.api` for integration. Pin the beta version you test. Code in `steelframe.impl` is internal.
 
 **Try it in game:** `/steelframe showcase` (or the button of Steelframe Lib in the mod list) opens the Showcase: every
 component in every state, the paint layer, both styles, light and dark looks, accent colors, and a sample machine

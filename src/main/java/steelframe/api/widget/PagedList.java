@@ -52,6 +52,10 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
     @Nullable
     private Function<T, List<Component>> rowTips;
     private int page, hoveredRow = -1, hoveredPage = -1;
+    // the compact page bar: small squares and the page number under them for a moment after a change
+    private boolean compactPages;
+    private int shownPage = -1, shownPages = -1;
+    private long pageChangedAt;
     private final RowButtons<T> rowButtons = new RowButtons<>();
 
     private PagedList(Supplier<List<T>> rows, int rowHeight) {
@@ -63,7 +67,7 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
             if (buttonTip != null) return buttonTip;
             T row = rowAt(hoveredRow);
             if (row != null && rowTips != null) return rowTips.apply(row);
-            if (hoveredPage >= 0) return List.of(Component.literal((hoveredPage + 1) + " / " + pages()));
+            if (hoveredPage >= 0 && !compactPages) return List.of(Component.literal((hoveredPage + 1) + " / " + pages()));
             return List.of();
         });
     }
@@ -98,6 +102,16 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
     }
 
     /** Pixels between rows (2 by default). */
+    /**
+     * The compact page bar of Dimensional Flux: 4-pixel squares a pixel apart at the top of the bar, the current one in
+     * the accent, the others small; the page number shows under them while a square is hovered and for a second after
+     * the page changes.
+     */
+    public PagedList<T> compactPages() {
+        compactPages = true;
+        return this;
+    }
+
     public PagedList<T> rowGap(int value) {
         rowGap = Math.max(0, value);
         return this;
@@ -197,12 +211,25 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
         return y + height - BAR;
     }
 
+    private int square() {
+        return compactPages ? 4 : SQUARE;
+    }
+
+    private int squareGap() {
+        return compactPages ? 1 : SQUARE_GAP;
+    }
+
     private int barLeft() {
         int n = pages();
-        return x + (width - (n * SQUARE + (n - 1) * SQUARE_GAP)) / 2;
+        return x + (width - (n * square() + (n - 1) * squareGap())) / 2;
     }
 
     private int pageAt(double mouseX, double mouseY) {
+        if (compactPages) {
+            if (mouseY < barTop() || mouseY >= barTop() + square()) return -1;
+            int i = Math.floorDiv((int) Math.floor(mouseX) - barLeft(), square() + squareGap());
+            return i >= 0 && i < pages() ? i : -1;
+        }
         if (mouseY < barTop() || mouseY >= barTop() + BAR) return -1;
         int n = pages(), left = barLeft();
         for (int i = 0; i < n; i++) {
@@ -229,6 +256,11 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
             painter.paint(c, row, x, ry, width, rh, over);
             rowButtons.paint(c, style, row, x, ry, width, rh, mouseX, mouseY, rowState);
         }
+        if (compactPages) {
+            paintCompactPages(c);
+            style.focusRing(c, x, y, width, height, state);
+            return;
+        }
         int n = pages(), left = barLeft(), by = barTop() + (BAR - SQUARE) / 2, current = page();
         int lit = c.accentAt(x).hover();
         for (int i = 0; i < n; i++) {
@@ -241,6 +273,40 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
             }
         }
         style.focusRing(c, x, y, width, height, state);
+    }
+
+    private void paintCompactPages(Canvas c) {
+        int n = pages(), current = page(), size = square(), left = barLeft(), by = barTop();
+        if (current != shownPage || n != shownPages) {
+            shownPage = current;
+            shownPages = n;
+            pageChangedAt = System.currentTimeMillis();
+        }
+        if (n <= 1) return;
+        int rgb = c.accentAt(x).rgb() & 0xFFFFFF, idle = 0xC0808080;
+        for (int i = 0; i < n; i++) {
+            int sx = left + i * (size + squareGap());
+            if (i == current) {
+                c.fill(sx, by, sx + size, by + size, rgb | 0xF0000000);
+            } else if (i == hoveredPage) {
+                c.fill(sx, by, sx + size, by + size, idle);
+            } else {
+                int inset = size / 4;
+                c.fill(sx + inset, by + inset, sx + size - inset, by + size - inset, idle);
+            }
+        }
+        int centerX = x + width / 2;
+        if (hoveredPage >= 0) {
+            centered(c, (hoveredPage + 1) + " / " + n, centerX, by + 6, 0xFF000000 | rgb);
+        } else {
+            float ticks = 20 - (System.currentTimeMillis() - pageChangedAt) / 50f;
+            int alpha = (int) Math.min(255, ticks * 24);
+            if (alpha > 3) centered(c, (current + 1) + " / " + n, centerX, by + 6, alpha << 24 | rgb);
+        }
+    }
+
+    private static void centered(Canvas c, String text, int centerX, int y, int argb) {
+        c.text(text, centerX - c.font().width(text) / 2, y, argb);
     }
 
     @Override

@@ -66,6 +66,7 @@ From your language files:
 - `.validator(key, text -> ...)`: parse and validate a specific text field using your own rules. Return the typed value
   or throw `IllegalArgumentException` with the message to show. Use `Long.parseLong(text.trim())` to keep the full
   precision of a `long`.
+- `.listValidator(key, strings -> ...)`: apply a custom validation rule to the list editor's draft entries.
 - `.onSave((server, changed) -> ...)`: replace spec writes for changed spec options. The map contains typed values
   and only the changed keys of that side. The client side runs on the client thread and the server side on the
   integrated server thread. Throw to keep the screen open and show the save error. Custom toggles use their own setters.

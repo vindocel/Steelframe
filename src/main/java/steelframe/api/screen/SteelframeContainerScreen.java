@@ -65,9 +65,24 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         return host.isOpen(key);
     }
 
+    /**
+     * How far the panel sits from the centered place, in GUI pixels (right and down); zero by default. A mod moving
+     * its screens to the library returns the offset of its earlier placement, so the panel does not move for players.
+     */
+    protected int panelOffsetX() {
+        return 0;
+    }
+
+    /** See {@link #panelOffsetX()}. */
+    protected int panelOffsetY() {
+        return 0;
+    }
+
     @Override
     protected void init() {
         super.init();
+        leftPos += panelOffsetX();
+        topPos += panelOffsetY();
         host.layout(leftPos, topPos, width, height);
     }
 

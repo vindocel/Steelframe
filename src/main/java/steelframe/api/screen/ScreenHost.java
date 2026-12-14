@@ -200,10 +200,9 @@ final class ScreenHost {
         return null;
     }
 
-    /** Default position: centered over the panel; then the kept offset; then cascaded off other windows. */
+    /** Default position: centered over the panel or where the window asks; then the kept offset; then cascaded off other windows. */
     private void place(OpenWindow window, boolean cascade) {
-        int defaultX = panelX + (spec.width - window.panel.width()) / 2;
-        int defaultY = panelY + (spec.height - window.outerHeight()) / 2;
+        int defaultX = defaultX(window), defaultY = defaultY(window);
         Offset offset = window.pinnedOffset != null ? window.pinnedOffset
                 : OFFSETS.getOrDefault(window.spec.key(), CENTER);
         window.x = defaultX + offset.x();
@@ -217,6 +216,16 @@ final class ScreenHost {
         keepOnScreen(window);
         window.defaultX = defaultX;
         window.defaultY = defaultY;
+    }
+
+    private int defaultX(OpenWindow window) {
+        Integer left = window.spec.openLeft();
+        return left != null ? panelX + left : panelX + (spec.width - window.panel.width()) / 2;
+    }
+
+    private int defaultY(OpenWindow window) {
+        Integer top = window.spec.openTop();
+        return top != null ? panelY + top : panelY + (spec.height - window.outerHeight()) / 2;
     }
 
     private String pinKey(Window window) {
@@ -235,17 +244,27 @@ final class ScreenHost {
 
     private boolean overlapsAnother(OpenWindow window) {
         for (OpenWindow other : windows) {
-            if (other != window && Math.abs(other.x - window.x) < CASCADE && Math.abs(other.y - window.y) < CASCADE) {
+            // only windows of the same kind (the key before its last dot) step aside, as one editor per row does
+            if (other != window && kind(other).equals(kind(window))
+                    && Math.abs(other.x - window.x) < CASCADE && Math.abs(other.y - window.y) < CASCADE) {
                 return true;
             }
         }
         return false;
     }
 
+    private static String kind(OpenWindow window) {
+        String key = window.spec.key();
+        // "member.<id>" windows are one kind; a key without a dot is a single window and steps aside for none
+        int dot = key.lastIndexOf('.');
+        return dot < 0 ? "\u0000" + key : key.substring(0, dot);
+    }
+
     private void keepOnScreen(OpenWindow window) {
         int band = Metrics.BAND;
         window.x = Math.max(band, Math.min(screenWidth - window.panel.width() - band, window.x));
-        window.y = Math.max(band, Math.min(screenHeight - window.outerHeight() - band, window.y));
+        // two pixels more at the bottom, for the shadow under the band
+        window.y = Math.max(band, Math.min(screenHeight - window.outerHeight() - band - 2, window.y));
     }
 
     @Nullable
@@ -305,8 +324,8 @@ final class ScreenHost {
             Canvas c = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(window.panel.width() / 2);
             int wx = hovered ? mouseX - window.x : -10000, wy = hovered ? mouseY - window.y : -10000;
             c.panel(0, 0, window.panel.width(), window.outerHeight());
-            int titleX = window.pinKey == null ? TITLE_X : TITLE_X + Metrics.CLOSE_BUTTON + 4;
-            int titleWidth = window.panel.width() - titleX - 5;
+            int titleX = TITLE_X;
+            int titleWidth = window.panel.width() - titleX - 5 - (window.pinKey == null ? 0 : Metrics.CLOSE_BUTTON + 4);
             if (titleWidth > 0) {
                 c.scrollingPanelText(window.spec.title().getString(), titleX, 6, titleWidth, TITLE_COLOR);
             }
@@ -487,7 +506,8 @@ final class ScreenHost {
             spec.content().accept(content);
             int buttonY = 5 - Metrics.WINDOW_BAR;
             content.add(closeButton, 5, buttonY);
-            if (pinButton != null) content.add(pinButton, TITLE_X, buttonY);
+            // the pin mirrors the close button, at the right end of the top bar
+            if (pinButton != null) content.add(pinButton, content.width() - 5 - Metrics.CLOSE_BUTTON, buttonY);
             content.host().style(ScreenHost.this.spec.style);
         }
 
@@ -499,8 +519,8 @@ final class ScreenHost {
             if (width == panel.width() && height == panel.height() && Objects.equals(nextRevision, revision)) return;
             panel = panel.rebuild(width, height, this::populate);
             revision = nextRevision;
-            defaultX = panelX + (ScreenHost.this.spec.width - width) / 2;
-            defaultY = panelY + (ScreenHost.this.spec.height - outerHeight()) / 2;
+            defaultX = defaultX(this);
+            defaultY = defaultY(this);
             keepOnScreen(this);
             if (pinnedOffset != null) setPin(offset());
         }

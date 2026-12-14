@@ -2,10 +2,12 @@
 
 ## Add the library
 
-Steelframe Lib is a separate, required dependency: players install it next to your mod (launchers do it
-automatically for required dependencies on CurseForge and Modrinth).
+Steelframe Lib is a separate required dependency. Declare it in NeoForge metadata and as a required relation on
+each store where you distribute your mod. The library registers shared blocks and items, so installations need
+the matching JAR on both client and server.
 
-For development, Steelframe Lib comes from the Modrinth Maven, the same files the players download:
+For development, use Modrinth Maven once the beta is published. Replace `<project-id-or-slug>` with the exact
+project ID or slug from the published page, and select the version number for your Minecraft target.
 
 ```kotlin
 repositories {
@@ -16,13 +18,15 @@ repositories {
 }
 
 dependencies {
-    // <project> is the library's Modrinth project slug, <version> a release such as v0.1.0+26.1.2
-    implementation("maven.modrinth:<project>:<version>")
+    implementation("maven.modrinth:<project-id-or-slug>:v0.1.0-beta.1+26.1.2")
+    // For Minecraft 26.3, use v0.1.0-beta.1+26.3 instead.
 }
 ```
 
-> Steelframe Lib has no release yet. Until the first one, build the library and use the jar of your Minecraft
-> version (`versions/<minecraft>/build/libs/steelframe-<minecraft>-<version>.jar`) as a local dependency.
+To test a local beta build on 26.1.2 before it is available on Maven,
+run `./gradlew :26.1.2:build "-Prelease_version=0.1.0-beta.1"`. Copy the distribution JAR into your development
+JAR directory and use `implementation(files("libs/steelframe-26.1.2-0.1.0-beta.1.jar"))`.
+Use `:26.3:build` and the corresponding JAR for 26.3.
 
 Declare the dependency in your `neoforge.mods.toml`:
 
@@ -30,13 +34,13 @@ Declare the dependency in your `neoforge.mods.toml`:
 [[dependencies.yourmodid]]
 modId = "steelframe"
 type = "required"
-versionRange = "[0.1,)"
+versionRange = "[0.1.0-beta.1]"
 ordering = "NONE"
 side = "BOTH"
 ```
 
-The library also registers the shared materials (blocks and items), so it must be on both the server and the
-client, like any mod that adds blocks.
+During beta, pin the version you tested. The JAR metadata uses `0.1.0-beta.1`. The published Maven version
+adds `v` and the Minecraft suffix.
 
 ## Register your mod (optional)
 

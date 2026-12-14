@@ -19,6 +19,8 @@ public final class BarChart extends Widget<BarChart> {
     private LongFunction<Component> format = value -> Component.literal(Long.toString(value));
     private IntFunction<Component> time = age -> Component.literal(Integer.toString(age));
     private boolean compact;
+    @org.jspecify.annotations.Nullable
+    private LongFunction<Component> scaleLabel;
     private List<Component> sampleTip = List.of();
 
     private BarChart(int capacity, Supplier<List<Series>> series) {
@@ -39,6 +41,9 @@ public final class BarChart extends Widget<BarChart> {
 
     /** Formats the horizontal axis and the age of a sample, in sample intervals. */
     public BarChart age(IntFunction<Component> formatter) { time = formatter; return this; }
+
+    /** Writes the line under the legend from the chart's scale (the default is the scale value alone). */
+    public BarChart scaleLabel(LongFunction<Component> formatter) { scaleLabel = formatter; return this; }
 
     /** Hides the legend and axes for a small history chart; the sample tooltip is still available. */
     public BarChart compact() { compact = true; return this; }
@@ -66,29 +71,43 @@ public final class BarChart extends Widget<BarChart> {
             }
         }
         int count = lanes.size();
-        for (int lane = 0; lane < count; lane++) {
-            Series data = lanes.get(lane);
-            long[] history = data.samples();
-            if (!compact) {
-                int legendWidth = plotWidth / count;
-                int lx = left + lane * legendWidth;
+        if (compact) {
+            for (int lane = 0; lane < count; lane++) {
+                Series data = lanes.get(lane);
+                int laneTop = top + plotHeight * lane / count;
+                int bottom = top + plotHeight * (lane + 1) / count;
+                c.fill(left, laneTop, left + plotWidth, bottom, 0x22000000);
+                c.fill(left, bottom - 1, left + plotWidth, bottom, style.displayLabel(c));
+                drawHistory(c, data.samples(), capacity, left, bottom - 1, plotWidth, bottom - laneTop - 1, scale, data.color());
+            }
+        } else {
+            // the Dimensional Flux transfer chart: legend, scale, lanes a 2-pixel gap apart, each on its baseline
+            int legendWidth = (width - 12) / count;
+            for (int lane = 0; lane < count; lane++) {
+                Series data = lanes.get(lane);
+                long[] history = data.samples();
+                int lx = x + 6 + lane * (legendWidth + 2);
                 c.fill(lx, y + 5, lx + 4, y + 9, data.color());
                 Component latest = format.apply(history.length == 0 ? 0 : history[history.length - 1]);
-                c.scrollingText(data.label().getString() + ": " + latest.getString(), lx + 6, y + 3,
-                        legendWidth - 8, data.color());
+                c.scrollingText(data.label().getString() + ": " + latest.getString(), lx + 7, y + 3, legendWidth - 9,
+                        data.color());
             }
-            int laneTop = top + plotHeight * lane / count;
-            int bottom = top + plotHeight * (lane + 1) / count;
-            c.fill(left, laneTop, left + plotWidth, bottom, 0x22000000);
-            c.fill(left, bottom - 1, left + plotWidth, bottom, style.displayLabel(c));
-            drawHistory(c, history, capacity, left, bottom - 1, plotWidth, bottom - laneTop - 1, scale, data.color());
+            int laneGap = count > 1 && height > 42 ? 2 : 0;
+            int laneHeight = Math.max(1, (height - 38 - laneGap) / count);
+            for (int lane = 0; lane < count; lane++) {
+                Series data = lanes.get(lane);
+                int baseline = top + (lane + 1) * laneHeight + lane * laneGap;
+                c.fill(left, baseline - laneHeight, left + plotWidth, baseline, 0x18000000);
+                c.fill(left, baseline, left + plotWidth, baseline + 1, c.theme().accent().displayLine());
+                drawHistory(c, data.samples(), capacity, left, baseline, plotWidth, laneHeight - 1, scale, data.color());
+            }
         }
         if (!compact) {
-            c.scrollingText(format.apply(scale).getString(), left, y + 15, plotWidth, style.displayLabel(c));
-            Component newest = time.apply(0);
-            int newestWidth = c.font().width(newest);
-            c.text(time.apply(capacity - 1), left, y + height - 10, style.displayLabel(c));
-            c.text(newest, left + plotWidth - newestWidth, y + height - 10, style.displayLabel(c));
+            c.scrollingText((scaleLabel != null ? scaleLabel : format).apply(scale).getString(), left, y + 15, plotWidth,
+                    style.displayLabel(c));
+            // the span of the chart, as the Dimensional Flux history drew it (60 samples read "60 s")
+            c.scrollingText(time.apply(capacity).getString(), left, y + height - 10, 40, style.displayLabel(c));
+            c.scrollingText(time.apply(0).getString(), x + width - 24, y + height - 10, 20, style.displayLabel(c));
         }
         if (state.showsHover() && mouseX >= left && mouseX < left + plotWidth
                 && mouseY >= top && mouseY < top + plotHeight) {

@@ -7,8 +7,12 @@ issueTrackerURL="https://github.com/vindocel/Steelframe/issues"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+${mod_images}
 authors="VindoCel"
 description='''A screen library for NeoForge: build good-looking mod screens with ready components, themes, icons, side tabs and movable windows, in the Steelframe style or a plain vanilla-like style.'''
+
+[modproperties.${mod_id}]
+catalogueImageIcon="icon.png"
 
 [[dependencies.${mod_id}]]
 modId="neoforge"

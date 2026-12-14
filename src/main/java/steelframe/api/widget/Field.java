@@ -97,7 +97,8 @@ public final class Field extends Widget<Field> {
 
     private int labelWidth(Canvas c) {
         if (label == null) return 0;
-        return Math.min(c.font().width(label) + 4, Math.min(MAX_LABEL_WIDTH, Math.max(0, width - 48)));
+        // the value starts right after the label, whose text ends in its own space ("Name: "), as in Dimensional Flux
+        return Math.min(c.font().width(label), Math.min(MAX_LABEL_WIDTH, Math.max(0, width - 48)));
     }
 
     @Override
@@ -109,7 +110,7 @@ public final class Field extends Widget<Field> {
         int labelW = labelWidth(c);
         int textX = x + 4 + labelW, textY = y + (height - 8) / 2, inner = Math.max(0, width - 8 - labelW);
         if (label != null) {
-            c.scrollingText(label.getString(), x + 4, textY, labelW - 4, style.displayLabel(c));
+            c.scrollingText(label.getString(), x + 4, textY, labelW, style.displayLabel(c));
         }
         int textColor = state.disabled() ? style.displayLabel(c) : style.displayText(c);
         box.setX(textX);

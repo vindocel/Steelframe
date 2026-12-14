@@ -21,6 +21,7 @@ public final class Window {
     @Nullable private BiFunction<Integer, Integer, Size> sizing;
     @Nullable private Supplier<?> revision;
     private boolean pinnable;
+    @Nullable private Integer left, top;
     @Nullable
     private Runnable onClose;
 
@@ -84,6 +85,31 @@ public final class Window {
     public Window pinnable() {
         pinnable = true;
         return this;
+    }
+
+    /**
+     * Where the window opens, from the panel's top-left corner to the window's (its top bar included), instead of
+     * centered over the panel; a dragged window still opens where it was left. For screens moved to the library whose
+     * windows players already know in a fixed place.
+     */
+    public Window opensAt(int x, int y) {
+        left = x;
+        top = y;
+        return this;
+    }
+
+    /** Like {@link #opensAt}, keeping the window centered across the panel. */
+    public Window opensAtTop(int y) {
+        top = y;
+        return this;
+    }
+
+    @Nullable Integer openLeft() {
+        return left;
+    }
+
+    @Nullable Integer openTop() {
+        return top;
     }
 
     /** Runs after the window closed. */

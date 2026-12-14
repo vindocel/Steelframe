@@ -185,7 +185,8 @@ public final class Button extends Widget<Button> {
             c.buttonIcon(icon, x, y + dy, width, height, tint(c, style, state, icon));
             return;
         }
-        int left = x + 4, room = width - 8;
+        // a text-only label may come within 3 pixels of the edges, as the Dimensional Flux buttons allowed
+        int left = x + 4, room = icon != null ? width - 8 : width - 6;
         if (icon != null) {
             c.icon(icon, left, y + dy + (height - icon.height()) / 2, tint(c, style, state, icon));
             left += icon.width() + 3;

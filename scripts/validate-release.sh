@@ -105,17 +105,18 @@ case "$mode" in
 
     # Alphas and betas come from production; stable releases from main (which receives production when a
     # version is final). The tagged commit has to be on the selected target branch.
+    branch=production
+    if [[ "$release_type" == release ]]; then
+      branch=main
+    fi
     target="${TARGET:-}"
-    if [[ -n "$target" && ! "$target" =~ ^[0-9a-f]{40}$ ]]; then
-      if [[ "$release_type" == release ]]; then
-        [[ "$target" == main ]] || die "Stable tag $TAG must target main (got $target)"
-      else
-        [[ "$target" == production || "$target" == main ]] \
-          || die "Alpha/Beta tag $TAG must target production (got $target)"
+    if [[ -n "$target" ]]; then
+      if [[ ! "$target" =~ ^[0-9a-f]{40}$ && "${target#refs/heads/}" != "$branch" ]]; then
+        die "Tag $TAG must target $branch (got $target)"
       fi
-      git show-ref --verify --quiet "refs/remotes/origin/$target" || die "Release target branch $target not found"
-      git merge-base --is-ancestor HEAD "refs/remotes/origin/$target" \
-        || die "Tag $TAG points to a commit that is not on the release target branch $target"
+      git show-ref --verify --quiet "refs/remotes/origin/$branch" || die "Release target branch $branch not found"
+      git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch" \
+        || die "Tag $TAG points to a commit that is not on the release target branch $branch"
     fi
 
     output version "$version"

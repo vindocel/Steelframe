@@ -15,6 +15,10 @@ Materials.requestGeneration(Materials.DIMENSIONAL_FLUX_SHARD);
 The ore then generates when any installed mod asks for it. A mod that uses the library only for its screens never
 deals with materials.
 
+To follow a mod's own generation setting, pass a live condition such as
+`Materials.requestGeneration(Materials.DIMENSIONAL_FLUX_SHARD, YourConfig::generateShardOre)`.
+The library reads the condition during world generation.
+
 | Use | Code |
 | --- | --- |
 | The items and blocks | `Materials.SHARD`, `Materials.SHARD_ORE`, `Materials.DEEPSLATE_SHARD_ORE`, `Materials.SHARD_ORE_ITEM`, `Materials.DEEPSLATE_SHARD_ORE_ITEM` |

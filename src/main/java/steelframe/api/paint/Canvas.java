@@ -417,6 +417,14 @@ public final class Canvas {
         // the glass keeps the main accent on both halves of a split window, as in Dimensional Flux
         Accent a = theme.accent();
         int top = a.glassTop(), bottom = a.glassBottom(), rim = a.glassRim();
+        // a display tall enough for the diagonal shine is hundreds of one-pixel rectangles: draw its cached texture
+        if (h - 4 >= 10) {
+            Identifier cached = steelframe.impl.paint.GlassCache.body(w - 2, h - 2, top, bottom, rim);
+            if (cached != null) {
+                texture(cached, x + 1, y + 1, w - 2, h - 2, w - 2, h - 2, 0xFFFFFFFF);
+                return;
+            }
+        }
         fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF000000 | rim);
         int gx = x + 2, gy = y + 2, gw = w - 4, gh = h - 4;
         if (gw <= 0 || gh <= 0) return;

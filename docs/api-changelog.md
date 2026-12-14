@@ -3,9 +3,9 @@
 Changes to the public API (`steelframe.api`), newest first. Breaking changes come with a major version and a
 migration note.
 
-## 0.1.0 (unreleased)
+## 0.1.0-beta.1
 
-First version.
+First public beta.
 
 - `Steelframe`: mod id, `id`, `protectTextures`, `protectScreens`.
 - `theme`: `Theme`, `Accent`, `Metal`, `StatusColor`.
@@ -30,3 +30,9 @@ First version.
   and window widgets, including list actions.
 - `BarChart`, `Viewport`, `Button.armWithShift`, `Widget.visibleWhen` and list `rowButtons` support live controls.
 - Controls and the color picker use the game's mouse button constants on both supported versions.
+- Container panels can provide positional offsets. `Window.opensAt` and `opensAtTop` set initial window placement.
+- `BarChart.scaleLabel` customizes the line under the legend. `Field.masked` masks its displayed value.
+- `ConfigScreen.Builder.listValidator` validates list drafts. `PagedList` supports row spacing, variable extra
+  height, and a separate right-click action.
+- `Canvas` accepts formatted and shadowed text. `Materials.requestGeneration` accepts live conditions.
+  `WindowPinning` exposes the shared pin store for screens with their own window host.

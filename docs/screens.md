@@ -20,6 +20,7 @@ Both describe themselves in `build(ScreenBuilder)`:
 
 Container screens keep the mod's menu and the usual game synchronization. The example sends its own action ID
 with `menu.containerId` using the normal inventory button packet. Mods can also use their own menu protocol.
+Override `panelOffsetX()` and `panelOffsetY()` to move a container panel from its centered position, in GUI pixels.
 
 ## Panels
 
@@ -65,6 +66,8 @@ Window editor = Window.of("rod." + rod.id(), Component.translatable("edit.rod"),
 - Several windows can be open at once. The **key** identifies a window: one key per instance gives one window per
   row (`"rod." + id`); windows that would sit on top of each other cascade.
 - Each key remembers where its window was left while the game runs.
+- Use `opensAt(x, y)` to place a new window relative to the panel's top-left corner, counting the title bar as
+  part of the window. `opensAtTop(y)` keeps it horizontally centered. Saved positions take precedence.
 - The screen below stays usable; slots and items under a window do not react to the mouse.
 - Escape leaves a focused text field first, then closes the screen with all its windows.
 

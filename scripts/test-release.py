@@ -112,8 +112,20 @@ class ReleaseChecks(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
     def test_wrong_target_branch(self):
-        result, _ = self.run_check(TAG="v0.2.8", PRERELEASE="false", TARGET="production")
+        for tag, prerelease, target, expected in (
+            ("v0.2.8", "false", "production", "main"),
+            ("v0.2.8-beta.1", "true", "main", "production"),
+            ("v0.2.8-alpha.1", "true", "refs/heads/main", "production"),
+        ):
+            with self.subTest(tag=tag):
+                result, _ = self.run_check(TAG=tag, PRERELEASE=prerelease, TARGET=target)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"must target {expected}", result.stdout + result.stderr)
+
+    def test_sha_target_still_requires_release_branch(self):
+        result, _ = self.run_check(TAG="v0.2.8-beta.1", PRERELEASE="true", TARGET="a" * 40)
         self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Release target branch production not found", result.stdout + result.stderr)
 
     def test_ci_version_list_is_unchanged(self):
         result, outputs = self.run_check("versions")
