@@ -104,6 +104,9 @@ jobs:
     needs: [resolve, build]
     runs-on: ubuntu-latest
     environment: management
+    # writes the validated jar to the GitHub release, where mods depending on Steelframe build from it
+    permissions:
+      contents: write
     concurrency:
       group: stores-${{ matrix.publish_version }}
       cancel-in-progress: false
@@ -130,6 +133,16 @@ jobs:
           VERSION: ${{ needs.resolve.outputs.version }}
           MINECRAFT: ${{ matrix.minecraft }}
         run: bash scripts/validate-release.sh artifact
+
+      # The jar on the GitHub release is the build source for mods that depend on Steelframe (Dimensional Flux),
+      # available as soon as the release is published, before any store review.
+      - name: Attach the jar to the GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          JAR: ${{ steps.artifact.outputs.jar }}
+        run: gh release upload "$TAG" "$JAR" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Verify publishing configuration
         shell: bash
