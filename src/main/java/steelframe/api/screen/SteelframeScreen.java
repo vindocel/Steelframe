@@ -51,11 +51,16 @@ public abstract class SteelframeScreen extends Screen implements SteelframeAreas
         return host.isOpen(key);
     }
 
+    /** What the pinned windows of this screen belong to; see {@link SteelframeContainerScreen#pinScope()}. */
+    protected String pinScope() {
+        return getClass().getName();
+    }
+
     @Override
     protected void init() {
         ScreenBuilder fresh = new ScreenBuilder();
         build(fresh);
-        if (host == null) host = new ScreenHost(fresh, title, getClass().getName());
+        if (host == null) host = new ScreenHost(fresh, title, pinScope());
         else host = host.rebuild(fresh);
         host.layout((width - fresh.width) / 2, Math.max(32, (height - fresh.height) / 2), width, height);
     }

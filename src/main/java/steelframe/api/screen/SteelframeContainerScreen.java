@@ -44,7 +44,16 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         spec.panel(width, height);
         build(spec);
         spec.panel(width, height);
-        host = new ScreenHost(spec, title, getClass().getName());
+        host = new ScreenHost(spec, title, pinScope());
+    }
+
+    /**
+     * What the pinned windows of this screen belong to; by default the screen class, so every screen of the class shares
+     * them. A screen opened for one block returns a key of that block (its dimension and position), so each block keeps
+     * its own pinned windows. Called from the constructor, after the menu is set.
+     */
+    protected String pinScope() {
+        return getClass().getName();
     }
 
     /** Describes the screen; called once, when the screen is created. */

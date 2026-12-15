@@ -162,8 +162,12 @@ public abstract class Widget<W extends Widget<W>> {
     public List<Component> tooltipLines() {
         List<Component> lines = new ArrayList<>(liveTooltip != null ? liveTooltip.get() : tooltip);
         if (isDisabled() && disabledReason != null) {
-            lines.add(disabledReason.get().copy().withColor(0xFFD04A));
+            Component reason = disabledReason.get();
+            // an empty reason adds nothing, so a disabled widget without other lines shows no tooltip
+            if (!reason.getString().isEmpty()) lines.add(reason.copy().withColor(0xFFD04A));
         }
+        // only blank lines (an empty tooltip text) show no tooltip; blank spacer lines between others stay
+        if (lines.stream().allMatch(line -> line.getString().isEmpty())) lines.clear();
         return lines;
     }
 
