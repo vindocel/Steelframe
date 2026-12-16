@@ -36,3 +36,7 @@ First public beta.
   height, and a separate right-click action.
 - `Canvas` accepts formatted and shadowed text. `Materials.requestGeneration` accepts live conditions.
   `WindowPinning` exposes the shared pin store for screens with their own window host.
+- `Guide.Builder#book(Identifier)` inherits Steelframe's 3D book model and animations automatically while applying a
+  mod's custom block texture (custom 3D part folders remain opt-in via `book(texture, modelFolder)`).
+- `Window.auto`, `Window.autoHeight`, `ScreenBuilder.autoPanel`, `ScreenBuilder.autoPanelHeight`, `Panel.reserve`, and
+  `Panel.paint(x, y, width, height, painter)` add automatic content-driven sizing for windows and screens.

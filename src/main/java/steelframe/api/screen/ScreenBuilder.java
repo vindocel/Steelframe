@@ -17,6 +17,10 @@ import steelframe.api.theme.Theme;
 public final class ScreenBuilder {
 
     int width = 172, height = 170;
+    boolean autoWidth, autoHeight;
+    int padRight = 8, padBottom = 8;
+    int minWidth = 80, minHeight = 40;
+    int maxWidth, maxHeight;
     Supplier<Theme> theme = () -> Theme.LIGHT;
     Style style = Styles.STEELFRAME;
     Consumer<Panel> home = panel -> { };
@@ -31,7 +35,68 @@ public final class ScreenBuilder {
     public ScreenBuilder panel(int width, int height) {
         this.width = width;
         this.height = height;
+        this.autoWidth = false;
+        this.autoHeight = false;
         return this;
+    }
+
+    /** Adjusts the panel width and height automatically to fit its home content (8 px padding on right and bottom). */
+    public ScreenBuilder autoPanel() {
+        return autoPanel(8, 8);
+    }
+
+    /** Adjusts the panel width and height automatically to fit its home content with the given right/bottom padding. */
+    public ScreenBuilder autoPanel(int padRight, int padBottom) {
+        if (padRight < 0 || padBottom < 0) throw new IllegalArgumentException("Panel padding cannot be negative");
+        this.autoWidth = true;
+        this.autoHeight = true;
+        this.padRight = padRight;
+        this.padBottom = padBottom;
+        return this;
+    }
+
+    /** Keeps the panel {@code width} fixed and adjusts its height automatically to fit its home content. */
+    public ScreenBuilder autoPanelHeight(int width) {
+        return autoPanelHeight(width, 8);
+    }
+
+    /** Keeps the panel {@code width} fixed and adjusts its height automatically with the given bottom padding. */
+    public ScreenBuilder autoPanelHeight(int width, int padBottom) {
+        if (width <= 0 || padBottom < 0) throw new IllegalArgumentException("Invalid panel width or padding");
+        this.width = width;
+        this.autoWidth = false;
+        this.autoHeight = true;
+        this.padBottom = padBottom;
+        return this;
+    }
+
+    /** Minimum panel dimensions when auto-sizing. */
+    public ScreenBuilder minPanel(int minWidth, int minHeight) {
+        if (minWidth < 0 || minHeight < 0) throw new IllegalArgumentException("Minimum panel size cannot be negative");
+        this.minWidth = minWidth;
+        this.minHeight = minHeight;
+        return this;
+    }
+
+    /** Maximum panel dimensions when auto-sizing ({@code 0} means unbounded on that axis). */
+    public ScreenBuilder maxPanel(int maxWidth, int maxHeight) {
+        if (maxWidth < 0 || maxHeight < 0) throw new IllegalArgumentException("Maximum panel size cannot be negative");
+        this.maxWidth = maxWidth;
+        this.maxHeight = maxHeight;
+        return this;
+    }
+
+    int resolveWidth(Panel home) {
+        return autoWidth ? clampBound(home.contentWidth() + padRight, Math.max(1, minWidth), maxWidth) : width;
+    }
+
+    int resolveHeight(Panel home) {
+        return autoHeight ? clampBound(home.contentHeight() + padBottom, Math.max(1, minHeight), maxHeight) : height;
+    }
+
+    private static int clampBound(int value, int min, int max) {
+        int clamped = Math.max(min, value);
+        return max > 0 ? Math.min(max, clamped) : clamped;
     }
 
     /** The theme, read every frame, so a setting the player changes shows at once. */

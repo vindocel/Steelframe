@@ -17,6 +17,10 @@ public final class Window {
     private final String key;
     private final Component title;
     private final int width, height;
+    private boolean autoWidth, autoHeight, hasMinSize;
+    private int padRight = 6, padBottom = 6;
+    private int minWidth = 64, minHeight = 20;
+    private int maxWidth, maxHeight;
     private Consumer<Panel> content = panel -> { };
     @Nullable private BiFunction<Integer, Integer, Size> sizing;
     @Nullable private Supplier<?> revision;
@@ -43,6 +47,88 @@ public final class Window {
      */
     public static Window of(String key, Component title, int width, int height) {
         return new Window(key, title, width, height);
+    }
+
+    /** A window whose width and height adjust automatically to fit its content (widgets and reserved areas). */
+    public static Window auto(String key, Component title) {
+        return new Window(key, title, 64, 20).autoSize();
+    }
+
+    /** A window with a fixed content {@code width} whose height adjusts automatically to fit its content. */
+    public static Window autoHeight(String key, Component title, int width) {
+        if (width <= 0) throw new IllegalArgumentException("Window width must be positive");
+        return new Window(key, title, width, 20).autoHeight();
+    }
+
+    /** Adjusts both width and height automatically to fit the window's content. */
+    public Window autoSize() {
+        if (!hasMinSize) {
+            if (width > 0) minWidth = width;
+            if (height > 0) minHeight = height;
+        }
+        autoWidth = true;
+        autoHeight = true;
+        return this;
+    }
+
+    /** Keeps the configured width fixed and adjusts height automatically to fit the window's content. */
+    public Window autoHeight() {
+        if (!hasMinSize && height > 0) minHeight = height;
+        autoHeight = true;
+        return this;
+    }
+
+    /** Equal right and bottom padding added around measured content when auto-sizing (6 px by default). */
+    public Window padding(int padding) {
+        return padding(padding, padding);
+    }
+
+    /** Right and bottom padding added around measured content when auto-sizing (6 px each by default). */
+    public Window padding(int right, int bottom) {
+        if (right < 0 || bottom < 0) throw new IllegalArgumentException("Window padding cannot be negative");
+        this.padRight = right;
+        this.padBottom = bottom;
+        return this;
+    }
+
+    /** Minimum content size when auto-sizing. */
+    public Window minSize(int minWidth, int minHeight) {
+        if (minWidth < 0 || minHeight < 0) throw new IllegalArgumentException("Window minimum size cannot be negative");
+        this.minWidth = minWidth;
+        this.minHeight = minHeight;
+        this.hasMinSize = true;
+        return this;
+    }
+
+    /** Maximum content size when auto-sizing ({@code 0} means unbounded on that axis). */
+    public Window maxSize(int maxWidth, int maxHeight) {
+        if (maxWidth < 0 || maxHeight < 0) throw new IllegalArgumentException("Window maximum size cannot be negative");
+        this.maxWidth = maxWidth;
+        this.maxHeight = maxHeight;
+        return this;
+    }
+
+    boolean isAutoSized() {
+        return autoWidth || autoHeight;
+    }
+
+    int initialWidth() {
+        return autoWidth ? Math.max(1, minWidth) : width;
+    }
+
+    int initialHeight() {
+        return autoHeight ? Math.max(1, minHeight) : height;
+    }
+
+    Size resolveAutoSize(Panel panel) {
+        int w = autoWidth ? clampBound(panel.contentWidth() + padRight, Math.max(1, minWidth), maxWidth) : width;
+        int h = autoHeight ? clampBound(panel.contentHeight() + padBottom, Math.max(1, minHeight), maxHeight) : height;
+        return new Size(Math.max(1, w), Math.max(1, h));
+    }
+
+    private static int clampBound(int value, int min, int max) {
+        int clamped = Math.max(min, value);
+        return max > 0 ? Math.min(max, clamped) : clamped;
     }
 
     /** What the window holds, built each time it opens. */

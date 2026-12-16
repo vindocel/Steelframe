@@ -203,10 +203,6 @@ public final class Icons {
     public static final Icon PIN_8 = library("8/pin", 8);
     /** Pinned (the pin pushed in: the active state of {@link #PIN_8}), 8×8. */
     public static final Icon PINNED = library("8/pinned", 8);
-    /** Compact pin for a window title-bar button, on a 6×6 texture. */
-    public static final Icon PIN_SMALL = library("6/pin_small", 6);
-    /** Compact pushed-in pin, the active state of {@link #PIN_SMALL}. */
-    public static final Icon PINNED_SMALL = library("6/pinned_small", 6);
     /** Play, 8×8. */
     public static final Icon PLAY_8 = library("8/play", 8);
     /** Plus, 8×8. */
@@ -255,6 +251,10 @@ public final class Icons {
     public static final Icon DOT = library("6/dot", 6);
     /** Minus, 6×6. */
     public static final Icon MINUS_6 = library("6/minus", 6);
+    /** Compact pin for a window title-bar button, on a 6×6 texture. */
+    public static final Icon PIN_SMALL = library("6/pin_small", 6);
+    /** Compact pushed-in pin, the active state of {@link #PIN_SMALL}. */
+    public static final Icon PINNED_SMALL = library("6/pinned_small", 6);
     /** Plus, 6×6. */
     public static final Icon PLUS_6 = library("6/plus", 6);
 

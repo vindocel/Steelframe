@@ -105,26 +105,22 @@ crafting and cooking recipes to the clients so the guide can show them.
 ## 3. Your own book (optional)
 
 The library's default book has a brown leather cover, brass fittings, cream paper and a wine-colored ribbon.
-For a book in your colors, draw your texture (128×128, laid out like
-`steelframe:textures/block/guide_book.png`), add the five part models in a folder of yours, each a child of the
-library's part with your texture:
+Every guide built with the library inherits Steelframe's 3D book model and its opening/closing and page-turn
+animations automatically — you do **not** need to copy any part model JSONs.
 
-```json
-{ "parent": "steelframe:item/guide_book/front_cover", "textures": { "0": "yourmod:block/guide_book", "particle": "yourmod:block/guide_book" } }
-```
-
-(`back_cover`, `front_cover`, `leaf_1`, `leaf_2`, `spine`), then tell the guide and the item model about them:
+For a book in your own colors, place your 128×128 texture under `assets/<yourmod>/textures/block/` (laid out like
+`steelframe:textures/block/guide_book.png`), pass it to `Guide.Builder#book(Identifier)`, and keep the item model
+pointing to `"type": "steelframe:guide_book"`:
 
 ```java
-Guide.builder(id).book(Identifier.fromNamespaceAndPath("yourmod", "textures/block/guide_book.png"),
-                       Identifier.fromNamespaceAndPath("yourmod", "item/guide_book"))
+Guide.builder(id).book(Identifier.fromNamespaceAndPath("yourmod", "textures/block/guide_book.png"))
 ```
 
-```json
-"model": { "type": "steelframe:guide_book", "model": "yourmod:item/guide_book" }
-```
+If you ever need custom 3D book geometry instead of inheriting Steelframe's model, you can still add the five part
+models (`back_cover`, `front_cover`, `leaf_1`, `leaf_2`, `spine`) in a folder of yours, register them with
+`.book(texture, modelFolder)`, and set `"model": "yourmod:item/guide_book"` on `"type": "steelframe:guide_book"`.
 
-and pick a `GuidePalette` with the colors of your texture. The palette also colors the page arrows: their textures
+Pick a `GuidePalette` with the colors of your texture. The palette also colors the page arrows: their textures
 are neutral and take `arrow` (at rest) and `arrowHover` (under the mouse), so the arrows match any book.
 The atlas includes the blank-page illustrations for left and right at `(64, 0, 32, 48)` and `(96, 0, 32, 48)`
 respectively (x, y, width, height), so a custom atlas can supply those illustrations too.

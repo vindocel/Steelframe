@@ -47,8 +47,7 @@ final class ExampleGuide {
     static Guide create() {
         String g = "guide.steelframe_example.";
         return Guide.builder(SteelframeExample.GUIDE_ID)
-                .book(Identifier.parse("steelframe:textures/block/guide_book.png"),
-                        Identifier.parse("steelframe:item/guide_book"))
+                .book(Identifier.parse("steelframe:textures/block/guide_book.png"))
                 .pageArrows(new Guide.PageArrows(arrow("page_forward"), arrow("page_forward_highlighted"),
                         arrow("page_backward"), arrow("page_backward_highlighted")))
                 .chapter("start", () -> new ItemStack(SteelframeExample.MACHINE_ITEM.get()), chapter -> chapter

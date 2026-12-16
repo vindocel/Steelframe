@@ -17,7 +17,8 @@ import steelframe.api.widget.WidgetHost;
  */
 public final class Panel {
 
-    private final int width, height;
+    private int width, height;
+    private int reservedRight, reservedBottom;
     private final ScreenHost screen;
     private final WidgetHost host = new WidgetHost();
     private final List<Consumer<Canvas>> painters = new ArrayList<>();
@@ -58,6 +59,49 @@ public final class Panel {
     /** Height of the content area. */
     public int height() {
         return height;
+    }
+
+    void resize(int width, int height) {
+        this.width = width;
+        this.height = height;
+    }
+
+    /**
+     * Declares a custom-drawn region in panel coordinates so auto-sized screens and windows expand to include it.
+     */
+    public Panel reserve(int x, int y, int width, int height) {
+        if (width > 0) reservedRight = Math.max(reservedRight, x + width);
+        if (height > 0) reservedBottom = Math.max(reservedBottom, y + height);
+        return this;
+    }
+
+    /** Custom drawing with declared bounds in the area's coordinates, included in auto-sizing calculations. */
+    public Panel paint(int x, int y, int width, int height, Consumer<Canvas> painter) {
+        reserve(x, y, width, height);
+        paint(painter);
+        return this;
+    }
+
+    /** Rightmost edge of visible widgets (with {@code y >= 0}) and {@link #reserve reserved} regions. */
+    public int contentWidth() {
+        int max = reservedRight;
+        for (Widget<?> widget : host.widgets()) {
+            if (widget.isVisible() && widget.y() >= 0) {
+                max = Math.max(max, widget.x() + widget.width());
+            }
+        }
+        return max;
+    }
+
+    /** Bottommost edge of visible widgets (with {@code y >= 0}) and {@link #reserve reserved} regions. */
+    public int contentHeight() {
+        int max = reservedBottom;
+        for (Widget<?> widget : host.widgets()) {
+            if (widget.isVisible() && widget.y() >= 0) {
+                max = Math.max(max, widget.y() + widget.height());
+            }
+        }
+        return max;
     }
 
     /** Adds a widget with its top-left corner at (x, y) of the area. */

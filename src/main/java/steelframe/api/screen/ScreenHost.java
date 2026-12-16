@@ -44,7 +44,7 @@ final class ScreenHost {
     private final String screenKey;
     private final Map<String, Window> pinnable = new LinkedHashMap<>();
     private boolean restorePins = true;
-    private int panelX, panelY, screenWidth, screenHeight;
+    private int panelX, panelY, panelWidth, panelHeight, screenWidth, screenHeight;
     private Panel home;
     private final WidgetHost tabs = new WidgetHost();
     private final List<TabPlacement> placedTabs = new ArrayList<>();
@@ -63,6 +63,8 @@ final class ScreenHost {
         this.spec = spec;
         this.title = title;
         this.screenKey = screenKey;
+        this.panelWidth = spec.width;
+        this.panelHeight = spec.height;
         this.home = new Panel(this, spec.width, spec.height);
         for (Tab tab : spec.tabs) {
             Window window = tab.window();
@@ -73,15 +75,39 @@ final class ScreenHost {
         }
     }
 
+    /** Lays the screen out centered on the screen after resolving any auto-sized home panel dimensions. */
+    void layoutCentered(int screenWidth, int screenHeight, int minTop) {
+        buildHome(screenWidth, screenHeight);
+        this.panelX = (screenWidth - panelWidth) / 2;
+        this.panelY = Math.max(minTop, (screenHeight - panelHeight) / 2);
+        layoutChrome();
+    }
+
     /** Lays the screen out with the panel's top-left corner at (x, y); open windows keep their place. */
     void layout(int x, int y, int screenWidth, int screenHeight) {
         this.panelX = x;
         this.panelY = y;
+        buildHome(screenWidth, screenHeight);
+        layoutChrome();
+    }
+
+    private void buildHome(int screenWidth, int screenHeight) {
         this.screenWidth = screenWidth;
         this.screenHeight = screenHeight;
         home = new Panel(this, spec.width, spec.height);
         spec.home.accept(home);
+        if (spec.autoWidth || spec.autoHeight) {
+            panelWidth = spec.resolveWidth(home);
+            panelHeight = spec.resolveHeight(home);
+            home.resize(panelWidth, panelHeight);
+        } else {
+            panelWidth = spec.width;
+            panelHeight = spec.height;
+        }
         home.host().style(spec.style);
+    }
+
+    private void layoutChrome() {
         tabs.clear();
         tabs.style(spec.style);
         placedTabs.clear();
@@ -91,7 +117,7 @@ final class ScreenHost {
             int earX = earX(tab.isLeft());
             int bx = earX + (tab.isLeft() ? Metrics.TAB_BUTTON_INSET : Metrics.EAR - Metrics.TAB_BUTTON_INSET - Metrics.TAB_BUTTON);
             int earY = tab.offset == null ? earTop() + index * Metrics.TAB_PITCH
-                    : panelY + tab.offset.applyAsInt(spec.height);
+                    : panelY + tab.offset.applyAsInt(panelHeight);
             int by = earY + 4;
             Window window = tab.window();
             Button button = Button.icon(tab.icon(), () -> {
@@ -131,7 +157,7 @@ final class ScreenHost {
     }
 
     private int earX(boolean left) {
-        return left ? panelX - Metrics.EAR : panelX + spec.width;
+        return left ? panelX - Metrics.EAR : panelX + panelWidth;
     }
 
     private int stackedTabs(boolean left) {
@@ -220,12 +246,12 @@ final class ScreenHost {
 
     private int defaultX(OpenWindow window) {
         Integer left = window.spec.openLeft();
-        return left != null ? panelX + left : panelX + (spec.width - window.panel.width()) / 2;
+        return left != null ? panelX + left : panelX + (panelWidth - window.panel.width()) / 2;
     }
 
     private int defaultY(OpenWindow window) {
         Integer top = window.spec.openTop();
-        return top != null ? panelY + top : panelY + (spec.height - window.outerHeight()) / 2;
+        return top != null ? panelY + top : panelY + (panelHeight - window.outerHeight()) / 2;
     }
 
     private String pinKey(Window window) {
@@ -290,17 +316,17 @@ final class ScreenHost {
     /** The panel, its ears and title: drawn first, under the slots and items. */
     void renderPanel(GuiGraphicsExtractor g, Font font) {
         Canvas c = Canvas.of(g, font, theme()).withStyle(spec.style);
-        c.panel(panelX, panelY, spec.width, spec.height);
+        c.panel(panelX, panelY, panelWidth, panelHeight);
         int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
         if (leftTabs > 0) c.ear(panelX - Metrics.EAR, earTop(), 8 + leftTabs * Metrics.TAB_PITCH - 4, true);
-        if (rightTabs > 0) c.ear(panelX + spec.width, earTop(), 8 + rightTabs * Metrics.TAB_PITCH - 4, false);
+        if (rightTabs > 0) c.ear(panelX + panelWidth, earTop(), 8 + rightTabs * Metrics.TAB_PITCH - 4, false);
         for (TabPlacement placed : placedTabs) {
             boolean left = placed.tab.isLeft();
             if (placed.index < 0 && placed.button.isVisible()) {
                 c.ear(earX(left), placed.earY, Metrics.TAB_PITCH + 4, left);
             }
         }
-        if (spec.title) c.scrollingPanelText(title.getString(), panelX + 8, panelY + 6, spec.width - 16, TITLE_COLOR);
+        if (spec.title) c.scrollingPanelText(title.getString(), panelX + 8, panelY + 6, panelWidth - 16, TITLE_COLOR);
     }
 
     /** Home content, tabs and windows: drawn over the slots; windows over everything. */
@@ -310,11 +336,11 @@ final class ScreenHost {
         int hx = covered ? -10000 : mouseX, hy = covered ? -10000 : mouseY;
         g.pose().pushMatrix();
         g.pose().translate(panelX, panelY);
-        Canvas home = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(spec.width / 2);
+        Canvas home = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(panelWidth / 2);
         this.home.paintAll(home);
         this.home.host().render(home, hx - panelX, hy - panelY, mouseX, mouseY);
         g.pose().popMatrix();
-        tabs.render(Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(panelX + spec.width / 2), hx, hy);
+        tabs.render(Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(panelX + panelWidth / 2), hx, hy);
         OpenWindow top = windowAt(mouseX, mouseY);
         for (OpenWindow window : windows) {
             boolean hovered = window == top;
@@ -344,7 +370,7 @@ final class ScreenHost {
         int earHeight = Metrics.TAB_PITCH;
         int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
         if (leftTabs > 0) areas.add(new Rect2i(panelX - Metrics.EAR, earTop(), Metrics.EAR, 8 + leftTabs * earHeight));
-        if (rightTabs > 0) areas.add(new Rect2i(panelX + spec.width, earTop(), Metrics.EAR, 8 + rightTabs * earHeight));
+        if (rightTabs > 0) areas.add(new Rect2i(panelX + panelWidth, earTop(), Metrics.EAR, 8 + rightTabs * earHeight));
         for (TabPlacement placed : placedTabs) {
             if (placed.index < 0 && placed.button.isVisible()) {
                 areas.add(new Rect2i(earX(placed.tab.isLeft()), placed.earY, Metrics.EAR, earHeight + 4));
@@ -485,8 +511,9 @@ final class ScreenHost {
         OpenWindow(Window spec) {
             this.spec = spec;
             var size = spec.sizeFor(screenWidth, screenHeight);
-            this.panel = new Panel(ScreenHost.this, size == null ? spec.width() : size.width(),
-                    size == null ? spec.height() : size.height());
+            this.panel = new Panel(ScreenHost.this,
+                    size != null ? size.width() : spec.initialWidth(),
+                    size != null ? size.height() : spec.initialHeight());
             this.revision = spec.revision();
             String key = spec.canPin() && pinnable.containsKey(spec.key()) ? pinKey(spec) : null;
             this.pinKey = key;
@@ -504,6 +531,10 @@ final class ScreenHost {
 
         private void populate(Panel content) {
             spec.content().accept(content);
+            if (spec.isAutoSized() && spec.sizeFor(screenWidth, screenHeight) == null) {
+                Window.Size fitted = spec.resolveAutoSize(content);
+                content.resize(fitted.width(), fitted.height());
+            }
             int buttonY = 5 - Metrics.WINDOW_BAR;
             content.add(closeButton, 5, buttonY);
             // the pin mirrors the close button, at the right end of the top bar
@@ -513,11 +544,28 @@ final class ScreenHost {
 
         void refresh() {
             var size = spec.sizeFor(screenWidth, screenHeight);
-            int width = size == null ? spec.width() : size.width();
-            int height = size == null ? spec.height() : size.height();
             Object nextRevision = spec.revision();
-            if (width == panel.width() && height == panel.height() && Objects.equals(nextRevision, revision)) return;
-            panel = panel.rebuild(width, height, this::populate);
+            boolean revChanged = !Objects.equals(nextRevision, revision);
+            if (size != null) {
+                if (size.width() == panel.width() && size.height() == panel.height() && !revChanged) return;
+                panel = panel.rebuild(size.width(), size.height(), this::populate);
+            } else if (spec.isAutoSized()) {
+                if (revChanged) {
+                    panel = panel.rebuild(spec.initialWidth(), spec.initialHeight(), this::populate);
+                } else {
+                    Window.Size fitted = spec.resolveAutoSize(panel);
+                    if (fitted.width() == panel.width() && fitted.height() == panel.height()) return;
+                    panel.resize(fitted.width(), fitted.height());
+                    if (pinButton != null) {
+                        pinButton.at(panel.width() - 5 - Metrics.CLOSE_BUTTON, 5 - Metrics.WINDOW_BAR);
+                    }
+                }
+            } else {
+                int width = spec.width();
+                int height = spec.height();
+                if (width == panel.width() && height == panel.height() && !revChanged) return;
+                panel = panel.rebuild(width, height, this::populate);
+            }
             revision = nextRevision;
             defaultX = defaultX(this);
             defaultY = defaultY(this);

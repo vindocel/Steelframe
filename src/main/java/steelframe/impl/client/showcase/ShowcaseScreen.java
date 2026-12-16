@@ -1,5 +1,6 @@
 package steelframe.impl.client.showcase;
 
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,6 +11,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.bind.Bind;
+import steelframe.api.icon.Icon;
 import steelframe.api.icon.Icons;
 import steelframe.api.paint.Canvas;
 import steelframe.api.style.Metrics;
@@ -56,11 +58,14 @@ public final class ShowcaseScreen extends Screen {
     private static final Bind<String> NAME = Bind.holder("Steelframe"), CODE = Bind.holder("52D9DB");
 
     private static final int PANEL_W = 236, PANEL_H = 172;
+    private static final List<Icon> ORDERED_ICONS = Icons.all().stream()
+            .sorted(Comparator.comparingInt(Icon::width).reversed()).toList();
 
     @Nullable
     private final Screen parent;
     private final WidgetHost host = new WidgetHost();
-    private int panelX, panelY;
+    private int panelX, panelY, panelW = PANEL_W, panelH = PANEL_H;
+    private int iconScroll, iconContentH, iconRowWidth = PANEL_W - 16;
 
     public ShowcaseScreen(@Nullable Screen parent) {
         super(Component.translatable("steelframe.showcase.title"));
@@ -112,8 +117,16 @@ public final class ShowcaseScreen extends Screen {
     @Override
     protected void init() {
         host.clear();
-        panelX = (width - PANEL_W) / 2;
-        panelY = Math.max(32, (height - PANEL_H) / 2);
+        if (sPage == 2) {
+            layoutIconsPanel();
+        } else {
+            panelW = PANEL_W;
+            panelH = PANEL_H;
+            iconScroll = 0;
+            iconContentH = 0;
+        }
+        panelX = (width - panelW) / 2;
+        panelY = Math.max(32, (height - panelH) / 2);
         toolbar();
         if (sPage == 0) paintPageWidgets();
         else if (sPage == 1) widgetsPage();
@@ -121,6 +134,51 @@ public final class ShowcaseScreen extends Screen {
         host.add(Button.text(t("sample"), SampleMachineScreen::open).withIcon(Icons.MACHINES).size(110, 20)
                 .disabledWhen(() -> minecraft == null || minecraft.player == null, t("sample.needs_world"))
                 .at(width / 2 + 56, height - 26));
+    }
+
+    private void layoutIconsPanel() {
+        int maxH = Math.max(80, height - 64);
+        int maxW = Math.max(PANEL_W, width - 24);
+        int w = PANEL_W;
+        int contentH = measureIconsHeight(ORDERED_ICONS, w - 16);
+        int neededH = contentH + 24;
+        while (neededH > maxH && w + 17 <= maxW) {
+            w += 17;
+            contentH = measureIconsHeight(ORDERED_ICONS, w - 16);
+            neededH = contentH + 24;
+        }
+        int rowW = w - 16;
+        if (neededH > maxH) {
+            rowW = Math.max(17, w - 22);
+            contentH = measureIconsHeight(ORDERED_ICONS, rowW);
+            neededH = contentH + 24;
+        }
+        panelW = w;
+        iconRowWidth = rowW;
+        iconContentH = contentH;
+        panelH = Math.min(neededH, maxH);
+        iconScroll = Math.clamp(iconScroll, 0, iconMaxScroll());
+    }
+
+    private int iconMaxScroll() {
+        return Math.max(0, iconContentH - (panelH - 24));
+    }
+
+    private static int measureIconsHeight(List<Icon> icons, int availableWidth) {
+        if (icons.isEmpty()) return 0;
+        int y = 0, col = 0, lastGrid = -1, rowHeight = 0;
+        for (Icon icon : icons) {
+            int cell = icon.width() >= 16 ? 17 : 11;
+            int perRow = Math.max(1, availableWidth / cell);
+            if (lastGrid != -1 && (icon.width() != lastGrid || col >= perRow)) {
+                y += rowHeight + (icon.width() != lastGrid ? 3 : 0);
+                col = 0;
+            }
+            lastGrid = icon.width();
+            rowHeight = cell;
+            col++;
+        }
+        return y + rowHeight;
     }
 
     /** Look, accent, split, metal and page: library widgets on the screen background. */
@@ -146,6 +204,7 @@ public final class ShowcaseScreen extends Screen {
         for (int i = 0; i < PAGES.length; i++) pages[i] = t("page." + PAGES[i]);
         host.add(Cycle.of(Bind.of(() -> sPage, v -> {
             sPage = v;
+            iconScroll = 0;
             rebuildWidgets();
         }), pages).size(w, 20).at(x + 4 * (w + gap), y));
         host.add(Cycle.of(Bind.of(() -> sStyle, v -> sStyle = v), t("style.steelframe"), t("style.plain"))
@@ -205,11 +264,11 @@ public final class ShowcaseScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         host.style(style());
         Canvas c = Canvas.of(g, font, theme()).withStyle(style());
-        c.panel(panelX, panelY, PANEL_W, PANEL_H);
+        c.panel(panelX, panelY, panelW, panelH);
         if (sPage == 0) {
             paintPage(c, panelX, panelY);
         } else if (sPage == 1) {
-            statesStrip(c, panelX, panelY + PANEL_H - 46);
+            statesStrip(c, panelX, panelY + panelH - 46);
         } else {
             iconsPage(c, panelX, panelY, mouseX, mouseY);
         }
@@ -218,15 +277,21 @@ public final class ShowcaseScreen extends Screen {
 
     /**
      * The Icons page: every library icon at native size on a slate cell, grouped by grid, with its id in the tooltip;
-     * the icons take the accent hover color under the mouse, as a mod may recolor them.
+     * the icons take the accent hover color under the mouse, as a mod may recolor them. The panel grows dynamically to
+     * fit all icons and clips with vertical scrolling when the screen is shorter.
      */
     private void iconsPage(Canvas c, int x, int y, int mouseX, int mouseY) {
-        c.scrollingPanelText(t("icons.title", Icons.all().size()).getString(), x + 8, y + 5, PANEL_W - 16, c.theme().text());
-        c.glass(x + 4, y + 14, PANEL_W - 8, PANEL_H - 18);
-        int left = x + 8, rowTop = y + 17, col = 0, lastGrid = -1, rowHeight = 0;
+        c.scrollingPanelText(t("icons.title", ORDERED_ICONS.size()).getString(), x + 8, y + 5, panelW - 16, c.theme().text());
+        int gx = x + 4, gy = y + 14, gw = panelW - 8, gh = panelH - 18;
+        c.glass(gx, gy, gw, gh);
+        int left = x + 8, rowTop = y + 17 - iconScroll, col = 0, lastGrid = -1, rowHeight = 0;
+        int maxScroll = iconMaxScroll();
+        boolean insideGlass = mouseX >= gx + 1 && mouseX < gx + gw - (maxScroll > 0 ? 6 : 1)
+                && mouseY >= gy + 1 && mouseY < gy + gh - 1;
         String hovered = null;
-        for (var icon : Icons.all()) {
-            int cell = icon.width() >= 16 ? 17 : 11, perRow = (PANEL_W - 16) / cell;
+        c.graphics().enableScissor(gx + 1, gy + 1, gx + gw - 1, gy + gh - 1);
+        for (Icon icon : ORDERED_ICONS) {
+            int cell = icon.width() >= 16 ? 17 : 11, perRow = Math.max(1, iconRowWidth / cell);
             if (lastGrid != -1 && (icon.width() != lastGrid || col >= perRow)) {
                 rowTop += rowHeight + (icon.width() != lastGrid ? 3 : 0); // each grid starts a new row
                 col = 0;
@@ -234,21 +299,30 @@ public final class ShowcaseScreen extends Screen {
             lastGrid = icon.width();
             rowHeight = cell;
             int cx = left + col * cell, cy = rowTop;
-            boolean over = mouseX >= cx && mouseX < cx + cell - 1 && mouseY >= cy && mouseY < cy + cell - 1;
-            String id = icon.texture().getPath();
-            if (id.contains("/slot_")) {
-                // slot backgrounds belong in a slot, not on a button
-                c.slot(cx - 1, cy - 1, cell + 1, cell + 1, icon);
-            } else {
-                // a catalogue, not buttons: each icon at native size on the read-out glass
-                c.iconCentered(icon, cx, cy, cell - 1, cell - 1, over ? c.accentAt(cx).hover() : 0xFFFFFFFF);
-            }
-            if (over) {
-                String path = icon.texture().getPath();
-                hovered = path.substring(path.indexOf("icon/") + 5, path.length() - 4);
+            if (cy + cell > gy && cy < gy + gh) {
+                boolean over = insideGlass && mouseX >= cx && mouseX < cx + cell - 1 && mouseY >= cy && mouseY < cy + cell - 1;
+                String id = icon.texture().getPath();
+                if (id.contains("/slot_")) {
+                    // slot backgrounds belong in a slot, not on a button
+                    c.slot(cx - 1, cy - 1, cell + 1, cell + 1, icon);
+                } else {
+                    // a catalogue, not buttons: each icon at native size on the read-out glass
+                    c.iconCentered(icon, cx, cy, cell - 1, cell - 1, over ? c.accentAt(cx).hover() : 0xFFFFFFFF);
+                }
+                if (over) {
+                    String path = icon.texture().getPath();
+                    hovered = path.substring(path.indexOf("icon/") + 5, path.length() - 4);
+                }
             }
             col++;
         }
+        if (maxScroll > 0) {
+            int trackH = gh - 4;
+            int thumbH = Math.max(12, trackH * (gh - 6) / Math.max(1, iconContentH));
+            int thumbY = gy + 2 + (trackH - thumbH) * iconScroll / maxScroll;
+            c.fill(gx + gw - 4, thumbY, gx + gw - 2, thumbY + thumbH, c.accentAt(gx + gw - 4).hover());
+        }
+        c.graphics().disableScissor();
         if (hovered != null) {
             c.graphics().setTooltipForNextFrame(font, Component.literal(hovered), mouseX, mouseY);
         }
@@ -326,6 +400,11 @@ public final class ShowcaseScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (sPage == 2 && iconMaxScroll() > 0 && mouseX >= panelX + 4 && mouseX < panelX + panelW - 4
+                && mouseY >= panelY + 14 && mouseY < panelY + panelH - 4) {
+            iconScroll = Math.clamp(iconScroll - (int) Math.round(scrollY * 14), 0, iconMaxScroll());
+            return true;
+        }
         return host.mouseScrolled(mouseX, mouseY, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 

@@ -182,9 +182,20 @@ public final class Guide {
         }
 
         /**
-         * The book's look: its texture (128×128, laid out like the library's {@code steelframe:block/guide_book}) for
-         * the page illustrations, and the folder of the five part models of the book in the hand, which use that
-         * texture. The library's own steel book is the default.
+         * Uses a custom 128×128 book texture (placed under {@code assets/<modid>/textures/block/}) while inheriting the
+         * library's 3D book model and opening/page-turn animations. Also supplies the page illustrations for blank pages.
+         */
+        public Builder book(Identifier texture) {
+            bookTexture = texture;
+            bookModel = steelframe.api.Steelframe.id("item/guide_book");
+            return this;
+        }
+
+        /**
+         * Overrides both the book texture (128×128, laid out like {@code steelframe:block/guide_book}) and the folder
+         * of the five custom 3D part models ({@code back_cover}, {@code front_cover}, {@code leaf_1}, {@code leaf_2},
+         * {@code spine}). Mods that only retexture the library's book should call {@link #book(Identifier)} instead so
+         * they inherit the library's 3D model and animations automatically.
          */
         public Builder book(Identifier texture, Identifier modelFolder) {
             bookTexture = texture;

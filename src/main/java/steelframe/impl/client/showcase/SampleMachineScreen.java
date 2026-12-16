@@ -269,7 +269,7 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
 
     /** One edit window per rod; several can be open at once, each with its own key. */
     private Window editor(Rod rod) {
-        return Window.of("sample.rod." + rod.id(), t("edit", rod.name().get()), 150, 56).content(p -> {
+        return Window.auto("sample.rod." + rod.id(), t("edit", rod.name().get())).padding(6).content(p -> {
             p.add(Field.text(rod.name()).label(t("edit.name")).maxLength(24).size(138, 14), 6, 4);
             p.add(Slider.of(rod.insertion(), 0, 100).step(5)
                     .tooltip(() -> List.of(Component.literal(rod.insertion().get() + "%"))).size(138, 12), 6, 24);

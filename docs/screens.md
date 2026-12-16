@@ -12,6 +12,9 @@ Both describe themselves in `build(ScreenBuilder)`:
 | Builder method | What it does |
 | --- | --- |
 | `panel(width, height)` | panel size (plain screens; 172×170 by default) |
+| `autoPanel()` / `autoPanel(padR, padB)` | grows the panel automatically to fit home widgets and reserved regions |
+| `autoPanelHeight(width)` / `autoPanelHeight(width, padB)` | fixed panel width with automatic height |
+| `minPanel(w, h)` / `maxPanel(w, h)` | bounds for auto-sized panels (`0` = unbounded) |
 | `theme(Supplier<Theme>)` / `theme(Theme)` | colors, read every frame |
 | `style(Style)` | `Styles.STEELFRAME` (default) or `Styles.PLAIN` |
 | `home(Consumer<Panel>)` | the content of the panel |
@@ -32,6 +35,8 @@ panel.add(widget, x, y);                 // one widget
 panel.row(8, 20, 4, a, b, c);            // side by side, 4 px apart
 panel.column(8, 20, 2, a, b, c);         // one under the other
 panel.paint(canvas -> canvas.glass(8, 40, 100, 30)); // custom drawing under the widgets
+panel.paint(8, 40, 100, 30, canvas -> canvas.glass(8, 40, 100, 30)); // custom drawing included in auto-sizing
+panel.reserve(8, 40, 100, 30);           // declares custom-drawn bounds for auto-sizing
 panel.open(window); panel.toggle(window); panel.close("key"); panel.isOpen("key");
 ```
 
@@ -72,6 +77,11 @@ Window editor = Window.of("rod." + rod.id(), Component.translatable("edit.rod"),
 - Escape leaves a focused text field first, then closes the screen with all its windows.
 
 ### Changing an open window
+
+`Window.auto(key, title)` and `Window.autoHeight(key, title, width)` (or `.autoSize()` / `.autoHeight()` on an
+existing `Window`) automatically measure visible widgets and `Panel.reserve(...)` / `Panel.paint(x, y, w, h, ...)`
+regions so the window border wraps its content without hardcoding dimensions. Use `.padding(r, b)`,
+`.minSize(w, h)` and `.maxSize(w, h)` to constrain auto-sizing.
 
 `sizeWhen((guiWidth, guiHeight) -> new Window.Size(contentWidth, contentHeight))` calculates the open window's
 dimensions each frame. Reserve space for the title bar when sizing for a short screen. A change relays out the

@@ -62,7 +62,7 @@ public abstract class SteelframeScreen extends Screen implements SteelframeAreas
         build(fresh);
         if (host == null) host = new ScreenHost(fresh, title, pinScope());
         else host = host.rebuild(fresh);
-        host.layout((width - fresh.width) / 2, Math.max(32, (height - fresh.height) / 2), width, height);
+        host.layoutCentered(width, height, 32);
     }
 
     @Override
