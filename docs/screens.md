@@ -82,6 +82,39 @@ screen.tab(Tab.right(Icons.CLOCK, speedTip)
 - `.paintContent(...)` draws the inside of the button (the area inside its frame, moved down while pressed) in
   place of the icon. The library keeps the frame, ear, states, clicks, tooltip and recipe-viewer areas.
 
+### Compact tabs
+
+```java
+screen.compactTabs();                                   // or screen.tabSize(TabSize.COMPACT)
+Window sides = Window.of("machine.sides", title, 150, 84)
+        .tabSize(TabSize.STANDARD);                     // each window chooses its own; standard is the default
+```
+
+| | `TabSize.STANDARD` (default) | `TabSize.COMPACT` |
+| --- | --- | --- |
+| Tab button | 20×20 | 18×18 |
+| Ear width, band included | 28 px | 26 px |
+| Stacked tabs | every 24 px | every 22 px |
+| Stacked ear height | `8 + count × 24 − 4` | `8 + count × 22 − 4` |
+| Ear of a tab placed with `atY` | 28 px | 26 px |
+
+Both sizes keep the button 5 px from the ear's outer edge and 3 px from the panel. The library sizes the ears, rings,
+hazard stripes, glass tabs and `paintContent` area (the button minus its 2-pixel frame, 14×14 when compact),
+the clicks, the room a window keeps from the screen edge for its ears, and the recipe-viewer areas to match. Every
+button keeps a pixel of fill around its icon, so a compact button shows at most 12×12 of the drawing: use
+`Icons.STATISTICS_COMPACT`, `Icons.SETTINGS_COMPACT` and `Icons.SIDE_CONFIG_COMPACT` (or icons of your own drawn in
+12×12) on compact tabs. A larger drawing is cut at that margin. For a number such as a speed, `Tab.levelBadge(...)`
+draws `"10x"` in a 3×5 pixel font over a small level bar, which fits both sizes:
+
+```java
+screen.tab(Tab.right(Icons.CLOCK, speedTip)
+        .levelBadge(() -> speed() + "x", () -> speed() / 10.0, () -> speedColor()));
+```
+
+The sizes are also in `Metrics` (`COMPACT_EAR`, `COMPACT_TAB_BUTTON`, `COMPACT_TAB_PITCH`) and
+`TabSize`. A custom `Style` that overrides only `ear(Canvas, x, y, height, leftSide)` keeps its standard ears. Compact
+ears use the Steelframe ear unless it also overrides `ear(Canvas, x, y, width, height, leftSide)`.
+
 A live theme such as `screen.theme(() -> base.withSplit(secondaryAccent))` applies the secondary accent to the
 right half of the home and each window, their controls, and the right ears.
 
@@ -99,7 +132,8 @@ Window editor = Window.of("rod." + rod.id(), Component.translatable("edit.rod"),
 - Dragged by the 16 px top bar; closed by the button at its top left; a click brings it to the front.
 - Several windows can be open at once. The **key** identifies a window: one key per instance gives one window per
   row (`"rod." + id`); windows that would sit on top of each other cascade.
-- Each key remembers where its window was left while the game runs.
+- Each key remembers where its window was left while the game runs, per screen (the same scope as pinned windows),
+  so windows of other screens or mods with the same key keep their own place.
 - Use `opensAt(x, y)` to place a new window relative to the panel's top-left corner, counting the title bar as
   part of the window. `opensAtTop(y)` keeps it horizontally centered. Saved positions take precedence.
 - The screen below stays usable; slots and items under a window do not react to the mouse.

@@ -159,7 +159,10 @@ Give it the library's book as its item model (these resource files differ betwee
 ```
 
 In both versions, custom `Guide.Builder#book(texture)` block textures are applied automatically to Steelframe's
-inherited 3D book parts and animations without copying the five part JSONs.
+inherited 3D book parts and animations without copying the five part JSONs. The book's size and pose in the hand, on
+the ground and in a frame also come from the library: on 26.x through `"base": "steelframe:item/guide_book"`, and on
+1.21.1 automatically for every `GuideBookItem` whose model leaves those views untransformed. A mod that sets its own
+`display` transforms keeps them.
 
 Using the book opens the guide while the book opens in the hand. With a guide book registered, the server sends the
 crafting and cooking recipes to the clients so the guide can show them.

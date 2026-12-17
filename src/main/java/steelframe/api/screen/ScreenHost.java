@@ -25,6 +25,7 @@ import steelframe.api.screen.WindowPins.Offset;
 import steelframe.api.icon.Icons;
 import steelframe.api.paint.Canvas;
 import steelframe.api.style.Metrics;
+import steelframe.api.style.TabSize;
 import steelframe.api.theme.Theme;
 import steelframe.api.widget.Button;
 import steelframe.api.widget.WidgetHost;
@@ -36,7 +37,10 @@ import steelframe.api.widget.WidgetHost;
  */
 final class ScreenHost {
 
-    /** Where each window was left, as its offset from its default position, while the game runs. */
+    /**
+     * Where each window was left, as its offset from its default position, while the game runs; keyed like the pins
+     * (screen, then window), so windows of other screens and other mods that share a key keep their own place.
+     */
     private static final Map<String, Offset> OFFSETS = new HashMap<>();
     private static final Offset CENTER = new Offset(0, 0);
     private static final int CASCADE = Metrics.WINDOW_BAR + 4;
@@ -155,12 +159,27 @@ final class ScreenHost {
         return onEars(mouseX, mouseY);
     }
 
+    /** The same areas as {@link #panelEars()}, checked without building them: the game asks once per slot a frame. */
     private boolean onEars(double mouseX, double mouseY) {
-        for (Rect2i area : panelEars()) {
-            if (mouseX >= area.getX() && mouseY >= area.getY() && mouseX < area.getX() + area.getWidth()
-                    && mouseY < area.getY() + area.getHeight()) return true;
+        int earHeight = panelTabs().pitch();
+        int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
+        if (leftTabs > 0 && inside(mouseX, mouseY, panelX - panelTabs().ear(), earTop(), panelTabs().ear(), 8 + leftTabs * earHeight)) {
+            return true;
+        }
+        if (rightTabs > 0 && inside(mouseX, mouseY, panelX + panelWidth, earTop(), panelTabs().ear(), 8 + rightTabs * earHeight)) {
+            return true;
+        }
+        for (TabPlacement placed : placedTabs) {
+            if (placed.index < 0 && placed.button.isVisible()
+                    && inside(mouseX, mouseY, earX(placed.tab.isLeft()), placed.earY, panelTabs().ear(), earHeight + 4)) {
+                return true;
+            }
         }
         return false;
+    }
+
+    private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
+        return mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
     }
 
     /** Lays the screen out centered on the screen after resolving any auto-sized home panel dimensions. */
@@ -203,11 +222,11 @@ final class ScreenHost {
         for (Tab tab : spec.tabs) {
             int index = tab.offset != null ? -1 : tab.isLeft() ? leftTabs++ : rightTabs++;
             int earX = earX(tab.isLeft());
-            int bx = earX + (tab.isLeft() ? Metrics.TAB_BUTTON_INSET : Metrics.EAR - Metrics.TAB_BUTTON_INSET - Metrics.TAB_BUTTON);
-            int earY = tab.offset == null ? earTop() + index * Metrics.TAB_PITCH
+            int bx = earX + (tab.isLeft() ? panelTabs().inset() : panelTabs().ear() - panelTabs().inset() - panelTabs().button());
+            int earY = tab.offset == null ? earTop() + index * panelTabs().pitch()
                     : panelY + tab.offset.applyAsInt(panelHeight);
             int by = earY + 4;
-            TabButton button = tabButton(tab);
+            TabButton button = tabButton(tab, panelTabs());
             tabs.add(button.at(bx, by));
             placedTabs.add(new TabPlacement(tab, button, earY, index));
         }
@@ -223,9 +242,14 @@ final class ScreenHost {
         }
     }
 
-    private TabButton tabButton(Tab tab) {
+    /** The size of the panel's side tabs. */
+    private TabSize panelTabs() {
+        return spec.tabSize;
+    }
+
+    private TabButton tabButton(Tab tab, TabSize size) {
         Window window = tab.window();
-        return new TabButton(tab, () -> {
+        return new TabButton(tab, size, () -> {
             if (window != null) toggle(window);
             Runnable action = tab.action();
             if (action != null) action.run();
@@ -245,7 +269,7 @@ final class ScreenHost {
     }
 
     private int earX(boolean left) {
-        return left ? panelX - Metrics.EAR : panelX + panelWidth;
+        return left ? panelX - panelTabs().ear() : panelX + panelWidth;
     }
 
     private int stackedTabs(boolean left) {
@@ -321,7 +345,7 @@ final class ScreenHost {
     private void place(OpenWindow window, boolean cascade) {
         int defaultX = defaultX(window), defaultY = defaultY(window);
         Offset offset = window.pinnedOffset != null ? window.pinnedOffset
-                : OFFSETS.getOrDefault(window.spec.key(), CENTER);
+                : OFFSETS.getOrDefault(pinKey(window.spec), CENTER);
         window.x = defaultX + offset.x();
         window.y = defaultY + offset.y();
         if (cascade && window.pinnedOffset == null) {
@@ -355,7 +379,7 @@ final class ScreenHost {
         dragging = null;
         pressTarget = null;
         Offset offset = window.offset();
-        OFFSETS.put(window.spec.key(), offset);
+        OFFSETS.put(pinKey(window.spec), offset);
         if (window.pinnedOffset != null) window.setPin(offset);
     }
 
@@ -379,7 +403,7 @@ final class ScreenHost {
 
     private void keepOnScreen(OpenWindow window) {
         int band = Metrics.BAND;
-        int left = window.hasEars(true) ? Metrics.EAR : band, right = window.hasEars(false) ? Metrics.EAR : band;
+        int left = window.hasEars(true) ? window.tabSize().ear() : band, right = window.hasEars(false) ? window.tabSize().ear() : band;
         window.x = Math.max(left, Math.min(screenWidth - window.panel.width() - right, window.x));
         // two pixels more at the bottom, for the shadow under the band
         window.y = Math.max(band, Math.min(screenHeight - window.outerHeight() - band - 2, window.y));
@@ -419,12 +443,12 @@ final class ScreenHost {
         Canvas c = Canvas.of(g, font, theme()).withStyle(spec.style);
         c.panel(panelX, panelY, panelWidth, panelHeight);
         int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
-        if (leftTabs > 0) c.ear(panelX - Metrics.EAR, earTop(), 8 + leftTabs * Metrics.TAB_PITCH - 4, true);
-        if (rightTabs > 0) c.ear(panelX + panelWidth, earTop(), 8 + rightTabs * Metrics.TAB_PITCH - 4, false);
+        if (leftTabs > 0) c.ear(panelX - panelTabs().ear(), earTop(), panelTabs().ear(), 8 + leftTabs * panelTabs().pitch() - 4, true);
+        if (rightTabs > 0) c.ear(panelX + panelWidth, earTop(), panelTabs().ear(), 8 + rightTabs * panelTabs().pitch() - 4, false);
         for (TabPlacement placed : placedTabs) {
             boolean left = placed.tab.isLeft();
             if (placed.index < 0 && placed.button.isVisible()) {
-                c.ear(earX(left), placed.earY, Metrics.TAB_PITCH + 4, left);
+                c.ear(earX(left), placed.earY, panelTabs().ear(), panelTabs().pitch() + 4, left);
             }
         }
         if (spec.title) c.scrollingPanelText(title.getString(), panelX + 8, panelY + 6, panelWidth - 16, TITLE_COLOR);
@@ -517,13 +541,14 @@ final class ScreenHost {
         for (boolean left : new boolean[]{true, false}) {
             int stacked = window.stackedTabs(left);
             if (stacked > 0) {
-                c.ear(left ? -Metrics.EAR : window.panel.width(), 4, 8 + stacked * Metrics.TAB_PITCH - 4, left);
+                c.ear(left ? -window.tabSize().ear() : window.panel.width(), 4, window.tabSize().ear(), 8 + stacked * window.tabSize().pitch() - 4, left);
             }
         }
         for (OpenWindow.WindowTab placed : window.tabs) {
             if (placed.index() < 0 && placed.button().isVisible()) {
                 boolean left = placed.tab().isLeft();
-                c.ear(left ? -Metrics.EAR : window.panel.width(), placed.earY(), Metrics.TAB_PITCH + 4, left);
+                c.ear(left ? -window.tabSize().ear() : window.panel.width(), placed.earY(), window.tabSize().ear(),
+                        window.tabSize().pitch() + 4, left);
             }
         }
         int titleWidth = window.titleRight() - TITLE_X;
@@ -558,13 +583,13 @@ final class ScreenHost {
     /** The ears of the panel's side tabs, in screen coordinates. */
     private List<Rect2i> panelEars() {
         List<Rect2i> areas = new ArrayList<>();
-        int earHeight = Metrics.TAB_PITCH;
+        int earHeight = panelTabs().pitch();
         int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
-        if (leftTabs > 0) areas.add(new Rect2i(panelX - Metrics.EAR, earTop(), Metrics.EAR, 8 + leftTabs * earHeight));
-        if (rightTabs > 0) areas.add(new Rect2i(panelX + panelWidth, earTop(), Metrics.EAR, 8 + rightTabs * earHeight));
+        if (leftTabs > 0) areas.add(new Rect2i(panelX - panelTabs().ear(), earTop(), panelTabs().ear(), 8 + leftTabs * earHeight));
+        if (rightTabs > 0) areas.add(new Rect2i(panelX + panelWidth, earTop(), panelTabs().ear(), 8 + rightTabs * earHeight));
         for (TabPlacement placed : placedTabs) {
             if (placed.index < 0 && placed.button.isVisible()) {
-                areas.add(new Rect2i(earX(placed.tab.isLeft()), placed.earY, Metrics.EAR, earHeight + 4));
+                areas.add(new Rect2i(earX(placed.tab.isLeft()), placed.earY, panelTabs().ear(), earHeight + 4));
             }
         }
         return areas;
@@ -810,6 +835,11 @@ final class ScreenHost {
         }
         final List<WindowTab> tabs = new ArrayList<>();
 
+        /** The size of this window's side tabs. */
+        TabSize tabSize() {
+            return spec.tabSize();
+        }
+
         OpenWindow(Window spec) {
             this.spec = spec;
             var size = spec.sizeFor(screenWidth, screenHeight);
@@ -848,7 +878,7 @@ final class ScreenHost {
             int leftTabs = 0, rightTabs = 0;
             for (Tab tab : spec.tabs()) {
                 int index = tab.offset != null ? -1 : tab.isLeft() ? leftTabs++ : rightTabs++;
-                TabButton button = tabButton(tab);
+                TabButton button = tabButton(tab, tabSize());
                 tabs.add(new WindowTab(tab, button, 0, index));
                 content.addChrome(button, 0, 0);
             }
@@ -872,9 +902,9 @@ final class ScreenHost {
             for (int i = 0; i < tabs.size(); i++) {
                 WindowTab placed = tabs.get(i);
                 boolean left = placed.tab().isLeft();
-                int earY = placed.index() >= 0 ? 4 + placed.index() * Metrics.TAB_PITCH : placed.tab().offset.applyAsInt(outer);
-                int bx = left ? -Metrics.EAR + Metrics.TAB_BUTTON_INSET
-                        : content.width() + Metrics.EAR - Metrics.TAB_BUTTON_INSET - Metrics.TAB_BUTTON;
+                int earY = placed.index() >= 0 ? 4 + placed.index() * tabSize().pitch() : placed.tab().offset.applyAsInt(outer);
+                int bx = left ? -tabSize().ear() + tabSize().inset()
+                        : content.width() + tabSize().ear() - tabSize().inset() - tabSize().button();
                 placed.button().at(bx, earY + 4 - Metrics.WINDOW_BAR);
                 tabs.set(i, new WindowTab(placed.tab(), placed.button(), earY, placed.index()));
             }
@@ -911,14 +941,14 @@ final class ScreenHost {
             for (boolean left : new boolean[]{true, false}) {
                 int stacked = stackedTabs(left);
                 if (stacked > 0) {
-                    areas.add(new Rect2i(left ? x - Metrics.EAR : x + panel.width(), y + 4, Metrics.EAR,
-                            8 + stacked * Metrics.TAB_PITCH));
+                    areas.add(new Rect2i(left ? x - tabSize().ear() : x + panel.width(), y + 4, tabSize().ear(),
+                            8 + stacked * tabSize().pitch()));
                 }
             }
             for (WindowTab placed : tabs) {
                 if (placed.index() < 0 && placed.button().isVisible()) {
-                    areas.add(new Rect2i(placed.tab().isLeft() ? x - Metrics.EAR : x + panel.width(), y + placed.earY(),
-                            Metrics.EAR, Metrics.TAB_PITCH + 4));
+                    areas.add(new Rect2i(placed.tab().isLeft() ? x - tabSize().ear() : x + panel.width(), y + placed.earY(),
+                            tabSize().ear(), tabSize().pitch() + 4));
                 }
             }
             return areas;
@@ -959,7 +989,7 @@ final class ScreenHost {
 
         void togglePin() {
             Offset offset = offset();
-            OFFSETS.put(spec.key(), offset);
+            OFFSETS.put(pinKey(spec), offset);
             setPin(pinnedOffset == null ? offset : null);
         }
 

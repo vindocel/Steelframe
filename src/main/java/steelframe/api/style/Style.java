@@ -25,6 +25,19 @@ public interface Style {
         c.steelframeEar(x, y, height, leftSide);
     }
 
+    /**
+     * An ear holding side tabs, {@code width} wide ({@link TabSize#ear()}), beside the panel. By default the standard
+     * width goes to {@link #ear(Canvas, int, int, int, boolean)}, so a style that only overrides that keeps its ears;
+     * other widths get the Steelframe ear.
+     */
+    default void ear(Canvas c, int x, int y, int width, int height, boolean leftSide) {
+        if (width == Metrics.EAR) {
+            ear(c, x, y, height, leftSide);
+        } else {
+            c.steelframeEar(x, y, width, height, leftSide);
+        }
+    }
+
     /** A read-out well (the glass display in the Steelframe look). */
     default void display(Canvas c, int x, int y, int width, int height) {
         c.steelframeGlass(x, y, width, height);
@@ -74,6 +87,18 @@ public interface Style {
 
     /** A slider: track {@code width} wide, lit up to {@code fraction} (0..1), with its knob. */
     void slider(Canvas c, int x, int y, int width, double fraction, WidgetState state);
+
+    /**
+     * The knob of a slider alone, {@value #SLIDER_KNOB_WIDTH} pixels wide (its outline included) and {@code height}
+     * tall at (x, y), for tracks a component paints itself, such as the color picker's. By default the Steelframe
+     * knob.
+     */
+    default void sliderKnob(Canvas c, int x, int y, int height, WidgetState state) {
+        Styles.STEELFRAME.sliderKnob(c, x, y, height, state);
+    }
+
+    /** Width of {@link #sliderKnob}, its outline included. */
+    int SLIDER_KNOB_WIDTH = 10;
 
     /** The well of a text field (glass in the Steelframe look); the text is drawn by the field. */
     void field(Canvas c, int x, int y, int width, int height, WidgetState state);

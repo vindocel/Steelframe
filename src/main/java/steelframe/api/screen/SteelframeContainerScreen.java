@@ -193,9 +193,10 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         g.flush();
         g.pose().pushPose();
         g.pose().translate(0, 0, host.topZ() - 300);
-        // the game draws the carried item under the windows; draw it again above them
+        // the game draws the carried item under the windows and under items drawn by the home's widgets; draw it again
+        // above them, also when no window is open
         net.minecraft.world.item.ItemStack carried = menu.getCarried();
-        if (host.hasWindows() && !carried.isEmpty()) {
+        if (!carried.isEmpty()) {
             g.renderItem(carried, mouseX - 8, mouseY - 8);
             g.renderItemDecorations(font, carried, mouseX - 8, mouseY - 8);
         }

@@ -56,9 +56,14 @@ public final class PlainStyle implements Style {
 
     @Override
     public void ear(Canvas c, int x, int y, int height, boolean leftSide) {
+        ear(c, x, y, Metrics.EAR, height, leftSide);
+    }
+
+    @Override
+    public void ear(Canvas c, int x, int y, int width, int height, boolean leftSide) {
         // the ear is one bevelled block with the panel: drawn over the panel's band, then the band is opened where they
         // meet, so the ear's edges run into the panel's edges as in a vanilla screen
-        int w = Metrics.EAR, h = height;
+        int w = width, h = height;
         bevel(c, x, y, w, h);
         if (leftSide) {
             int b = x + w - Metrics.BAND; // the panel's outline column
@@ -226,6 +231,16 @@ public final class PlainStyle implements Style {
         *///?}
         c.sprite(handle, knobX, y, 8, h, state.disabled() ? c.theme().chrome(0xFFA0A0A0) : tint(c));
         focusRing(c, x, y, width, h, state);
+    }
+
+    @Override
+    public void sliderKnob(Canvas c, int x, int y, int height, WidgetState state) {
+        //? if >=26.1 {
+        Identifier handle = state.showsHover() && !state.disabled() ? SLIDER_HANDLE_HIGHLIGHTED : SLIDER_HANDLE;
+        //?} else {
+        /*ResourceLocation handle = state.showsHover() && !state.disabled() ? SLIDER_HANDLE_HIGHLIGHTED : SLIDER_HANDLE;
+        *///?}
+        c.sprite(handle, x + 1, y, 8, height, state.disabled() ? c.theme().chrome(0xFFA0A0A0) : tint(c));
     }
 
     @Override

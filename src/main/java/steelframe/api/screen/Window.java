@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.style.Metrics;
+import steelframe.api.style.TabSize;
 import steelframe.api.widget.Button;
 
 /**
@@ -36,6 +37,7 @@ public final class Window {
     @Nullable private BiFunction<Integer, Integer, Size> sizing;
     @Nullable private Supplier<?> revision;
     private boolean pinnable;
+    private TabSize tabSize = TabSize.STANDARD;
     @Nullable private Integer left, top;
     @Nullable
     private Runnable onClose;
@@ -190,6 +192,25 @@ public final class Window {
     public Window pinnable() {
         pinnable = true;
         return this;
+    }
+
+    /**
+     * The size of this window's side tabs ({@link #tab(Tab)}): {@link TabSize#STANDARD} (20×20 on 28-pixel ears, the
+     * default) or {@link TabSize#COMPACT} (18×18 on 26-pixel ears), independent of the screen's tabs.
+     */
+    public Window tabSize(TabSize value) {
+        tabSize = java.util.Objects.requireNonNull(value, "tabSize");
+        return this;
+    }
+
+    /** {@link #tabSize(TabSize)} with {@link TabSize#COMPACT}: 18×18 tab buttons on 26-pixel ears. */
+    public Window compactTabs() {
+        return tabSize(TabSize.COMPACT);
+    }
+
+    /** The size of this window's side tabs. */
+    public TabSize tabSize() {
+        return tabSize;
     }
 
     /**

@@ -2,6 +2,7 @@ package steelframe.api.screen;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
@@ -156,6 +157,29 @@ public final class Tab {
     public Tab paintContent(ContentPainter painter) {
         content = painter;
         return this;
+    }
+
+    /**
+     * Shows a level in the button instead of the icon, such as a speed: {@code label} (for example {@code "10x"}) in
+     * the 3×5 pixel font over a 10-pixel bar filled with {@code fraction} (0 to 1) in {@code barArgb}
+     * (see {@link Canvas#levelBadge}). It fits standard and compact tabs; the label greys out while the tab is
+     * disabled, and the bar dims. Read every frame.
+     */
+    public Tab levelBadge(Supplier<String> label, DoubleSupplier fraction, IntSupplier barArgb) {
+        return paintContent((canvas, x, y, width, height, state) -> {
+            int text = canvas.style().buttonLabel(canvas, state, 0xFFFFFFFF);
+            int bar = state.disabled() ? 0xFF5A6066 : barArgb.getAsInt();
+            canvas.levelBadge(x, y, width, height, label.get(), fraction.getAsDouble(), bar, text);
+        });
+    }
+
+    /** {@link #levelBadge(Supplier, DoubleSupplier, IntSupplier)} with the bar in the screen's accent. */
+    public Tab levelBadge(Supplier<String> label, DoubleSupplier fraction) {
+        return paintContent((canvas, x, y, width, height, state) -> {
+            int text = canvas.style().buttonLabel(canvas, state, 0xFFFFFFFF);
+            int bar = state.disabled() ? 0xFF5A6066 : canvas.accentAt(x).fill();
+            canvas.levelBadge(x, y, width, height, label.get(), fraction.getAsDouble(), bar, text);
+        });
     }
 
     /** Draws the inside of a tab's button. */

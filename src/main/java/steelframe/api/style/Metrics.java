@@ -16,6 +16,12 @@ public final class Metrics {
     public static final int TAB_BUTTON_INSET = 5;
     /** Distance between stacked tab buttons. */
     public static final int TAB_PITCH = 24;
+    /** Width of a compact side-tab ear, band included ({@link TabSize#COMPACT}). */
+    public static final int COMPACT_EAR = 26;
+    /** Side of a compact tab button ({@link TabSize#COMPACT}). */
+    public static final int COMPACT_TAB_BUTTON = 18;
+    /** Distance between stacked compact tab buttons ({@link TabSize#COMPACT}). */
+    public static final int COMPACT_TAB_PITCH = 22;
     /** Height of a floating window's top bar. */
     public static final int WINDOW_BAR = 16;
     /** Side of a window's close button. */

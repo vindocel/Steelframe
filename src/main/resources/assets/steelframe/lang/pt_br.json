@@ -134,6 +134,7 @@
   "steelframe.color.invalid": "Digite os seis dígitos do código da cor",
   "steelframe.sample.settings.color": "Cor da máquina (o destaque)",
   "steelframe.sample.settings.customize": "Personalizar",
+  "steelframe.sample.settings.compact": "Abas compactas",
   "steelframe.config.defaults": "Padrões",
   "steelframe.config.undo": "Desfazer",
   "steelframe.config.tab_actions": "Vale para todas as opções desta aba",

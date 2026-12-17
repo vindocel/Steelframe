@@ -35,6 +35,19 @@ panel.paint(c -> c.icon(fuel, 10, 10, 0xFFFFFFFF));
 
 When the same name exists on two grids, the constant ends with the grid (`Icons.STAR_16`, `Icons.STAR_8`).
 
+`Icons.SETTINGS_LARGE` and `Icons.SIDE_CONFIG_LARGE` are optional alternatives to `Icons.SETTINGS` and
+`Icons.SIDE_CONFIG` whose drawing fills the whole 14×14 area a 20×20 tab button leaves inside its frame, so they match
+tab icons that use all of it. The original icons stay as they are.
+
+```java
+Tab.left(Icons.SETTINGS_LARGE, Component.translatable("tab.settings")).opens(settings);
+Tab.right(Icons.SIDE_CONFIG_LARGE, Component.translatable("tab.sides")).opens(sides);
+```
+
+`Icons.SETTINGS_COMPACT`, `Icons.SIDE_CONFIG_COMPACT` and `Icons.STATISTICS_COMPACT` are drawn in at most 12×12 for
+compact 18×18 tab buttons (`TabSize.COMPACT`), which keep a pixel of fill around a 12×12 drawing. They are also
+16×16 files, so they can be swapped in without other changes.
+
 | Constant | Size | Texture |
 | --- | --- | --- |
 | `Icons.AREA` | 16×16 | `steelframe:textures/gui/icon/16/area.png` |
@@ -84,9 +97,13 @@ When the same name exists on two grids, the constant ends with the grid (`Icons.
 | `Icons.SAVE` | 16×16 | `steelframe:textures/gui/icon/16/save.png` |
 | `Icons.SEARCH_16` | 16×16 | `steelframe:textures/gui/icon/16/search.png` |
 | `Icons.SETTINGS` | 16×16 | `steelframe:textures/gui/icon/16/settings.png` |
+| `Icons.SETTINGS_COMPACT` | 16×16 | `steelframe:textures/gui/icon/16/settings_compact.png` |
+| `Icons.SETTINGS_LARGE` | 16×16 | `steelframe:textures/gui/icon/16/settings_large.png` |
 | `Icons.SETTINGS_SLIDERS` | 16×16 | `steelframe:textures/gui/icon/16/settings_sliders.png` |
 | `Icons.SHIELD` | 16×16 | `steelframe:textures/gui/icon/16/shield.png` |
 | `Icons.SIDE_CONFIG` | 16×16 | `steelframe:textures/gui/icon/16/side_config.png` |
+| `Icons.SIDE_CONFIG_COMPACT` | 16×16 | `steelframe:textures/gui/icon/16/side_config_compact.png` |
+| `Icons.SIDE_CONFIG_LARGE` | 16×16 | `steelframe:textures/gui/icon/16/side_config_large.png` |
 | `Icons.SLOT_BOOTS` | 16×16 | `steelframe:textures/gui/icon/16/slot_boots.png` |
 | `Icons.SLOT_CHESTPLATE` | 16×16 | `steelframe:textures/gui/icon/16/slot_chestplate.png` |
 | `Icons.SLOT_HELMET` | 16×16 | `steelframe:textures/gui/icon/16/slot_helmet.png` |
@@ -95,6 +112,7 @@ When the same name exists on two grids, the constant ends with the grid (`Icons.
 | `Icons.SORTING` | 16×16 | `steelframe:textures/gui/icon/16/sorting.png` |
 | `Icons.STAR_16` | 16×16 | `steelframe:textures/gui/icon/16/star.png` |
 | `Icons.STATISTICS` | 16×16 | `steelframe:textures/gui/icon/16/statistics.png` |
+| `Icons.STATISTICS_COMPACT` | 16×16 | `steelframe:textures/gui/icon/16/statistics_compact.png` |
 | `Icons.STOP_16` | 16×16 | `steelframe:textures/gui/icon/16/stop.png` |
 | `Icons.UNDO` | 16×16 | `steelframe:textures/gui/icon/16/undo.png` |
 | `Icons.UPGRADE` | 16×16 | `steelframe:textures/gui/icon/16/upgrade.png` |

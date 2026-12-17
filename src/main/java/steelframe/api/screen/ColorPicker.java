@@ -118,7 +118,10 @@ public final class ColorPicker {
             String[] text = {""};
             hex = Bind.of(() -> text[0], value -> {
                 text[0] = value;
-                if (!writing && value.length() == 6) read(Integer.parseInt(value, 16));
+                if (writing || value.length() != 6) return;
+                int parsed = Integer.parseInt(value, 16);
+                // the code of the color already picked changes nothing: the tracks keep their exact place
+                if (parsed != rgb) read(parsed);
             });
             read(start);
             writeHex();
@@ -130,9 +133,10 @@ public final class ColorPicker {
 
         void read(int color) {
             rgb = color & 0xFFFFFF;
-            float hue = hsb[0];
+            float hue = hsb[0], saturation = hsb[1];
             Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, hsb);
             if (hsb[1] == 0) hsb[0] = hue; // grey keeps the hue the player had
+            if (hsb[2] == 0) hsb[1] = saturation; // and black keeps the saturation too
         }
 
         void set(int track, float value) {
@@ -156,7 +160,7 @@ public final class ColorPicker {
         }
     }
 
-    /** One track: a sunken well painted with the colors it reaches, and a white knob; drag, click, wheel or arrows. */
+    /** One track: a sunken well painted with the colors it reaches, and the sliders' knob; drag, click, wheel or arrows. */
     private static final class Track extends Widget<Track> {
         private final Draft draft;
         private final int track;
@@ -175,11 +179,12 @@ public final class ColorPicker {
                 c.fill(x + 1 + column, top + 1, x + 2 + column, top + TRACK_HEIGHT - 1,
                         0xFF000000 | draft.colorAt(track, column / (float) inner));
             }
+            // the same knob as the sliders, centered on the value; lit in the accent while hovered or focused
             int knob = x + 1 + Math.round(draft.hsb[track] * inner);
-            int knobX = Math.max(x, Math.min(x + width - 5, knob - 2));
-            int edge = state.showsHover() || state.showsFocus() ? c.accentAt(knobX).hover() : 0xFF161A1D;
-            c.fill(knobX, y, knobX + 5, y + height, edge);
-            c.fill(knobX + 1, y + 1, knobX + 4, y + height - 1, 0xFFF2F5F7);
+            int knobX = Math.max(x, Math.min(x + width - Style.SLIDER_KNOB_WIDTH, knob - Style.SLIDER_KNOB_WIDTH / 2));
+            WidgetState look = new WidgetState(state.showsHover() || state.showsFocus(), state.pressed(), false, false,
+                    state.disabled());
+            style.sliderKnob(c, knobX, y, height, look);
         }
 
         private void setFromMouse(double mouseX) {

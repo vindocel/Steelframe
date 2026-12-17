@@ -109,12 +109,33 @@ public final class Icons {
     public static final Icon SEARCH_16 = library("16/search", 16);
     /** Settings, 16×16. */
     public static final Icon SETTINGS = library("16/settings", 16);
+    /**
+     * Settings, compact: an eight-tooth gear drawn in 12×12, so a compact 18×18 tab button keeps a pixel of fill around
+     * it, 16×16. An optional alternative to {@link #SETTINGS} for compact tabs.
+     */
+    public static final Icon SETTINGS_COMPACT = library("16/settings_compact", 16);
+    /**
+     * Settings, large: an eight-tooth gear that fills the 14×14 drawing area of a 20×20 tab button, 16×16. An optional
+     * alternative to {@link #SETTINGS} for screens whose other tab icons use the whole area.
+     */
+    public static final Icon SETTINGS_LARGE = library("16/settings_large", 16);
     /** Settings sliders, 16×16. */
     public static final Icon SETTINGS_SLIDERS = library("16/settings_sliders", 16);
     /** Shield, 16×16. */
     public static final Icon SHIELD = library("16/shield", 16);
     /** Side config, 16×16. */
     public static final Icon SIDE_CONFIG = library("16/side_config", 16);
+    /**
+     * Side config, compact: an unfolded cube with a solid centre face, drawn in 11×11 for compact 18×18 tab buttons,
+     * 16×16. An optional alternative to {@link #SIDE_CONFIG} for compact tabs.
+     */
+    public static final Icon SIDE_CONFIG_COMPACT = library("16/side_config_compact", 16);
+    /**
+     * Side config, large: an unfolded cube of six faces with a solid front face, filling the 14×14 drawing area of a
+     * 20×20 tab button, 16×16. An optional alternative to {@link #SIDE_CONFIG} for screens whose other tab icons use
+     * the whole area.
+     */
+    public static final Icon SIDE_CONFIG_LARGE = library("16/side_config_large", 16);
     /** Slot background: boots outline, drawn behind an empty slot (not a button icon), 16×16. */
     public static final Icon SLOT_BOOTS = library("16/slot_boots", 16);
     /** Slot background: chestplate outline, drawn behind an empty slot (not a button icon), 16×16. */
@@ -131,6 +152,11 @@ public final class Icons {
     public static final Icon STAR_16 = library("16/star", 16);
     /** Statistics, 16×16. */
     public static final Icon STATISTICS = library("16/statistics", 16);
+    /**
+     * Statistics, compact: a line chart on L-shaped axes drawn in 12×10 for compact 18×18 tab buttons, 16×16. An
+     * optional alternative to {@link #STATISTICS} for compact tabs.
+     */
+    public static final Icon STATISTICS_COMPACT = library("16/statistics_compact", 16);
     /** Stop, 16×16. */
     public static final Icon STOP_16 = library("16/stop", 16);
     /** Undo, 16×16. */

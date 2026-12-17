@@ -42,7 +42,11 @@ public final class Field extends Widget<Field> {
         box.setBordered(false);
         box.setMaxLength(256);
         box.setValue(value.get());
-        box.setResponder(value::set);
+        // only the player's edits reach the binding; the field copying the binding's value back stays quiet
+        box.sink = value::set;
+        box.setResponder(text -> {
+            if (!box.quiet) box.sink.accept(text);
+        });
     }
 
     /** A text field bound to {@code value}. */
@@ -112,7 +116,7 @@ public final class Field extends Widget<Field> {
     protected void paint(Canvas c, Style style, WidgetState state, int mouseX, int mouseY) {
         style.field(c, x, y, width, height, state);
         if (!focused && !box.getValue().equals(value.get())) {
-            box.setValue(value.get());
+            box.setQuietly(value.get());
         }
         int labelW = labelWidth(c);
         int textX = x + 4 + labelW, textY = y + (height - 8) / 2, inner = Math.max(0, width - 8 - labelW);
@@ -205,6 +209,10 @@ public final class Field extends Widget<Field> {
      */
     private static final class Box extends EditBox {
         Predicate<String> accepts = value -> true;
+        /** While set, changes of the text are not passed on to the binding. */
+        boolean quiet;
+        /** Where the player's edits go: the field's binding. */
+        java.util.function.Consumer<String> sink = text -> { };
 
         Box() {
             super(Minecraft.getInstance().font, 0, 0, 100, 9, CommonComponents.EMPTY);
@@ -216,15 +224,37 @@ public final class Field extends Widget<Field> {
         }
         *///?}
 
+        /** Shows {@code text} without passing it on to the binding (it came from there). */
+        void setQuietly(String text) {
+            boolean was = quiet;
+            quiet = true;
+            try {
+                setValue(text);
+            } finally {
+                quiet = was;
+            }
+        }
+
         @Override
         public void insertText(String text) {
             String before = getValue();
             int cursor = getCursorPosition();
-            super.insertText(text);
-            if (!accepts.test(getValue())) {
-                super.setValue(before);
-                setCursorPosition(cursor);
-                setHighlightPos(cursor);
+            // the edit reaches the binding only once it is accepted, and a refused one never does
+            boolean was = quiet;
+            quiet = true;
+            try {
+                super.insertText(text);
+                if (!accepts.test(getValue())) {
+                    super.setValue(before);
+                    setCursorPosition(cursor);
+                    setHighlightPos(cursor);
+                    return;
+                }
+            } finally {
+                quiet = was;
+            }
+            if (!quiet && !getValue().equals(before)) {
+                sink.accept(getValue());
             }
         }
     }

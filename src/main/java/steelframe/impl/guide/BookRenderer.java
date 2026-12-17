@@ -66,6 +66,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import steelframe.api.guide.Guide;
@@ -172,7 +173,11 @@ public final class BookRenderer implements SpecialModelRenderer<BookRenderer.Ren
                         .addTexture("particle", material)
                         .build())
                 .resolve(debugName);
-        QuadCollection geometry = model.bakeTopGeometry(slots, baker, BlockModelRotation.IDENTITY);
+        // bake straight from the geometry: the resolved model's own bakeTopGeometry and resolveParticleMaterial keep one
+        // cached result per model whatever the textures, and the default and retextured parts share that model and
+        // are baked in parallel, so the cache would hand one book's textures to the other
+        QuadCollection geometry = model.getTopGeometry().bake(slots, baker, BlockModelRotation.IDENTITY, debugName,
+                model.getTopAdditionalProperties());
         for (BakedQuad quad : geometry.getAll()) {
             if (!quad.materialInfo().sprite().atlasLocation().equals(TextureAtlas.LOCATION_BLOCKS)) {
                 LOGGER.warn("Rejecting guide book texture {}: sprite {} is not in the blocks atlas (place it under textures/block/)",
@@ -180,7 +185,7 @@ public final class BookRenderer implements SpecialModelRenderer<BookRenderer.Ren
                 return SimpleModelWrapper.bake(baker, model, BlockModelRotation.IDENTITY);
             }
         }
-        Material.Baked particle = model.resolveParticleMaterial(slots, baker);
+        Material.Baked particle = ResolvedModel.resolveParticleMaterial(slots, baker, debugName);
         return new SimpleModelWrapper(geometry, model.getTopAmbientOcclusion(), particle);
     }
 
@@ -340,6 +345,8 @@ public final class BookRenderer implements SpecialModelRenderer<BookRenderer.Ren
         for (ResourceLocation model : Guides.models()) {
             event.register(ModelResourceLocation.standalone(model));
         }
+        // the library's held-book model, whose hand, ground and frame transforms every guide book inherits
+        event.register(ModelResourceLocation.standalone(DEFAULT_MODEL));
         for (ResourceLocation folder : folders) {
             for (String name : PARTS) {
                 event.register(ModelResourceLocation.standalone(folder.withSuffix("/" + name)));
@@ -351,6 +358,7 @@ public final class BookRenderer implements SpecialModelRenderer<BookRenderer.Ren
     public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
         RETEXTURED_MODELS.clear();
         Map<ModelResourceLocation, BakedModel> models = event.getModels();
+        inheritHeldTransforms(models);
         Function<Material, TextureAtlasSprite> textures = event.getTextureGetter();
         java.util.Set<ResourceLocation> sprites = new java.util.LinkedHashSet<>();
         for (Guide guide : Guides.all()) {
@@ -371,6 +379,48 @@ public final class BookRenderer implements SpecialModelRenderer<BookRenderer.Ren
                     RETEXTURED_MODELS.put(spriteId + "/" + partName, new RetexturedModel(base, target));
                 }
             }
+        }
+    }
+
+    // Gives every guide book item the size and pose of the library's held book. A mod's item model usually only says
+    // "draw me with the book renderer" (builtin/entity) and has no display transforms, which would show the book at
+    // full block size and off the hand. Wherever the mod's model leaves a context untransformed (all but the GUI),
+    // the library's transforms apply; a mod that sets its own transforms for a context keeps them.
+    private static void inheritHeldTransforms(Map<ModelResourceLocation, BakedModel> models) {
+        BakedModel library = models.get(ModelResourceLocation.standalone(DEFAULT_MODEL));
+        if (library == null) {
+            LOGGER.warn("Steelframe guide book model {} is missing; guide books keep their own transforms", DEFAULT_MODEL);
+            return;
+        }
+        for (var entry : net.minecraft.core.registries.BuiltInRegistries.ITEM.entrySet()) {
+            if (!(entry.getValue() instanceof GuideBookItem)) continue;
+            ModelResourceLocation key = ModelResourceLocation.inventory(entry.getKey().location());
+            BakedModel own = models.get(key);
+            if (own != null && !(own instanceof HeldBookModel)) {
+                models.put(key, new HeldBookModel(own, library));
+            }
+        }
+    }
+
+    private static final class HeldBookModel extends BakedModelWrapper<BakedModel> {
+        private final BakedModel library;
+
+        HeldBookModel(BakedModel own, BakedModel library) {
+            super(own);
+            this.library = library;
+        }
+
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext context, PoseStack pose, boolean leftHand) {
+            if (context != ItemDisplayContext.GUI && context != ItemDisplayContext.NONE) {
+                PoseStack probe = new PoseStack();
+                BakedModel drawn = originalModel.applyTransform(context, probe, leftHand);
+                if (probe.last().pose().equals(new org.joml.Matrix4f())) {
+                    library.applyTransform(context, pose, leftHand);
+                    return drawn;
+                }
+            }
+            return originalModel.applyTransform(context, pose, leftHand);
         }
     }
 

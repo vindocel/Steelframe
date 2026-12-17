@@ -66,6 +66,8 @@ public final class Canvas {
     private Accent bandAccent;
     /** Columns a chrome fill is kept within, so each half of a split window takes its own color. */
     private int clipX0 = Integer.MIN_VALUE, clipX1 = Integer.MAX_VALUE;
+    /** Width of the ear being drawn. */
+    private int earWidth = EAR;
     /** Column where the right (split) half of the last panel starts. */
     private int splitX = Integer.MAX_VALUE;
 
@@ -208,7 +210,13 @@ public final class Canvas {
      */
     public void scrollingText(String text, int x, int y, int width, int argb) {
         if (width <= 0) return;
-        int offset = scrollOffset(font.width(text), width);
+        int textWidth = font.width(text);
+        if (textWidth <= width) {
+            // it fits: no cut needed, and leaving the scissor alone lets the game batch it with its neighbors
+            SteelframePaint.text(graphics, font, text, x, y, argb, false);
+            return;
+        }
+        int offset = scrollOffset(textWidth, width);
         // the scissor follows the current pose, so it also works in moved windows
         //? if >=26.1 {
         graphics.enableScissor(x, y - 1, x + width, y + font.lineHeight + 1);
@@ -364,15 +372,89 @@ public final class Canvas {
      * button is too small for that, the drawing is cut to keep the margin.
      */
     public void buttonIcon(Icon icon, int x, int y, int width, int height, int argb) {
-        int[] b = steelframe.impl.paint.IconBounds.of(icon);
-        int ix = x + (width - b[2]) / 2 - b[0], iy = y + (height - b[3]) / 2 - b[1];
-        int room = 3; // 2-pixel frame + 1 pixel of margin
-        if (b[2] <= width - 2 * room && b[3] <= height - 2 * room) {
-            icon(icon, ix, iy, argb);
-        } else {
-            clip(x + room, y + room, Math.max(0, width - 2 * room), Math.max(0, height - 2 * room),
-                    () -> icon(icon, ix, iy, argb));
+        steelframe.impl.paint.ButtonIcons.paint(this, icon, x, y, width, height, argb, 3); // 2-pixel frame + 1 of margin
+    }
+
+    // ---- pixel labels and level bars ---------------------------------------------------------------------------
+
+    /** Rows of the 3×5 pixel font, top to bottom; '#' is lit. */
+    private static final java.util.Map<Character, String[]> PIXEL_FONT = java.util.Map.ofEntries(
+            java.util.Map.entry('0', new String[]{"###", "#.#", "#.#", "#.#", "###"}),
+            java.util.Map.entry('1', new String[]{".#.", "##.", ".#.", ".#.", "###"}),
+            java.util.Map.entry('2', new String[]{"###", "..#", "###", "#..", "###"}),
+            java.util.Map.entry('3', new String[]{"###", "..#", "###", "..#", "###"}),
+            java.util.Map.entry('4', new String[]{"#.#", "#.#", "###", "..#", "..#"}),
+            java.util.Map.entry('5', new String[]{"###", "#..", "###", "..#", "###"}),
+            java.util.Map.entry('6', new String[]{"###", "#..", "###", "#.#", "###"}),
+            java.util.Map.entry('7', new String[]{"###", "..#", "..#", ".#.", ".#."}),
+            java.util.Map.entry('8', new String[]{"###", "#.#", "###", "#.#", "###"}),
+            java.util.Map.entry('9', new String[]{"###", "#.#", "###", "..#", "###"}),
+            java.util.Map.entry('x', new String[]{"...", "#.#", ".#.", "#.#", "..."}));
+    /** Height of the 3×5 pixel font. */
+    public static final int PIXEL_TEXT_HEIGHT = 5;
+    /** Height of a level bar. */
+    public static final int LEVEL_BAR_HEIGHT = 2;
+    /** Track of a level bar. */
+    private static final int LEVEL_TRACK = 0xFF182229;
+
+    /**
+     * Width of {@code text} in the 3×5 pixel font: 3 pixels a character and 1 between them, so {@code "10x"} is 11.
+     */
+    public static int pixelTextWidth(String text) {
+        return text.isEmpty() ? 0 : text.length() * 4 - 1;
+    }
+
+    /**
+     * Text in the 3×5 pixel font, for labels that must fit a small button (such as {@code "10x"} on an 18×18 tab):
+     * digits {@code 0}–{@code 9} and {@code x} (also {@code X}); any other character leaves a 3-pixel gap. The top-left
+     * corner of the first character is at (x, y). Drawn through the library's pipelines like every fill.
+     */
+    public void pixelText(String text, int x, int y, int argb) {
+        for (int i = 0; i < text.length(); i++) {
+            String[] rows = PIXEL_FONT.get(Character.toLowerCase(text.charAt(i)));
+            int cx = x + i * 4;
+            if (rows == null) continue;
+            for (int row = 0; row < PIXEL_TEXT_HEIGHT; row++) {
+                String line = rows[row];
+                int col = 0;
+                while (col < 3) {
+                    if (line.charAt(col) != '#') {
+                        col++;
+                        continue;
+                    }
+                    int start = col;
+                    while (col < 3 && line.charAt(col) == '#') col++;
+                    fill(cx + start, y + row, cx + col, y + row + 1, argb);
+                }
+            }
         }
+    }
+
+    /**
+     * A level bar {@link #LEVEL_BAR_HEIGHT} pixels tall and {@code width} wide: a dark track filled from the left in
+     * {@code argb}. Any {@code fraction} above 0 lights at least one pixel; 0 or less leaves the track empty.
+     */
+    public void levelBar(int x, int y, int width, double fraction, int argb) {
+        if (width <= 0) return;
+        fill(x, y, x + width, y + LEVEL_BAR_HEIGHT, LEVEL_TRACK);
+        double safe = Double.isNaN(fraction) ? 0 : Math.min(1, fraction);
+        if (safe <= 0) return;
+        int filled = Math.max(1, Math.min(width, (int) Math.round(width * safe)));
+        fill(x, y, x + filled, y + LEVEL_BAR_HEIGHT, argb);
+    }
+
+    /**
+     * A level badge centered in (x, y, width, height), such as the inside of a speed tab: {@code label} in the 3×5
+     * pixel font in {@code textArgb}, and 2 pixels under it a 10-pixel {@link #levelBar} (narrower when the area is)
+     * filled with {@code fraction} in {@code barArgb}. The badge is 9 pixels tall; {@code "10x"} is 11 wide, so it fits
+     * the 14×14 inside of a compact tab button with room to spare.
+     */
+    public void levelBadge(int x, int y, int width, int height, String label, double fraction, int barArgb,
+                           int textArgb) {
+        int top = y + (height - (PIXEL_TEXT_HEIGHT + 2 + LEVEL_BAR_HEIGHT)) / 2;
+        pixelText(label, x + (width - pixelTextWidth(label)) / 2, top, textArgb);
+        int barWidth = Math.min(10, width);
+        levelBar(x + (width - barWidth) / 2, top + PIXEL_TEXT_HEIGHT + 2, barWidth, fraction, barArgb);
     }
 
     /** An icon at native size centered in the rectangle (x, y, width, height), on whole pixels. */
@@ -425,6 +507,10 @@ public final class Canvas {
     }
 
     private void panelPart(int x, int y, int width, int height) {
+        batched(() -> panelPartRects(x, y, width, height));
+    }
+
+    private void panelPartRects(int x, int y, int width, int height) {
         Metal m = theme.metal();
         int x0 = x - BAND, y0 = y - BAND, x1 = x + width + BAND, y1 = y + height + BAND;
         fillChrome(x0 + 2, y1, x1 - 2, y1 + 1, SHADOW);
@@ -463,13 +549,33 @@ public final class Canvas {
         style.ear(this, x, y, height, leftSide);
     }
 
+    /**
+     * A metal ear {@code width} wide ({@link steelframe.api.style.TabSize#ear()}, such as the 26-pixel compact ear),
+     * as {@link #ear(int, int, int, boolean)}.
+     */
+    public void ear(int x, int y, int width, int height, boolean leftSide) {
+        style.ear(this, x, y, width, height, leftSide);
+    }
+
     /** The Steelframe metal ear (what {@link #ear} draws in the Steelframe style). */
     public void steelframeEar(int x, int y, int height, boolean leftSide) {
+        steelframeEar(x, y, EAR, height, leftSide);
+    }
+
+    /** The Steelframe metal ear {@code width} wide. */
+    public void steelframeEar(int x, int y, int width, int height, boolean leftSide) {
         Accent split = theme.split();
         bandAccent = split != null && !leftSide ? split : theme.accent();
+        earWidth = width;
+        batched(() -> earRects(x, y, height, leftSide));
+        earWidth = EAR;
+        bandAccent = theme.accent();
+    }
+
+    private void earRects(int x, int y, int height, boolean leftSide) {
         Metal m = theme.metal();
         int last = height - 1;
-        int open = EAR - BAND;
+        int open = earWidth - BAND;
         int outline = band(m.outline());
         earColumn(x, leftSide, 0, y + 2, y + last - 1, outline);
         earRow(x, leftSide, 2, open, y, outline);
@@ -479,10 +585,8 @@ public final class Canvas {
         earColumn(x, leftSide, 1, y + 2, y + last - 1, leftSide ? band(m.lightSide()) : band(m.shade()));
         earRow(x, leftSide, 2, open + 1, y + 1, band(m.lightTop()));
         earRow(x, leftSide, 2, open + 1, y + last - 1, band(m.shade()));
-        for (int r = y + 2; r < y + last - 1; r++) {
-            earRow(x, leftSide, 2, open + 1, r, band(m.body()));
-        }
-        bandAccent = theme.accent();
+        // the body rows all share one color and one span: a single rectangle
+        earBlock(x, leftSide, 2, open + 1, y + 2, y + last - 1, band(m.body()));
     }
 
     /**
@@ -513,6 +617,10 @@ public final class Canvas {
     }
 
     private void glassEdge(int x, int y, int w, int h, int shade, int light, int corner) {
+        batched(() -> glassEdgeRects(x, y, w, h, shade, light, corner));
+    }
+
+    private void glassEdgeRects(int x, int y, int w, int h, int shade, int light, int corner) {
         fill(x + 1, y, x + w - 1, y + 1, shade);
         fill(x, y + 1, x + 1, y + h - 1, shade);
         fill(x + 1, y + h - 1, x + w - 1, y + h, light);
@@ -539,6 +647,10 @@ public final class Canvas {
                 return;
             }
         }
+        batched(() -> glassBodyRects(x, y, w, h, top, bottom, rim));
+    }
+
+    private void glassBodyRects(int x, int y, int w, int h, int top, int bottom, int rim) {
         fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF000000 | rim);
         int gx = x + 2, gy = y + 2, gw = w - 4, gh = h - 4;
         if (gw <= 0 || gh <= 0) return;
@@ -605,6 +717,18 @@ public final class Canvas {
 
     // ---- helpers ---------------------------------------------------------------------------------------------------
 
+    /**
+     * Runs a block made only of {@link #fill} rectangles. On 1.21.1 the game sends each rectangle as its own draw call;
+     * there the block goes out as one batch, in the same order. On 26.x the render state already batches them.
+     */
+    private void batched(Runnable rectangles) {
+        //? if >=26.1 {
+        rectangles.run();
+        //?} else {
+        /*graphics.drawManaged(rectangles);
+        *///?}
+    }
+
     private int band(int tone) {
         return theme.metal().followsAccent() ? bandAccent.band(tone) : tone;
     }
@@ -622,13 +746,20 @@ public final class Canvas {
     }
 
     private void earRow(int x, boolean leftSide, int from, int to, int y, int argb) {
-        int a = leftSide ? x + from : x + EAR - 1 - to;
-        int b = leftSide ? x + to : x + EAR - 1 - from;
+        int a = leftSide ? x + from : x + earWidth - 1 - to;
+        int b = leftSide ? x + to : x + earWidth - 1 - from;
         fillChrome(a, y, b + 1, y + 1, argb);
     }
 
+    private void earBlock(int x, boolean leftSide, int from, int to, int fromY, int toY, int argb) {
+        if (toY <= fromY) return;
+        int a = leftSide ? x + from : x + earWidth - 1 - to;
+        int b = leftSide ? x + to : x + earWidth - 1 - from;
+        fillChrome(a, fromY, b + 1, toY, argb);
+    }
+
     private void earColumn(int x, boolean leftSide, int col, int fromY, int toY, int argb) {
-        int c = leftSide ? x + col : x + EAR - 1 - col;
+        int c = leftSide ? x + col : x + earWidth - 1 - col;
         fillChrome(c, fromY, c + 1, toY, argb);
     }
 }

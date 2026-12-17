@@ -30,6 +30,8 @@ final class SteelframeGameTests {
     private static final Identifier LOADS_ON_SERVER = Steelframe.id("loads_on_server");
     private static final Identifier MATERIALS_INERT = Steelframe.id("materials_inert");
     private static final Identifier NEUTRAL_IDS = Steelframe.id("neutral_ids");
+    private static final Identifier LIBRARY_ICONS = Steelframe.id("library_icons");
+    private static final Identifier TAB_SIZES = Steelframe.id("tab_sizes");
 
     private SteelframeGameTests() {
     }
@@ -40,6 +42,8 @@ final class SteelframeGameTests {
             registry.register(LOADS_ON_SERVER, SteelframeGameTests::loadsOnServer);
             registry.register(MATERIALS_INERT, SteelframeGameTests::materialsInert);
             registry.register(NEUTRAL_IDS, SteelframeGameTests::neutralIds);
+            registry.register(LIBRARY_ICONS, SteelframeGameTests::libraryIcons);
+            registry.register(TAB_SIZES, SteelframeGameTests::tabSizes);
         });
     }
 
@@ -53,6 +57,10 @@ final class SteelframeGameTests {
                 ResourceKey.create(Registries.TEST_FUNCTION, MATERIALS_INERT), data));
         event.registerTest(NEUTRAL_IDS, new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, NEUTRAL_IDS), data));
+        event.registerTest(LIBRARY_ICONS, new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, LIBRARY_ICONS), data));
+        event.registerTest(TAB_SIZES, new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, TAB_SIZES), data));
     }
 
     /** The library is loaded on the dedicated test server. */
@@ -93,6 +101,20 @@ final class SteelframeGameTests {
                 // the message names the id and the expected form
             }
         }
+        helper.succeed();
+    }
+
+    /** Every library icon ships its texture at its size, and the large tab icons fill exactly 14x14. */
+    private static void libraryIcons(GameTestHelper helper) {
+        String problem = LibraryIcons.problem();
+        helper.assertTrue(problem == null, String.valueOf(problem));
+        helper.succeed();
+    }
+
+    /** The standard and compact side-tab sizes, and their shared geometry: 5 px inset, 3 px to the panel. */
+    private static void tabSizes(GameTestHelper helper) {
+        String problem = TabSizes.problem();
+        helper.assertTrue(problem == null, String.valueOf(problem));
         helper.succeed();
     }
 }
@@ -153,6 +175,20 @@ public final class SteelframeGameTests {
                 // the message names the id and the expected form
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = Steelframe.MOD_ID)
+    public static void libraryIcons(GameTestHelper helper) {
+        String problem = LibraryIcons.problem();
+        helper.assertTrue(problem == null, String.valueOf(problem));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = Steelframe.MOD_ID)
+    public static void tabSizes(GameTestHelper helper) {
+        String problem = TabSizes.problem();
+        helper.assertTrue(problem == null, String.valueOf(problem));
         helper.succeed();
     }
 }

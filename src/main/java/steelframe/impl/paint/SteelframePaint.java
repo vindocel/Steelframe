@@ -112,6 +112,10 @@ public final class SteelframePaint {
 
     /** A filled rectangle from (x0, y0) to (x1, y1) in any corner order. */
     public static void fill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
+        // a fully transparent or empty rectangle draws nothing: skip the render state and its overlap search
+        if ((color >>> 24) == 0 || x0 == x1 || y0 == y1) {
+            return;
+        }
         // the same corner order as the game's own fill
         int left = Math.max(x0, x1), right = Math.min(x0, x1);
         int top = Math.max(y0, y1), bottom = Math.min(y0, y1);

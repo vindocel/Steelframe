@@ -134,6 +134,7 @@
   "steelframe.color.invalid": "Type the six digits of the color code",
   "steelframe.sample.settings.color": "Machine color (the accent)",
   "steelframe.sample.settings.customize": "Customize",
+  "steelframe.sample.settings.compact": "Compact tabs",
   "steelframe.config.defaults": "Defaults",
   "steelframe.config.undo": "Undo",
   "steelframe.config.tab_actions": "Applies to every option of this tab",

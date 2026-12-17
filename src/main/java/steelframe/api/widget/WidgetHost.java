@@ -167,7 +167,11 @@ public final class WidgetHost {
     // ---- input -----------------------------------------------------------------------------------------------------
 
     //? if >=26.1 {
-    /** A mouse press; returns true when a widget took it (a disabled widget takes it and does nothing). */
+    /**
+     * A mouse press; returns true when a widget took it (a disabled widget takes it and does nothing). A widget that
+     * does not use the press ({@link Widget#onPointerDown} returns false) and takes no focus lets it through, so what
+     * lies under it (such as a menu slot under a tooltip area) still gets the click.
+     */
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         Widget<?> widget = top(event.x(), event.y());
         focusVisible = false;
@@ -181,7 +185,10 @@ public final class WidgetHost {
         }
         setFocus(widget.focusable() ? widget : null, false);
         pressed = widget;
-        widget.onPress(event, doubleClick);
+        if (!widget.onPress(event, doubleClick)) {
+            pressed = null;
+            return widget.focusable();
+        }
         return true;
     }
 
@@ -303,7 +310,12 @@ public final class WidgetHost {
         lastClickY = mouseY;
         setFocus(widget.focusable() ? widget : null, false);
         pressed = widget;
-        widget.onPress(mouseX, mouseY, button, doubleClick);
+        if (!widget.onPress(mouseX, mouseY, button, doubleClick)) {
+            // an unused press: no drag or release follows, and a widget without focus lets it through
+            pressed = null;
+            lastClickWidget = null;
+            return widget.focusable();
+        }
         return true;
     }
 

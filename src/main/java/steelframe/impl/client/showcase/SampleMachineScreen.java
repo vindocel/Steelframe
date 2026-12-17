@@ -31,6 +31,7 @@ import steelframe.api.screen.ColorPicker;
 import steelframe.api.screen.Notice;
 import steelframe.api.screen.Panel;
 import steelframe.api.screen.ScreenBuilder;
+import steelframe.api.style.TabSize;
 import steelframe.api.screen.SteelframeContainerScreen;
 import steelframe.api.screen.Tab;
 import steelframe.api.screen.Window;
@@ -106,23 +107,20 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
     protected void build(ScreenBuilder screen) {
         screen.theme(() -> ShowcaseScreen.theme().withSplit(MODE.get() == 1 ? Accent.of(0xB35384) : null))
                 .style(ShowcaseScreen.style())
+                // the Settings window switches the panel between the standard and the compact tabs; the side
+                // configuration window keeps standard tabs either way, as each window chooses its own
+                .tabSize(compactTabs ? TabSize.COMPACT : TabSize.STANDARD)
                 .home(this::home)
-                .tab(Tab.left(Icons.STATISTICS, t("tab.statistics")).opens(statistics()))
-                .tab(Tab.left(Icons.SETTINGS, t("tab.settings")).opens(settings()))
+                .tab(Tab.left(compactTabs ? Icons.STATISTICS_COMPACT : Icons.STATISTICS, t("tab.statistics")).opens(statistics()))
+                .tab(Tab.left(compactTabs ? Icons.SETTINGS_COMPACT : Icons.SETTINGS, t("tab.settings")).opens(settings()))
                 .tab(Tab.right(Icons.CONNECTIONS, t("tab.rods")).opens(rods()))
                 .tab(Tab.right(Icons.LIST_SELECT, t("tab.scrolling")).opens(scrollingRods()))
                 .tab(Tab.right(Icons.SETTINGS_SLIDERS, t("tab.live")).opens(live()))
-                .tab(Tab.right(Icons.SIDE_CONFIG, t("tab.sides")).opens(sides()))
-                // a tab drawing its own inside (the speed of the mode as bars), striped while the machine is stopped
+                .tab(Tab.right(compactTabs ? Icons.SIDE_CONFIG_COMPACT : Icons.SIDE_CONFIG, t("tab.sides")).opens(sides()))
+                // a tab showing the speed of the mode as a level badge, striped while the machine is stopped
                 .tab(Tab.right(Icons.CLOCK, t("tab.speed")).atY(height -> height - 33)
-                        .paintContent((c, x, y, w, h, state) -> {
-                            int bars = MODE.get() + 1;
-                            for (int i = 0; i < 3; i++) {
-                                int barHeight = 4 + i * 4, bx = x + 2 + i * 5;
-                                c.fill(bx, y + h - 1 - barHeight, bx + 3, y + h - 1,
-                                        i < bars ? c.accentAt(bx).displayAccent() : 0xFF4A4F55);
-                            }
-                        })
+                        .levelBadge(() -> SPEEDS[MODE.get()] + "x", () -> SPEEDS[MODE.get()] / 10.0,
+                                () -> SPEED_COLORS[MODE.get()])
                         .tooltipWhen(() -> List.of(t("tab.speed"), t("mode." + MODE.get())))
                         .onClick(() -> MODE.set((MODE.get() + 1) % 3))
                         .onRightClick(() -> MODE.set(Math.floorMod(MODE.get() - 1, 3)))
@@ -163,6 +161,11 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
     private static final String[] SIDE_PAGES = {"items", "energy", "fluids"};
     private static int sidePage;
     private static boolean autoInput, autoEject = true;
+    /** Speeds of the three modes, shown by the speed tab's level badge, and the color of each. */
+    private static final int[] SPEEDS = {1, 4, 10};
+    private static final int[] SPEED_COLORS = {0xFF4FC3F7, 0xFF66BB6A, 0xFF9366DE};
+    /** Whether the panel's side tabs are the compact 18×18 ones (Settings window). */
+    private static boolean compactTabs;
 
     /**
      * A window with its own side tabs (one page each), a title that follows the page, and two switches in its top bar
@@ -220,7 +223,12 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
 
     private Window settings() {
         Bind<Boolean> dark = Bind.of(() -> ShowcaseScreen.dark(), ShowcaseScreen::setDark);
-        return Window.of("sample.settings", t("tab.settings"), 231, 104).pinnable().content(p -> {
+        Bind<Boolean> compact = Bind.of(() -> compactTabs, value -> {
+            compactTabs = value;
+            // the tab size is part of the screen's description: open the sample again with the new one
+            net.minecraft.client.Minecraft.getInstance().execute(SampleMachineScreen::open);
+        });
+        return Window.of("sample.settings", t("tab.settings"), 231, 126).pinnable().content(p -> {
             p.add(Label.of(t("settings.dark")).size(100, 14), 6, 6);
             p.add(Toggle.of(dark), 112, 6);
             p.add(Label.of(t("settings.channel")).size(40, 16), 6, 28);
@@ -234,6 +242,8 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
             p.add(ColorSwatches.of(MACHINE_COLOR).onRightClick(rgb -> p.open(colorPicker())), 6, 64);
             p.add(ColorButton.of(() -> MACHINE_COLOR.get() >= 0 ? MACHINE_COLOR.get() : 0x52D9DB, () -> p.open(colorPicker()))
                     .label(t("settings.customize")).size(86, 17), 139, 72);
+            p.add(Label.of(t("settings.compact")).size(100, 14), 6, 100);
+            p.add(Toggle.of(compact), 112, 100);
         });
     }
 

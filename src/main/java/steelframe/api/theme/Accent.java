@@ -24,6 +24,14 @@ public final class Accent {
     private final int fill, top, bottom, hover, displayAccent;
     private final int glassTop, glassBottom, glassRim, displayText, displayLabel, displayLine;
     private final float hue;
+    /** Hue and saturation of the source color, for the band shade; -1 for the default. */
+    private final float ownHue, ownSaturation;
+    /** Band tones already worked out for this accent (a screen asks for the same few tones every frame). */
+    private final BandTone[] bandTones = new BandTone[16];
+
+    /** One band tone; immutable, so it may be read from any thread once stored. */
+    private record BandTone(int steel, int tone) {
+    }
 
     private Accent(int rgb) {
         this.rgb = rgb;
@@ -41,6 +49,8 @@ public final class Accent {
             displayAccent = ColorMath.withLightness(rgb, 0.66f);
         }
         float[] c = rgb < 0 ? null : ColorMath.hsl(rgb);
+        ownHue = c == null ? -1 : c[0];
+        ownSaturation = c == null ? -1 : c[1];
         if (c == null || c[1] < 0.15f) {
             hue = -1;
             glassTop = GLASS_TOP;
@@ -152,13 +162,23 @@ public final class Accent {
         if (rgb < 0) {
             return steelArgb;
         }
+        int slot = (steelArgb ^ (steelArgb >>> 16)) & (bandTones.length - 1);
+        BandTone known = bandTones[slot];
+        if (known != null && known.steel() == steelArgb) {
+            return known.tone();
+        }
+        int tone = bandTone(steelArgb);
+        bandTones[slot] = new BandTone(steelArgb, tone);
+        return tone;
+    }
+
+    private int bandTone(int steelArgb) {
         float[] steel = ColorMath.hsl(steelArgb);
-        float[] own = ColorMath.hsl(rgb);
-        if (own[1] < 0.15f) {
+        if (ownSaturation < 0.15f) {
             return (steelArgb & 0xFF000000) | (ColorMath.hslToRgb(steel[0], steel[1], steel[2] * 0.9f) & 0xFFFFFF);
         }
-        float saturation = Math.min(0.42f, own[1] * 0.55f);
-        return (steelArgb & 0xFF000000) | (ColorMath.hslToRgb(own[0], saturation, steel[2] * 0.82f) & 0xFFFFFF);
+        float saturation = Math.min(0.42f, ownSaturation * 0.55f);
+        return (steelArgb & 0xFF000000) | (ColorMath.hslToRgb(ownHue, saturation, steel[2] * 0.82f) & 0xFFFFFF);
     }
 
     @Override

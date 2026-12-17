@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import steelframe.api.style.Style;
 import steelframe.api.style.Styles;
+import steelframe.api.style.TabSize;
 import steelframe.api.theme.Theme;
 
 /**
@@ -23,6 +24,7 @@ public final class ScreenBuilder {
     int maxWidth, maxHeight;
     Supplier<Theme> theme = () -> Theme.LIGHT;
     Style style = Styles.STEELFRAME;
+    TabSize tabSize = TabSize.STANDARD;
     Consumer<Panel> home = panel -> { };
     final List<Tab> tabs = new ArrayList<>();
     final Map<String, Window> registeredWindows = new LinkedHashMap<>();
@@ -114,6 +116,21 @@ public final class ScreenBuilder {
     public ScreenBuilder style(Style value) {
         style = value;
         return this;
+    }
+
+    /**
+     * The size of the panel's side tabs: {@link TabSize#STANDARD} (20×20 buttons on 28-pixel ears, the default) or
+     * {@link TabSize#COMPACT} (18×18 on 26-pixel ears). Ears, rings, clicks and the recipe viewers' areas follow it.
+     * Windows choose their own with {@link Window#tabSize(TabSize)}.
+     */
+    public ScreenBuilder tabSize(TabSize value) {
+        tabSize = java.util.Objects.requireNonNull(value, "tabSize");
+        return this;
+    }
+
+    /** {@link #tabSize(TabSize)} with {@link TabSize#COMPACT}: 18×18 tab buttons on 26-pixel ears. */
+    public ScreenBuilder compactTabs() {
+        return tabSize(TabSize.COMPACT);
     }
 
     /** The content of the panel. */

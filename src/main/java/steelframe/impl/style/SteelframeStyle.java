@@ -172,8 +172,17 @@ public final class SteelframeStyle implements Style {
             c.fillChrome(x + 1, trackY + 1, end, trackY + 2, state.disabled() ? LIT_TOP_DISABLED : accent.litTop());
         }
         int kx = knobCenter - 4, ky = y + (state.showsPress() ? 1 : 0), kh = Metrics.SLIDER_HEIGHT;
+        sliderKnob(c, kx - 1, ky - 1, kh + 2, state);
+        focusRing(c, x, y - 1, width, Metrics.SLIDER_HEIGHT + 2, state);
+    }
+
+    @Override
+    public void sliderKnob(Canvas c, int x, int y, int height, WidgetState state) {
+        // the outline, then the 8-wide knob inside it, as on the slider
+        int kx = x + 1, ky = y + 1, kh = height - 2;
         boolean off = state.disabled();
-        c.fillChrome(kx - 1, ky - 1, kx + 9, ky + kh + 1, state.showsHover() ? accent.hover() : TOGGLE_OUTLINE);
+        c.fillChrome(x, y, x + SLIDER_KNOB_WIDTH, y + height,
+                state.showsHover() ? c.accentAt(x).hover() : TOGGLE_OUTLINE);
         c.fillChrome(kx, ky, kx + 8, ky + kh, off ? KNOB_FILL_DISABLED : KNOB_FILL);
         c.fillChrome(kx + 1, ky, kx + 7, ky + 1, off ? KNOB_TOP_DISABLED : KNOB_TOP);
         if (!state.showsPress()) {
@@ -181,7 +190,6 @@ public final class SteelframeStyle implements Style {
         }
         c.fillChrome(kx, ky, kx + 1, ky + kh, KNOB_EDGE);
         c.fillChrome(kx, ky + kh - 1, kx + 8, ky + kh, KNOB_EDGE);
-        focusRing(c, x, y - 1, width, Metrics.SLIDER_HEIGHT + 2, state);
     }
 
     // ---- field, gauge, rows ----------------------------------------------------------------------------------------

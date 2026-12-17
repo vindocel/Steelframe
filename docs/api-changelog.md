@@ -5,6 +5,48 @@ migration note.
 
 ## Unreleased
 
+- `Icons.SETTINGS_LARGE` (`16/settings_large`) and `Icons.SIDE_CONFIG_LARGE` (`16/side_config_large`): optional
+  16×16 variants of `Icons.SETTINGS` and `Icons.SIDE_CONFIG` whose drawing fills the 14×14 area of a 20×20 tab button.
+  The existing icons do not change.
+- Compact side tabs, opt-in: `TabSize` (`STANDARD`, the default, and `COMPACT`), `ScreenBuilder.tabSize(TabSize)`,
+  `ScreenBuilder.compactTabs()`, `Window.tabSize(TabSize)`, `Window.compactTabs()`, `Window.tabSize()`, the
+  `Metrics.COMPACT_EAR` (26), `COMPACT_TAB_BUTTON` (18) and `COMPACT_TAB_PITCH` (22) constants, and the width-taking
+  `Canvas.ear(x, y, width, height, leftSide)`, `Canvas.steelframeEar(x, y, width, height, leftSide)` and
+  `Style.ear(Canvas, x, y, width, height, leftSide)` (a default method that keeps a custom style's standard ears).
+  Compact tab buttons keep a pixel of fill around the icon like every button, so they show at most 12×12 of it.
+  Nothing changes for screens and windows that do not ask for compact tabs.
+- `Icons.SETTINGS_COMPACT` (`16/settings_compact`, 12×12 drawing), `Icons.SIDE_CONFIG_COMPACT`
+  (`16/side_config_compact`, 11×11) and `Icons.STATISTICS_COMPACT` (`16/statistics_compact`, 12×10): tab icons drawn
+  for compact 18×18 tab buttons. The existing icons do not change.
+- Level badges for small buttons: `Canvas.pixelText(String, x, y, argb)` and `Canvas.pixelTextWidth(String)` (a 3×5
+  pixel font of the digits and `x`, `Canvas.PIXEL_TEXT_HEIGHT`), `Canvas.levelBar(x, y, width, fraction, argb)` (a
+  2-pixel bar, `Canvas.LEVEL_BAR_HEIGHT`), `Canvas.levelBadge(x, y, width, height, label, fraction, barArgb, textArgb)`,
+  and `Tab.levelBadge(Supplier<String>, DoubleSupplier, IntSupplier)` / `Tab.levelBadge(Supplier<String>,
+  DoubleSupplier)` (bar in the accent).
+- No other signature changes. Behavior: the position a dragged window keeps while the game runs is now kept per screen
+  (the same scope as pinned windows), so windows of other screens or other mods that use the same key no longer
+  share it.
+- Behavior: `WidgetHost` lets a press through (returns false, leaves no widget pressed) when the widget under the
+  mouse does not use it (`Widget.onPointerDown` returns false) and takes no focus, so passive widgets such as
+  tooltip areas no longer block the menu slots under them.
+- `Style.sliderKnob(Canvas, x, y, height, state)` (a default method) and `Style.SLIDER_KNOB_WIDTH`: the slider's knob
+  alone, for tracks a component paints itself. The color picker's hue, saturation and brightness tracks now use it,
+  so their knob matches the sliders in both styles.
+- Fix: in the color picker, moving one track no longer moves the others. A `Field` no longer passes the value it
+  copies from its binding back to it, and an edit its filter refuses never reaches the binding.
+- Fix (1.21.1): the item on the cursor stays above items drawn by the home's widgets also when no window is open.
+- Fix (26.x): a guide book with its own texture on the library's book no longer mixes in parts of the library's
+  texture.
+- Fix (1.21.1): a mod's guide book no longer shows at full block size and off the hand. Every `GuideBookItem` whose
+  item model has no display transforms of its own (as in the documented 1.21.1 model) now takes the library's held,
+  ground and frame transforms, the same as on 26.x.
+- Internal painting work, with the same pixels on screen: side-tab ears and the hazard ring take far fewer rectangles,
+  band tones are worked out once per accent, text that fits its cell skips the scissor, invisible or empty rectangles
+  are skipped on 26.x, and on 1.21.1 the panel, ears and glass go out as one batch instead of one draw per rectangle.
+  Container screens no longer allocate while the game checks each slot under the mouse.
+
+## 0.1.0-beta.4
+
 Additions for screens with richer windows and machine tabs; every signature is the same on Minecraft 1.21.1, 26.1.2
 and 26.3, and nothing of 0.1.0-beta.3 changes.
 
