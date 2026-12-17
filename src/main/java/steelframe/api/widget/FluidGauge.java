@@ -31,7 +31,8 @@ import steelframe.api.style.Style;
  * shimmering reflection running over the liquid (42 frames, in step with the energy bar) and the frame with its level
  * marks on top. Width from 18 to 30 pixels: narrower tanks drop central columns, never stretch the frame or the marks
  * (origin: Dimensional Flux Miner {@code FluidGauge} and Bigger Reactors Rework {@code GaugeBar}, by the same author).
- * Its tooltip shows the liquid and the amount, unless the mod gives its own.
+ * Its tooltip shows the liquid and the amount, unless the mod gives its own. {@link #draw} paints the same gauge
+ * straight on a {@link Canvas}, for drawing outside a widget host (a recipe viewer category).
  */
 public final class FluidGauge extends Widget<FluidGauge> {
 
@@ -95,26 +96,34 @@ public final class FluidGauge extends Widget<FluidGauge> {
 
     @Override
     protected void paint(Canvas c, Style style, WidgetState state, int mouseX, int mouseY) {
+        draw(c, x, y, width, fluid.get(), capacity.getAsDouble());
+    }
+
+    /**
+     * Paints a gauge on {@code canvas}, as the widget does: {@code width} from 18 to 30 (64 tall), holding
+     * {@code stack} out of {@code capacity} mB.
+     */
+    public static void draw(Canvas c, int x, int y, int width, FluidStack stack, double capacity) {
+        int w = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, width));
         int chrome = c.theme().chrome(0xFFFFFFFF);
-        frameTexture(c, EMPTY, chrome);
-        FluidStack stack = fluid.get();
+        frameTexture(c, x, y, w, EMPTY, chrome);
         int bottom = HEIGHT - FRAME;
-        int top = bottom - filled(stack, capacity.getAsDouble());
+        int top = bottom - filled(stack, capacity);
         if (top < bottom) {
-            liquid(c, top, stack);
+            liquid(c, x, y, w, top, stack);
             int frameV = (int) ((Util.getMillis() / FRAME_MS) % FRAMES) * HEIGHT;
-            int shimmerU = FRAME + (MAX_WIDTH - width) / 2; // keeps the diagonal reflection whole when narrower
-            c.texture(SHIMMER, x + FRAME, y + top, width - 2 * FRAME, bottom - top, shimmerU, frameV + top,
-                    width - 2 * FRAME, bottom - top, MAX_WIDTH, HEIGHT * FRAMES, 0xFFFFFFFF);
+            int shimmerU = FRAME + (MAX_WIDTH - w) / 2; // keeps the diagonal reflection whole when narrower
+            c.texture(SHIMMER, x + FRAME, y + top, w - 2 * FRAME, bottom - top, shimmerU, frameV + top,
+                    w - 2 * FRAME, bottom - top, MAX_WIDTH, HEIGHT * FRAMES, 0xFFFFFFFF);
         }
-        frameTexture(c, MARKS, chrome);
+        frameTexture(c, x, y, w, MARKS, chrome);
     }
 
     /** The frame art at this width: the left part and the right part, central columns left out. */
     //? if >=26.1 {
-    private void frameTexture(Canvas c, Identifier texture, int tint) {
+    private static void frameTexture(Canvas c, int x, int y, int width, Identifier texture, int tint) {
     //?} else {
-    /*private void frameTexture(Canvas c, ResourceLocation texture, int tint) {
+    /*private static void frameTexture(Canvas c, int x, int y, int width, ResourceLocation texture, int tint) {
     *///?}
         int split = width - 2 * FRAME;
         c.texture(texture, x, y, split, HEIGHT, 0, 0, split, HEIGHT, MAX_WIDTH, HEIGHT, tint);
@@ -128,7 +137,7 @@ public final class FluidGauge extends Widget<FluidGauge> {
     }
 
     /** Interior rows {@code top..HEIGHT - FRAME} tiled with the liquid's still sprite, tinted with its color. */
-    private void liquid(Canvas c, int top, FluidStack stack) {
+    private static void liquid(Canvas c, int x, int y, int width, int top, FluidStack stack) {
         //? if >=26.1 {
         FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
                 .get(stack.getFluid().defaultFluidState());

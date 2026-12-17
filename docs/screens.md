@@ -59,6 +59,29 @@ For a separate ear, use `.atY(panelHeight -> panelHeight - 33)`. Use `.iconWhen(
 `.onRightClick(...)` for the reverse action, and `.visibleWhen(...)` or `.disabledWhen(...)` for device-specific
 availability. A completed tab click plays the standard button sound.
 
+A tab can also show a state, on the panel and on a window alike:
+
+```java
+screen.tab(Tab.right(Icons.REDSTONE_IGNORE, redstoneTip)        // a mode tab: no window
+        .iconWhen(() -> redstoneIcon(mode()))
+        .onClick(this::nextMode).onRightClick(this::previousMode)
+        .ring(0xE53935)                                         // thin ring in a color of your choice
+        .warningWhen(() -> haltedByRedstone()));                // yellow and black hazard stripes instead
+screen.tab(Tab.left(Icons.WARNING_16, problemsTitle).atY(h -> h - 29)
+        .glass()                                                // a read-only glass display, not a button
+        .visibleWhen(() -> !problems().isEmpty())
+        .tooltipWhen(this::problemLines));
+screen.tab(Tab.right(Icons.CLOCK, speedTip)
+        .paintContent((canvas, x, y, width, height, state) -> drawRateBars(canvas, x, y, width, height)));
+```
+
+- `.selectedWhen(condition)` keeps a tab pressed in and lit without opening a window: the chosen page or mode.
+- `.ring(rgb)` / `.ringWhen(() -> rgbOrNegative)` draw a one-pixel ring around the button; `.warningWhen(...)` draws
+  hazard stripes in its place while the condition holds.
+- `.glass()` shows a glass well with the icon centered; it shows its tooltip but takes no click or focus.
+- `.paintContent(...)` draws the inside of the button (the area inside its frame, moved down while pressed) in
+  place of the icon. The library keeps the frame, ear, states, clicks, tooltip and recipe-viewer areas.
+
 A live theme such as `screen.theme(() -> base.withSplit(secondaryAccent))` applies the secondary accent to the
 right half of the home and each window, their controls, and the right ears.
 
@@ -80,6 +103,44 @@ Window editor = Window.of("rod." + rod.id(), Component.translatable("edit.rod"),
 - Use `opensAt(x, y)` to place a new window relative to the panel's top-left corner, counting the title bar as
   part of the window. `opensAtTop(y)` keeps it horizontally centered. Saved positions take precedence.
 - The screen below stays usable; slots and items under a window do not react to the mouse.
+
+### Side tabs, title and top-bar buttons of a window
+
+```java
+Window sides = Window.of("machine.sides", Component.translatable("sides.items"), 150, 84).pinnable()
+        .titleWhen(() -> Component.translatable("sides." + PAGES[page]))  // a title read every frame
+        .refreshWhen(() -> page)                                          // rebuild the content on a page change
+        .headerButton(Button.icon(Icons.AUTO_EJECT, this::toggleEject).activeWhen(this::ejecting)
+                .tooltip(() -> List.of(ejectTip())))                     // 10×10, left of the pin
+        .tab(Tab.left(Icons.ITEMS, itemsTip).selectedWhen(() -> page == 0).onClick(() -> page = 0))
+        .tab(Tab.left(Icons.ENERGY, energyTip).selectedWhen(() -> page == 1).onClick(() -> page = 1))
+        .content(panel -> buildPage(panel, page));
+```
+
+A window's tabs sit on ears at its edges, stacked like the panel's, and move with it while it is dragged. Their ears
+count as part of the window: a click on them brings it to the front, they block the screen below, and recipe viewers
+keep their lists clear of them. Header buttons line up from the right end of the top bar, left of the pin; the title
+uses the room between the close button and them and scrolls when longer. Use 6-pixel icons (`Icons.AUTO_EJECT`,
+`Icons.AUTO_INPUT`, `Icons.CHECK_6`...) on them.
+
+### Real menu slots in a window
+
+In a `SteelframeContainerScreen`, a window may hold real slots of the menu:
+
+```java
+screen.tab(Tab.right(Icons.UPGRADE, upgradesTip).opens(
+        Window.of("machine.upgrades", upgradesTitle, 120, 30)
+                .slot(menu.upgradeSlot(), 6, 6, new ItemStack(MyItems.SPEED_UPGRADE.get()))  // the well at (6, 6)
+                .content(panel -> panel.add(Label.of(hint).size(84, 9), 30, 11))));
+```
+
+The menu adds the slot as usual (any position; the library moves it). The library moves the slot with the window,
+keeps it out of reach while the window is closed, and draws it in the window's layer: the well, the item with its
+count or the faded hint item while empty, and the hover highlight. Clicks, Shift clicks, item drags and tooltips
+reach the slot while its window is the one under the mouse; a window above it, or above a slot of the panel, blocks
+that slot. The item on the cursor and the tooltips are drawn above every window. Slots held by a window, and
+inactive slots, get no well under the panel. Declare such windows in a tab or with `ScreenBuilder.window(...)` so their
+slots stay hidden until they open. The slot works on the server as any slot of the menu, including `quickMoveStack`.
 - Escape leaves a focused text field first, then closes the screen with all its windows.
 
 ### Changing an open window

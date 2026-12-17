@@ -18,6 +18,10 @@ import steelframe.api.style.Style;
  * keep the borders at their pixel size and widen only the middle, shorter ones keep the top border and the
  * bottom-aligned marks (origin: Bigger Reactors Rework {@code EnergyBar} and the energy art of the three mods, by the
  * same author). By default the fill keeps its blue; {@link #inAccent()} draws a neutral fill in the screen accent.
+ *
+ * <p>{@link #horizontal(DoubleSupplier)} lays the bar on its side: 14 pixels tall, as long as wanted (the frame's
+ * middle and the shimmer repeat, never stretched), filling from the left. {@link #draw} and {@link #drawHorizontal}
+ * paint the same bar straight on a {@link Canvas}, for drawing outside a widget host (a recipe viewer category).
  */
 public final class EnergyGauge extends Widget<EnergyGauge> {
 
@@ -40,7 +44,7 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
     private static final long FRAME_MS = 100;
 
     private final DoubleSupplier fraction;
-    private boolean accent;
+    private boolean accent, horizontal;
 
     private EnergyGauge(DoubleSupplier fraction) {
         super(TEXTURE_WIDTH, FRAME_HEIGHT);
@@ -50,6 +54,28 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
     /** A bar showing {@code fraction} (0..1) of its capacity. */
     public static EnergyGauge of(DoubleSupplier fraction) {
         return new EnergyGauge(fraction);
+    }
+
+    /** A bar laid on its side, 72 long by default (change it with {@link #width(int)}), filling from the left. */
+    public static EnergyGauge horizontal(DoubleSupplier fraction) {
+        return new EnergyGauge(fraction).horizontal();
+    }
+
+    /** Lays the bar on its side: 14 pixels tall, its width the length, filling from the left. */
+    public EnergyGauge horizontal() {
+        if (!horizontal) {
+            horizontal = true;
+            int length = Math.max(height, 2 * BORDER);
+            this.width = length;
+            this.height = TEXTURE_WIDTH;
+        }
+        return this;
+    }
+
+    /** Only the width counts on a horizontal bar (its length); the height stays 14. */
+    @Override
+    public EnergyGauge size(int width, int height) {
+        return super.size(width, horizontal ? TEXTURE_WIDTH : height);
     }
 
     /** Fraction of a bar for any stored and capacity values (negative, zero or beyond an int). */
@@ -69,7 +95,7 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
         return false;
     }
 
-    private void frameBand(Canvas c, int x, int y, int width, int v, int h, int tint) {
+    private static void frameBand(Canvas c, int x, int y, int width, int v, int h, int tint) {
         int middle = width - 2 * BORDER;
         c.texture(EMPTY, x, y, BORDER, h, 0, v, BORDER, h, TEXTURE_WIDTH, FRAME_HEIGHT, tint);
         c.texture(EMPTY, x + BORDER, y, middle, h, BORDER, v, FILL_WIDTH, h, TEXTURE_WIDTH, FRAME_HEIGHT, tint);
@@ -79,13 +105,23 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
 
     @Override
     protected void paint(Canvas c, Style style, WidgetState state, int mouseX, int mouseY) {
+        if (horizontal) drawHorizontal(c, x, y, width, fraction.getAsDouble(), accent);
+        else draw(c, x, y, width, height, fraction.getAsDouble(), accent);
+    }
+
+    /**
+     * Paints a vertical bar on {@code canvas}, as the widget does: {@code width} at least 14, {@code height} at most 72,
+     * {@code fraction} from 0 to 1, in the screen accent when {@code inAccent}.
+     */
+    public static void draw(Canvas c, int x, int y, int width, int height, double fraction, boolean inAccent) {
         int w = Math.max(TEXTURE_WIDTH, width);
         int h = Math.max(2 * BORDER, Math.min(FRAME_HEIGHT, height));
         int tint = c.theme().chrome(0xFFFFFFFF);
+        boolean accent = inAccent;
         frameBand(c, x, y, w, 0, BORDER, tint);
         frameBand(c, x, y + BORDER, w, FRAME_HEIGHT - (h - BORDER), h - BORDER, tint);
         int area = h - 2 * BORDER;
-        double f = fraction.getAsDouble();
+        double f = fraction;
         double safe = Double.isNaN(f) ? 0 : Math.max(0, Math.min(1, f));
         int filled = (int) Math.round(area * safe);
         if (filled > 0) {
@@ -100,5 +136,37 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
                     0, frame * FILL_HEIGHT + FILL_HEIGHT - filled, FILL_WIDTH, filled, FILL_WIDTH, FILL_HEIGHT * FRAMES,
                     fillTint);
         }
+    }
+
+    /**
+     * Paints the bar laid on its side on {@code canvas}: {@code length} pixels long (at least 6) and 14 tall, filling
+     * from the left with {@code fraction} (0 to 1), in the screen accent when {@code inAccent}. The frame's middle and
+     * the shimmer repeat along the length; no pixel is stretched.
+     */
+    public static void drawHorizontal(Canvas c, int x, int y, int length, double fraction, boolean inAccent) {
+        int len = Math.max(2 * BORDER, length);
+        int tint = c.theme().chrome(0xFFFFFFFF);
+        int area = len - 2 * BORDER;
+        double safe = Double.isNaN(fraction) ? 0 : Math.max(0, Math.min(1, fraction));
+        int filled = (int) Math.round(area * safe);
+        int frame = (int) ((Util.getMillis() / FRAME_MS) % FRAMES);
+        int fillTint = inAccent ? c.accentAt(x).hover() : 0xFFFFFFFF;
+        // the vertical bar turned a quarter: its bottom, where the fill starts, lands on the left
+        steelframe.impl.paint.Turn.quarter(c, x + len, y, () -> {
+            c.texture(EMPTY, 0, 0, TEXTURE_WIDTH, BORDER, 0, 0, TEXTURE_WIDTH, BORDER, TEXTURE_WIDTH, FRAME_HEIGHT, tint);
+            for (int pos = BORDER; pos < len - BORDER; pos += FILL_HEIGHT) {
+                int piece = Math.min(FILL_HEIGHT, len - BORDER - pos);
+                c.texture(EMPTY, 0, pos, TEXTURE_WIDTH, piece, 0, BORDER, TEXTURE_WIDTH, piece, TEXTURE_WIDTH,
+                        FRAME_HEIGHT, tint);
+            }
+            c.texture(EMPTY, 0, len - BORDER, TEXTURE_WIDTH, BORDER, 0, FRAME_HEIGHT - BORDER, TEXTURE_WIDTH, BORDER,
+                    TEXTURE_WIDTH, FRAME_HEIGHT, tint);
+            for (int drawn = 0; drawn < filled; drawn += FILL_HEIGHT) {
+                int piece = Math.min(FILL_HEIGHT, filled - drawn);
+                c.texture(inAccent ? SHIMMER_NEUTRAL : SHIMMER, BORDER, BORDER + area - drawn - piece, FILL_WIDTH, piece,
+                        0, frame * FILL_HEIGHT + FILL_HEIGHT - piece, FILL_WIDTH, piece, FILL_WIDTH,
+                        FILL_HEIGHT * FRAMES, fillTint);
+            }
+        });
     }
 }

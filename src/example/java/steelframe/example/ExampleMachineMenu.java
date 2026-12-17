@@ -4,15 +4,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
-/** The example machine's menu: the player's inventory and the machine's synced values. */
+/**
+ * The example machine's menu: the player's inventory, an upgrade slot shown in a floating window of the screen, and the
+ * machine's synced values. The upgrade slot is a work slot: its item goes back to the player when the menu closes.
+ */
 public final class ExampleMachineMenu extends AbstractContainerMenu {
 
     /** Panel coordinates of the player inventory. */
@@ -22,6 +27,10 @@ public final class ExampleMachineMenu extends AbstractContainerMenu {
     private final ExampleMachineBlockEntity machine;
     private final ContainerData data;
     private final ContainerLevelAccess access;
+    private final SimpleContainer upgrade = new SimpleContainer(1);
+    private final Slot upgradeSlot;
+    /** Index of the upgrade slot, after the 36 inventory slots. */
+    public static final int UPGRADE_SLOT = 36;
 
     /** Client side: opened from the server's packet, which carries the block position. */
     public ExampleMachineMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buf) {
@@ -51,7 +60,25 @@ public final class ExampleMachineMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
         }
         *///?}
+        // a real slot the screen shows in its Upgrade window (the window moves it; the server keeps it as any slot)
+        upgradeSlot = addSlot(new Slot(upgrade, 0, 0, 0) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(Items.REDSTONE);
+            }
+        });
         addDataSlots(data);
+    }
+
+    /** The upgrade slot, held by the screen's Upgrade window. */
+    public Slot upgradeSlot() {
+        return upgradeSlot;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        clearContainer(player, upgrade);
     }
 
     public boolean running() {
@@ -85,13 +112,19 @@ public final class ExampleMachineMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
-        // only the player's own slots: shift-click moves between the inventory and the hotbar
+        // shift-click: the upgrade goes back to the inventory; redstone goes to the upgrade slot first; otherwise between
+        // the inventory and the hotbar
         Slot slot = slots.get(slotIndex);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), original = stack.copy();
-        boolean inInventory = slotIndex < 27;
-        if (!moveItemStackTo(stack, inInventory ? 27 : 0, inInventory ? 36 : 27, false)) return ItemStack.EMPTY;
-        slot.setChanged();
+        if (slotIndex == UPGRADE_SLOT) {
+            if (!moveItemStackTo(stack, 0, 36, true)) return ItemStack.EMPTY;
+        } else if (!(upgradeSlot.mayPlace(stack) && moveItemStackTo(stack, UPGRADE_SLOT, UPGRADE_SLOT + 1, false))) {
+            boolean inInventory = slotIndex < 27;
+            if (!moveItemStackTo(stack, inInventory ? 27 : 0, inInventory ? 36 : 27, false)) return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
         return original;
     }
 

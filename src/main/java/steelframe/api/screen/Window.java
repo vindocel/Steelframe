@@ -1,16 +1,27 @@
 package steelframe.api.screen;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
+import steelframe.api.style.Metrics;
+import steelframe.api.widget.Button;
 
 /**
  * A floating window: dragged by its top bar, closed by the button in its top-left corner, brought to the front by a
  * click; several can be open at once and the screen below stays usable. Each window remembers where it was left, by
  * its key, while the game runs. Its content is built each time it opens. Recipe viewers (JEI, REI) keep their lists
  * clear of it, also while it is dragged.
+ *
+ * <p>A window may carry its own side tabs ({@link #tab}), which ride on ears at its edges and move with it; a title
+ * read every frame ({@link #titleWhen}); small buttons in its top bar ({@link #headerButton}); and, in a
+ * {@link SteelframeContainerScreen}, real slots of the menu ({@link #slot}) that move with it and hide while it is
+ * closed.
  */
 public final class Window {
 
@@ -28,6 +39,14 @@ public final class Window {
     @Nullable private Integer left, top;
     @Nullable
     private Runnable onClose;
+    @Nullable private Supplier<Component> liveTitle;
+    private final List<Tab> tabs = new ArrayList<>();
+    private final List<Button> headerButtons = new ArrayList<>();
+    private final List<SlotSpec> slots = new ArrayList<>();
+
+    /** A real menu slot placed in the window: the top-left corner of its 18×18 well, and the item shown while empty. */
+    record SlotSpec(Slot slot, int x, int y, Supplier<ItemStack> ghost) {
+    }
 
     private Window(String key, Component title, int width, int height) {
         this.key = key;
@@ -196,6 +215,73 @@ public final class Window {
 
     @Nullable Integer openTop() {
         return top;
+    }
+
+    /**
+     * A side tab on the window's own ear, on its left or right edge ({@link Tab#left}, {@link Tab#right}). The ears and
+     * buttons move with the window and count as part of it: a click on them brings the window to the front, and recipe
+     * viewers keep their lists clear of them. Use {@link Tab#selectedWhen} for tabs that switch the window's page.
+     */
+    public Window tab(Tab tab) {
+        tabs.add(tab);
+        return this;
+    }
+
+    /** A title read every frame (such as the name of the page a side tab chose), in place of the fixed title. */
+    public Window titleWhen(Supplier<Component> title) {
+        liveTitle = title;
+        return this;
+    }
+
+    /**
+     * A small button in the top bar, sized like the close button (10×10; use a 6-pixel icon such as
+     * {@code Icons.*_6}). Header buttons line up from the right end of the bar, left of the pin button when the window is
+     * pinnable; the title keeps the room between the close button and them. The button keeps its own behavior: live
+     * icon ({@code iconWhen}), lit state ({@code activeWhen}), disabled reason, right click and tooltip.
+     */
+    public Window headerButton(Button button) {
+        headerButtons.add(button.size(Metrics.CLOSE_BUTTON, Metrics.CLOSE_BUTTON));
+        return this;
+    }
+
+    /**
+     * A real slot of the screen's menu inside this window, its 18×18 well with the top-left corner at (x, y) of the
+     * content area. Only in a {@link SteelframeContainerScreen}: the library moves the slot with the window, hides it
+     * while the window is closed, draws it (well, item and count, hover) in the window's layer, and lets clicks, Shift
+     * clicks, drags and tooltips reach it while the window is the one under the mouse. The slot keeps working on the
+     * server as any slot of the menu. Declare the window in a tab or with {@link ScreenBuilder#window} so its slots stay
+     * hidden until it opens.
+     */
+    public Window slot(Slot slot, int x, int y) {
+        return slot(slot, x, y, () -> ItemStack.EMPTY);
+    }
+
+    /** As {@link #slot(Slot, int, int)}, showing {@code ghost} faded while the slot is empty (what it accepts). */
+    public Window slot(Slot slot, int x, int y, ItemStack ghost) {
+        ItemStack copy = ghost.copy();
+        return slot(slot, x, y, () -> copy);
+    }
+
+    /** As {@link #slot(Slot, int, int, ItemStack)}, with the faded item read every frame. */
+    public Window slot(Slot slot, int x, int y, Supplier<ItemStack> ghost) {
+        slots.add(new SlotSpec(slot, x, y, ghost));
+        return this;
+    }
+
+    List<Tab> tabs() {
+        return tabs;
+    }
+
+    List<Button> headerButtons() {
+        return headerButtons;
+    }
+
+    List<SlotSpec> slots() {
+        return slots;
+    }
+
+    Component currentTitle() {
+        return liveTitle != null ? liveTitle.get() : title;
     }
 
     /** Runs after the window closed. */

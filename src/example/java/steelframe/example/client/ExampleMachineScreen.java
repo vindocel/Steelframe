@@ -4,6 +4,8 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import steelframe.api.bind.Bind;
 import steelframe.api.icon.Icons;
 import steelframe.api.screen.ColorPicker;
@@ -24,8 +26,9 @@ import steelframe.example.ExampleMachineMenu;
 
 /**
  * The example machine's screen, built only from Steelframe Lib: a switch, a mode cycle, the energy bar and a button on
- * the home panel, a statistics tab and a color tab whose palette and picker recolor the whole screen. Every value is
- * read from the menu (synced by the server) and every change is a menu button the server applies.
+ * the home panel, a statistics tab, a color tab whose palette and picker recolor the whole screen, an upgrade tab whose
+ * window holds a real slot of the menu, and a glass problems tab shown while the machine is empty. Every value is read
+ * from the menu (synced by the server) and every change is a menu button the server applies.
  */
 public final class ExampleMachineScreen extends SteelframeContainerScreen<ExampleMachineMenu> {
 
@@ -84,6 +87,14 @@ public final class ExampleMachineScreen extends SteelframeContainerScreen<Exampl
                             c.displayLabel(t("mode").getString(), 12, 22, 60);
                             c.displayText(t("mode." + menu.mode()).getString(), 80, 22, 48);
                         }))))
+                .tab(Tab.right(Icons.UPGRADE, t("tab.upgrade")).ring(0xC0392B).opens(
+                        // a real menu slot inside a window: it moves with the window and hides while it is closed
+                        Window.of("example.upgrade", t("tab.upgrade"), 120, 30).pinnable()
+                                .slot(menu.upgradeSlot(), 6, 6, new ItemStack(Items.REDSTONE))
+                                .content(p -> p.add(Label.of(t("upgrade.hint")).size(84, 9), 30, 11))))
+                .tab(Tab.left(Icons.WARNING_16, t("tab.problems")).atY(height -> height - 58).glass()
+                        .visibleWhen(() -> menu.energy() == 0)
+                        .tooltipWhen(() -> List.of(t("tab.problems"), t("problem.empty"))))
                 .tab(Tab.left(Icons.SETTINGS, t("tab.color")).opens(
                         Window.of("example.color", t("tab.color"), 232, 46).pinnable().content(p -> {
                             // a palette of the mod's choice and a button that opens the picker for any color

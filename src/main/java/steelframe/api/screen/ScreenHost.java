@@ -18,6 +18,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.screen.WindowPins.Offset;
 import steelframe.api.icon.Icons;
@@ -40,6 +42,8 @@ final class ScreenHost {
     private static final int CASCADE = Metrics.WINDOW_BAR + 4;
     private static final int TITLE_COLOR = Theme.TEXT;
     private static final int TITLE_X = 5 + Metrics.CLOSE_BUTTON + 4;
+    /** Depth between windows on 1.21.1: more than an item rises (its model and count) inside a window. */
+    private static final int WINDOW_Z_STEP = 300;
     private static final Component PIN = Component.translatable("steelframe.window.pin");
     private static final Component UNPIN = Component.translatable("steelframe.window.unpin");
 
@@ -59,7 +63,12 @@ final class ScreenHost {
     /** What took the current mouse press: a window, the home, the tabs, or nothing. */
     @Nullable
     private Object pressTarget;
-    private record TabPlacement(Tab tab, Button button, int earY, int index) {}
+    private record TabPlacement(Tab tab, TabButton button, int earY, int index) {}
+    /** Every menu slot a window of this screen declares, so the closed windows' slots stay hidden. */
+    private final List<Window.SlotSpec> windowSlots = new ArrayList<>();
+    /** Whether the screen has a menu whose slots windows may hold. */
+    private boolean slotsEnabled;
+    private static final int HIDDEN = -10000;
     /** Windows to open again after the next layout, when the screen was rebuilt with them open. */
     private final List<Window> reopen = new ArrayList<>();
 
@@ -71,12 +80,87 @@ final class ScreenHost {
         this.panelHeight = spec.height;
         this.home = new Panel(this, spec.width, spec.height);
         for (Tab tab : spec.tabs) {
-            Window window = tab.window();
-            if (window != null && window.canPin()) pinnable.putIfAbsent(window.key(), window);
+            if (tab.window() != null) know(tab.window(), 0);
         }
-        for (Window window : spec.registeredWindows.values()) {
-            if (window.canPin()) pinnable.putIfAbsent(window.key(), window);
+        for (Window window : spec.registeredWindows.values()) know(window, 0);
+    }
+
+    /** Notes a window this screen may open: its pin and its slots, and those of the windows its own tabs open. */
+    private void know(Window window, int depth) {
+        if (window.canPin()) pinnable.putIfAbsent(window.key(), window);
+        for (Window.SlotSpec slot : window.slots()) {
+            if (windowSlots.stream().noneMatch(known -> known.slot() == slot.slot())) windowSlots.add(slot);
         }
+        if (depth < 4) {
+            for (Tab tab : window.tabs()) {
+                if (tab.window() != null && tab.window() != window) know(tab.window(), depth + 1);
+            }
+        }
+    }
+
+    /** Lets this screen's windows hold real slots of its menu (container screens). */
+    void enableSlots() {
+        slotsEnabled = true;
+    }
+
+    /** Whether the slot belongs to a window (its well is drawn by the window, not under the panel). */
+    boolean isWindowSlot(Slot slot) {
+        for (Window.SlotSpec spec : windowSlots) {
+            if (spec.slot() == slot) return true;
+        }
+        return false;
+    }
+
+    /** Moves every window slot to its open window, and the slots of closed windows out of reach. */
+    void placeSlots() {
+        if (!slotsEnabled) return;
+        for (Window.SlotSpec spec : windowSlots) {
+            spec.slot().x = HIDDEN;
+            spec.slot().y = HIDDEN;
+        }
+        for (OpenWindow window : windows) {
+            for (Window.SlotSpec spec : window.spec.slots()) {
+                spec.slot().x = window.x + spec.x() + 1 - panelX;
+                spec.slot().y = window.y + Metrics.WINDOW_BAR + spec.y() + 1 - panelY;
+            }
+        }
+    }
+
+    /**
+     * Whether the game may treat the 16×16 slot area at ({@code slotX}, {@code slotY}) (menu coordinates) as hovered:
+     * a slot under a window only when it is one of that window's own.
+     */
+    boolean slotReachable(int slotX, int slotY, double mouseX, double mouseY) {
+        OpenWindow top = windowAt(mouseX, mouseY);
+        if (top == null) return !onEars(mouseX, mouseY);
+        for (Window.SlotSpec spec : top.spec.slots()) {
+            if (spec.slot().x == slotX && spec.slot().y == slotY) return true;
+        }
+        return false;
+    }
+
+    /** Whether the point is on a slot of the top window under it, so the press belongs to the game's slot handling. */
+    private boolean onWindowSlot(OpenWindow window, double mouseX, double mouseY) {
+        if (!slotsEnabled) return false;
+        for (Window.SlotSpec spec : window.spec.slots()) {
+            int sx = panelX + spec.slot().x, sy = panelY + spec.slot().y;
+            if (mouseX >= sx - 1 && mouseY >= sy - 1 && mouseX < sx + 17 && mouseY < sy + 17) return true;
+        }
+        return false;
+    }
+
+    /** Whether the point is on the screen's own parts outside the panel: tab ears and windows (with their ears). */
+    boolean onChrome(double mouseX, double mouseY) {
+        if (windowAt(mouseX, mouseY) != null) return true;
+        return onEars(mouseX, mouseY);
+    }
+
+    private boolean onEars(double mouseX, double mouseY) {
+        for (Rect2i area : panelEars()) {
+            if (mouseX >= area.getX() && mouseY >= area.getY() && mouseX < area.getX() + area.getWidth()
+                    && mouseY < area.getY() + area.getHeight()) return true;
+        }
+        return false;
     }
 
     /** Lays the screen out centered on the screen after resolving any auto-sized home panel dimensions. */
@@ -123,29 +207,29 @@ final class ScreenHost {
             int earY = tab.offset == null ? earTop() + index * Metrics.TAB_PITCH
                     : panelY + tab.offset.applyAsInt(panelHeight);
             int by = earY + 4;
-            Window window = tab.window();
-            Button button = Button.icon(tab.icon(), () -> {
-                if (window != null) toggle(window);
-                Runnable action = tab.action();
-                if (action != null) action.run();
-            }).tooltip(tab.tooltip()).size(Metrics.TAB_BUTTON, Metrics.TAB_BUTTON)
-                    .visibleWhen(tab.visible).disabledWhen(tab.disabled, tab.disabledReason);
-            if (tab.liveIcon != null) button.iconWhen(tab.liveIcon);
-            if (tab.liveTooltip != null) button.tooltip(tab.liveTooltip);
-            if (tab.rightClick != null) button.onRightClick(tab.rightClick);
-            if (window != null) button.activeWhen(() -> isOpen(window.key()));
+            TabButton button = tabButton(tab);
             tabs.add(button.at(bx, by));
             placedTabs.add(new TabPlacement(tab, button, earY, index));
         }
         for (OpenWindow window : windows) place(window, false);
         for (Window window : reopen) open(window);
         reopen.clear();
+        placeSlots();
         if (restorePins) {
             restorePins = false;
             for (Window window : pinnable.values()) {
                 if (!isOpen(window.key()) && WindowPins.client().get(pinKey(window)) != null) open(window);
             }
         }
+    }
+
+    private TabButton tabButton(Tab tab) {
+        Window window = tab.window();
+        return new TabButton(tab, () -> {
+            if (window != null) toggle(window);
+            Runnable action = tab.action();
+            if (action != null) action.run();
+        }, () -> window != null && isOpen(window.key()));
     }
 
     /** A host for a rebuilt description of the same screen, which opens the windows open now again. */
@@ -188,9 +272,11 @@ final class ScreenHost {
             windows.add(existing);
             return;
         }
+        know(window, 0);
         OpenWindow opened = new OpenWindow(window);
         place(opened, true);
         windows.add(opened);
+        placeSlots();
     }
 
     /** Opens the window, or closes it when it is open (a tab's behavior). */
@@ -218,6 +304,7 @@ final class ScreenHost {
     private void close(OpenWindow window) {
         windows.remove(window);
         if (dragging == window) finishDrag();
+        placeSlots();
         Runnable action = window.spec.closeAction();
         if (action != null) action.run();
     }
@@ -292,7 +379,8 @@ final class ScreenHost {
 
     private void keepOnScreen(OpenWindow window) {
         int band = Metrics.BAND;
-        window.x = Math.max(band, Math.min(screenWidth - window.panel.width() - band, window.x));
+        int left = window.hasEars(true) ? Metrics.EAR : band, right = window.hasEars(false) ? Metrics.EAR : band;
+        window.x = Math.max(left, Math.min(screenWidth - window.panel.width() - right, window.x));
         // two pixels more at the bottom, for the shadow under the band
         window.y = Math.max(band, Math.min(screenHeight - window.outerHeight() - band - 2, window.y));
     }
@@ -305,6 +393,10 @@ final class ScreenHost {
         return null;
     }
 
+    boolean hasWindows() {
+        return !windows.isEmpty();
+    }
+
     /** Whether the point is on a window, so the screen below must not react to it. */
     boolean covered(double mouseX, double mouseY) {
         return windowAt(mouseX, mouseY) != null;
@@ -313,6 +405,7 @@ final class ScreenHost {
     /** Applies live window dimensions and content revisions before screen extraction starts. */
     void updateWindows() {
         for (OpenWindow window : List.copyOf(windows)) window.refresh();
+        placeSlots();
     }
 
     // ---- painting --------------------------------------------------------------------------------------------------
@@ -358,14 +451,10 @@ final class ScreenHost {
             g.pose().translate(window.x, window.y);
             Canvas c = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(window.panel.width() / 2);
             int wx = hovered ? mouseX - window.x : -10000, wy = hovered ? mouseY - window.y : -10000;
-            c.panel(0, 0, window.panel.width(), window.outerHeight());
-            int titleX = TITLE_X;
-            int titleWidth = window.panel.width() - titleX - 5 - (window.pinKey == null ? 0 : Metrics.CLOSE_BUTTON + 4);
-            if (titleWidth > 0) {
-                c.scrollingPanelText(window.spec.title().getString(), titleX, 6, titleWidth, TITLE_COLOR);
-            }
+            paintWindowChrome(c, window);
             g.pose().translate(0, Metrics.WINDOW_BAR);
             window.panel.paintAll(c);
+            paintWindowSlots(c, window, wx, wy - Metrics.WINDOW_BAR);
             window.panel.host().render(c, wx, wy - Metrics.WINDOW_BAR, mouseX, mouseY);
             g.pose().popMatrix();
         }
@@ -392,19 +481,15 @@ final class ScreenHost {
         for (OpenWindow window : windows) {
             boolean hovered = window == top;
             g.flush();
-            pose.translate(0, 0, 120);
+            pose.translate(0, 0, WINDOW_Z_STEP);
             pose.pushPose();
             pose.translate(window.x, window.y, 0);
             Canvas c = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(window.panel.width() / 2);
             int wx = hovered ? mouseX - window.x : -10000, wy = hovered ? mouseY - window.y : -10000;
-            c.panel(0, 0, window.panel.width(), window.outerHeight());
-            int titleX = TITLE_X;
-            int titleWidth = window.panel.width() - titleX - 5 - (window.pinKey == null ? 0 : Metrics.CLOSE_BUTTON + 4);
-            if (titleWidth > 0) {
-                c.scrollingPanelText(window.spec.title().getString(), titleX, 6, titleWidth, TITLE_COLOR);
-            }
+            paintWindowChrome(c, window);
             pose.translate(0, Metrics.WINDOW_BAR, 0);
             window.panel.paintAll(c);
+            paintWindowSlots(c, window, wx, wy - Metrics.WINDOW_BAR);
             List<Component> winTip = window.panel.host().renderCollectTooltip(c, wx, wy - Metrics.WINDOW_BAR);
             if (winTip != null) tooltip = winTip;
             pose.popPose();
@@ -414,17 +499,64 @@ final class ScreenHost {
         if (tooltip != null) {
             pose.pushPose();
             pose.setIdentity();
-            pose.translate(0, 0, 800);
+            pose.translate(0, 0, topZ());
             g.renderComponentTooltip(font, tooltip, mouseX, mouseY);
             pose.popPose();
         }
     }
+
+    /^* Height above every window on 1.21.1, for what must stay on top (the carried item, tooltips). ^/
+    int topZ() {
+        return Math.max(800, 250 + WINDOW_Z_STEP * (windows.size() + 1));
+    }
     *///?}
+
+    /** The window's panel and band, the ears of its side tabs, and its title between the close and the right buttons. */
+    private void paintWindowChrome(Canvas c, OpenWindow window) {
+        c.panel(0, 0, window.panel.width(), window.outerHeight());
+        for (boolean left : new boolean[]{true, false}) {
+            int stacked = window.stackedTabs(left);
+            if (stacked > 0) {
+                c.ear(left ? -Metrics.EAR : window.panel.width(), 4, 8 + stacked * Metrics.TAB_PITCH - 4, left);
+            }
+        }
+        for (OpenWindow.WindowTab placed : window.tabs) {
+            if (placed.index() < 0 && placed.button().isVisible()) {
+                boolean left = placed.tab().isLeft();
+                c.ear(left ? -Metrics.EAR : window.panel.width(), placed.earY(), Metrics.TAB_PITCH + 4, left);
+            }
+        }
+        int titleWidth = window.titleRight() - TITLE_X;
+        if (titleWidth > 0) {
+            c.scrollingPanelText(window.spec.currentTitle().getString(), TITLE_X, 6, titleWidth, TITLE_COLOR);
+        }
+    }
+
+    /** The window's real slots, in its own layer: well, item or faded hint, count, and the hover highlight. */
+    private void paintWindowSlots(Canvas c, OpenWindow window, int mouseX, int mouseY) {
+        if (!slotsEnabled) return;
+        for (Window.SlotSpec spec : window.spec.slots()) {
+            boolean hovered = mouseX >= spec.x() + 1 && mouseY >= spec.y() + 1 && mouseX < spec.x() + 17 && mouseY < spec.y() + 17;
+            steelframe.impl.client.SlotPaint.paint(c, spec.slot(), spec.x(), spec.y(), spec.ghost().get(),
+                    hovered && spec.slot().isHighlightable());
+        }
+    }
 
     // ---- areas for recipe viewers ----------------------------------------------------------------------------------
 
-    /** The areas outside the panel: tab ears and every window with its band, in screen coordinates. */
+    /** The areas outside the panel: tab ears and every window with its band and ears, in screen coordinates. */
     List<Rect2i> extraAreas() {
+        List<Rect2i> areas = panelEars();
+        for (OpenWindow window : windows) {
+            areas.add(new Rect2i(window.x - Metrics.BAND, window.y - Metrics.BAND,
+                    window.panel.width() + 2 * Metrics.BAND, window.outerHeight() + 2 * Metrics.BAND + 2));
+            areas.addAll(window.ears());
+        }
+        return areas;
+    }
+
+    /** The ears of the panel's side tabs, in screen coordinates. */
+    private List<Rect2i> panelEars() {
         List<Rect2i> areas = new ArrayList<>();
         int earHeight = Metrics.TAB_PITCH;
         int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
@@ -434,10 +566,6 @@ final class ScreenHost {
             if (placed.index < 0 && placed.button.isVisible()) {
                 areas.add(new Rect2i(earX(placed.tab.isLeft()), placed.earY, Metrics.EAR, earHeight + 4));
             }
-        }
-        for (OpenWindow window : windows) {
-            areas.add(new Rect2i(window.x - Metrics.BAND, window.y - Metrics.BAND,
-                    window.panel.width() + 2 * Metrics.BAND, window.outerHeight() + 2 * Metrics.BAND + 2));
         }
         return areas;
     }
@@ -454,6 +582,11 @@ final class ScreenHost {
             double lx = event.x() - window.x, ly = event.y() - window.y;
             if (window.panel.host().mouseClicked(shift(event, window.x, window.y + Metrics.WINDOW_BAR), doubleClick)) {
                 return true;
+            }
+            if (onWindowSlot(window, event.x(), event.y())) {
+                // the game's own slot handling takes the press (pick up, place, Shift click, drag)
+                pressTarget = null;
+                return false;
             }
             if (ly < Metrics.WINDOW_BAR) {
                 if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
@@ -497,6 +630,7 @@ final class ScreenHost {
             dragging.x = (int) Math.round(event.x() - grabX);
             dragging.y = (int) Math.round(event.y() - grabY);
             keepOnScreen(dragging);
+            placeSlots();
             return true;
         }
         if (pressTarget instanceof OpenWindow window) {
@@ -551,6 +685,10 @@ final class ScreenHost {
             if (window.panel.host().mouseClicked(lx, mouseY - window.y - Metrics.WINDOW_BAR, button)) {
                 return true;
             }
+            if (onWindowSlot(window, mouseX, mouseY)) {
+                pressTarget = null;
+                return false;
+            }
             if (ly < Metrics.WINDOW_BAR) {
                 if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                     dragging = window;
@@ -593,6 +731,7 @@ final class ScreenHost {
             dragging.x = (int) Math.round(mouseX - grabX);
             dragging.y = (int) Math.round(mouseY - grabY);
             keepOnScreen(dragging);
+            placeSlots();
             return true;
         }
         if (pressTarget instanceof OpenWindow window) {
@@ -666,6 +805,10 @@ final class ScreenHost {
         @Nullable
         Offset pinnedOffset;
         int x, y, defaultX, defaultY;
+        /** The window's side tabs: their button, the top of their ear from the window's top, and their stack index. */
+        record WindowTab(Tab tab, TabButton button, int earY, int index) {
+        }
+        final List<WindowTab> tabs = new ArrayList<>();
 
         OpenWindow(Window spec) {
             this.spec = spec;
@@ -690,15 +833,95 @@ final class ScreenHost {
 
         private void populate(Panel content) {
             spec.content().accept(content);
+            if (slotsEnabled) {
+                for (Window.SlotSpec slot : spec.slots()) content.reserve(slot.x(), slot.y(), 18, 18);
+            }
             if (spec.isAutoSized() && spec.sizeFor(screenWidth, screenHeight) == null) {
                 Window.Size fitted = spec.resolveAutoSize(content);
                 content.resize(fitted.width(), fitted.height());
             }
             int buttonY = 5 - Metrics.WINDOW_BAR;
-            content.add(closeButton, 5, buttonY);
-            // the pin mirrors the close button, at the right end of the top bar
-            if (pinButton != null) content.add(pinButton, content.width() - 5 - Metrics.CLOSE_BUTTON, buttonY);
+            content.addChrome(closeButton, 5, buttonY);
+            if (pinButton != null) content.addChrome(pinButton, 0, buttonY);
+            for (Button header : spec.headerButtons()) content.addChrome(header, 0, buttonY);
+            tabs.clear();
+            int leftTabs = 0, rightTabs = 0;
+            for (Tab tab : spec.tabs()) {
+                int index = tab.offset != null ? -1 : tab.isLeft() ? leftTabs++ : rightTabs++;
+                TabButton button = tabButton(tab);
+                tabs.add(new WindowTab(tab, button, 0, index));
+                content.addChrome(button, 0, 0);
+            }
+            placeChrome(content);
             content.host().style(ScreenHost.this.spec.style);
+        }
+
+        /** Places the right-hand bar buttons and the side tabs for the content's current size. */
+        private void placeChrome(Panel content) {
+            int buttonY = 5 - Metrics.WINDOW_BAR, right = content.width() - 5;
+            // the pin mirrors the close button, at the right end of the top bar; header buttons line up left of it
+            if (pinButton != null) {
+                pinButton.at(right - Metrics.CLOSE_BUTTON, buttonY);
+                right -= Metrics.CLOSE_BUTTON + 4;
+            }
+            for (Button header : spec.headerButtons()) {
+                header.at(right - Metrics.CLOSE_BUTTON, buttonY);
+                right -= Metrics.CLOSE_BUTTON + 4;
+            }
+            int outer = content.height() + Metrics.WINDOW_BAR;
+            for (int i = 0; i < tabs.size(); i++) {
+                WindowTab placed = tabs.get(i);
+                boolean left = placed.tab().isLeft();
+                int earY = placed.index() >= 0 ? 4 + placed.index() * Metrics.TAB_PITCH : placed.tab().offset.applyAsInt(outer);
+                int bx = left ? -Metrics.EAR + Metrics.TAB_BUTTON_INSET
+                        : content.width() + Metrics.EAR - Metrics.TAB_BUTTON_INSET - Metrics.TAB_BUTTON;
+                placed.button().at(bx, earY + 4 - Metrics.WINDOW_BAR);
+                tabs.set(i, new WindowTab(placed.tab(), placed.button(), earY, placed.index()));
+            }
+        }
+
+        /** Right end of the title: left of the pin and header buttons. */
+        int titleRight() {
+            int right = panel.width() - 5;
+            if (pinButton != null) right -= Metrics.CLOSE_BUTTON + 4;
+            right -= spec.headerButtons().size() * (Metrics.CLOSE_BUTTON + 4);
+            return right;
+        }
+
+        int stackedTabs(boolean left) {
+            int count = 0;
+            for (WindowTab placed : tabs) {
+                if (placed.tab().isLeft() == left && placed.index() >= 0 && placed.button().isVisible()) {
+                    count = Math.max(count, placed.index() + 1);
+                }
+            }
+            return count;
+        }
+
+        boolean hasEars(boolean left) {
+            for (WindowTab placed : tabs) {
+                if (placed.tab().isLeft() == left && placed.button().isVisible()) return true;
+            }
+            return false;
+        }
+
+        /** The ears of the window's side tabs, in screen coordinates. */
+        List<Rect2i> ears() {
+            List<Rect2i> areas = new ArrayList<>();
+            for (boolean left : new boolean[]{true, false}) {
+                int stacked = stackedTabs(left);
+                if (stacked > 0) {
+                    areas.add(new Rect2i(left ? x - Metrics.EAR : x + panel.width(), y + 4, Metrics.EAR,
+                            8 + stacked * Metrics.TAB_PITCH));
+                }
+            }
+            for (WindowTab placed : tabs) {
+                if (placed.index() < 0 && placed.button().isVisible()) {
+                    areas.add(new Rect2i(placed.tab().isLeft() ? x - Metrics.EAR : x + panel.width(), y + placed.earY(),
+                            Metrics.EAR, Metrics.TAB_PITCH + 4));
+                }
+            }
+            return areas;
         }
 
         void refresh() {
@@ -715,9 +938,7 @@ final class ScreenHost {
                     Window.Size fitted = spec.resolveAutoSize(panel);
                     if (fitted.width() == panel.width() && fitted.height() == panel.height()) return;
                     panel.resize(fitted.width(), fitted.height());
-                    if (pinButton != null) {
-                        pinButton.at(panel.width() - 5 - Metrics.CLOSE_BUTTON, 5 - Metrics.WINDOW_BAR);
-                    }
+                    placeChrome(panel);
                 }
             } else {
                 int width = spec.width();
@@ -753,8 +974,14 @@ final class ScreenHost {
         }
 
         boolean contains(double mouseX, double mouseY) {
-            return mouseX >= x - Metrics.BAND && mouseY >= y - Metrics.BAND
-                    && mouseX < x + panel.width() + Metrics.BAND && mouseY < y + outerHeight() + Metrics.BAND;
+            if (mouseX >= x - Metrics.BAND && mouseY >= y - Metrics.BAND
+                    && mouseX < x + panel.width() + Metrics.BAND && mouseY < y + outerHeight() + Metrics.BAND) return true;
+            if (tabs.isEmpty()) return false;
+            for (Rect2i ear : ears()) {
+                if (mouseX >= ear.getX() && mouseY >= ear.getY() && mouseX < ear.getX() + ear.getWidth()
+                        && mouseY < ear.getY() + ear.getHeight()) return true;
+            }
+            return false;
         }
     }
 }

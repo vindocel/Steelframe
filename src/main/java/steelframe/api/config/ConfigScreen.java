@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.BiConsumer;
@@ -73,7 +74,12 @@ public final class ConfigScreen extends Screen {
     /** One option of the screen: a spec value, or a value the mod keeps itself. */
     private record Option(String key, int tab, ModConfigSpec.@Nullable ConfigValue<?> value,
                           @Nullable ModConfigSpec spec, boolean server, Object fallback,
-                          java.util.function.@Nullable Supplier<Object> getter, @Nullable Consumer<Object> setter) {
+                          java.util.function.@Nullable Supplier<Object> getter, @Nullable Consumer<Object> setter,
+                          @Nullable List<String> choices) {
+    }
+
+    /** A picture chosen from the option's draft value and the game language; null shows the fixed picture, if any. */
+    private record DynamicPreview(BiFunction<Object, String, @Nullable String> texture, int width, int height) {
     }
 
     private record Row(Option option, int y, AbstractWidget control, Button reset) {
@@ -94,6 +100,7 @@ public final class ConfigScreen extends Screen {
     private final List<Option> options;
     private final Map<String, Preview> previews;
     private final Map<String, Map<String, Preview>> localizedPreviews;
+    private final Map<String, DynamicPreview> dynamicPreviews;
     private final Function<String, @Nullable Component> readOnly;
     private final Predicate<String> editableOption;
     private final Map<String, Function<String, Object>> parsers;
@@ -120,6 +127,7 @@ public final class ConfigScreen extends Screen {
         this.previews = Map.copyOf(builder.previews);
         this.localizedPreviews = new HashMap<>();
         builder.localizedPreviews.forEach((language, values) -> localizedPreviews.put(language, Map.copyOf(values)));
+        this.dynamicPreviews = Map.copyOf(builder.dynamicPreviews);
         this.readOnly = builder.readOnly;
         this.editableOption = builder.editableOption;
         this.parsers = Map.copyOf(builder.parsers);
@@ -240,6 +248,15 @@ public final class ConfigScreen extends Screen {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private AbstractWidget control(Option option, int y) {
         Object fallback = option.fallback;
+        if (option.choices != null) {
+            List<String> choices = option.choices;
+            return ConfigWidgets.button(choiceName(String.valueOf(draft.get(option.key))), barRight - controlWidth - 6, y + 1,
+                    controlWidth, 20, button -> {
+                        int at = choices.indexOf(String.valueOf(draft.get(option.key)));
+                        draft.put(option.key, choices.get((at + 1) % choices.size()));
+                        rebuild = true;
+                    }, accent);
+        }
         if (fallback instanceof Boolean) {
             return new ConfigWidgets.Toggle(barRight - 34, y + 4, name(option),
                     () -> Boolean.TRUE.equals(draft.get(option.key)),
@@ -281,6 +298,12 @@ public final class ConfigScreen extends Screen {
         return field;
     }
 
+    /** The name of a choice: {@code config.<modid>.choice.<value>}, or the value itself without a translation. */
+    private Component choiceName(String value) {
+        String key = "config." + modId + ".choice." + value;
+        return Language.getInstance().has(key) ? Component.translatable(key) : Component.literal(value);
+    }
+
     /** The draft value of the option in its own type, checked against its spec. */
     private Object checked(Option option) {
         Object raw = draft.get(option.key), fallback = option.fallback;
@@ -305,6 +328,9 @@ public final class ConfigScreen extends Screen {
         }
         if (option.value != null && !option.value.getSpec().test(value)) {
             throw new IllegalArgumentException("out of range: " + value);
+        }
+        if (option.choices != null && !option.choices.contains(String.valueOf(value))) {
+            throw new IllegalArgumentException("not a choice: " + value);
         }
         return value;
     }
@@ -442,7 +468,14 @@ public final class ConfigScreen extends Screen {
 
     /** The option's picture: drawn at half its size (sharp at GUI scale 2), shrunk to fit, hidden when too small. */
     private void preview(Canvas c, String key, int y) {
-        Preview preview = localizedPreviews.getOrDefault(minecraft.getLanguageManager().getSelected(), Map.of()).get(key);
+        String language = minecraft.getLanguageManager().getSelected();
+        Preview preview = null;
+        DynamicPreview dynamic = dynamicPreviews.get(key);
+        if (dynamic != null) {
+            String texture = dynamic.texture.apply(draft.get(key), language);
+            if (texture != null) preview = new Preview(steelframe.impl.Ids.parse(texture), dynamic.width, dynamic.height);
+        }
+        if (preview == null) preview = localizedPreviews.getOrDefault(language, Map.of()).get(key);
         if (preview == null) preview = previews.get(key);
         if (preview == null) return;
         int w = Math.min(Math.min(PREVIEW_MAX, preview.width / 2), panelWidth - 16);
@@ -546,6 +579,7 @@ public final class ConfigScreen extends Screen {
         private final List<Option> options = new ArrayList<>();
         private final Map<String, Preview> previews = new HashMap<>();
         private final Map<String, Map<String, Preview>> localizedPreviews = new HashMap<>();
+        private final Map<String, DynamicPreview> dynamicPreviews = new HashMap<>();
         private final Map<String, Function<String, Object>> parsers = new HashMap<>();
         private final Map<String, Predicate<List<String>>> listChecks = new HashMap<>();
         private Function<String, @Nullable Component> readOnly = key -> null;
@@ -606,7 +640,7 @@ public final class ConfigScreen extends Screen {
                     List<String> path = value.getPath();
                     if (!wanted.test(path.getFirst())) continue;
                     options.add(new Option(String.join(".", path), index, value, spec, server, value.getDefault(),
-                            null, null));
+                            null, null, null));
                 }
             }
         }
@@ -617,7 +651,57 @@ public final class ConfigScreen extends Screen {
          */
         public Builder toggle(String tab, String key, boolean fallback, BooleanSupplier get, Consumer<Boolean> set) {
             options.add(new Option(key, tabIndex(tab), null, null, false, fallback, get::getAsBoolean,
-                    value -> set.accept((Boolean) value)));
+                    value -> set.accept((Boolean) value), null));
+            return this;
+        }
+
+        /**
+         * A choice among {@code choices} that the mod keeps itself, shown as a button that moves to the next choice on
+         * each click, saved through {@code set} on Done. Each choice is named by {@code config.<modid>.choice.<value>}
+         * (the value itself without a translation). Reset, Defaults and Undo work as for every option.
+         *
+         * @param fallback the default choice, one of {@code choices}
+         */
+        public Builder choice(String tab, String key, String fallback, List<String> choices, Supplier<String> get,
+                              Consumer<String> set) {
+            if (choices.isEmpty()) throw new IllegalArgumentException("A choice option needs at least one choice: " + key);
+            if (!choices.contains(fallback)) throw new IllegalArgumentException("The default of " + key + " is not a choice: " + fallback);
+            List<String> values = List.copyOf(choices);
+            options.add(new Option(key, tabIndex(tab), null, null, false, fallback, () -> {
+                String now = get.get();
+                return values.contains(now) ? now : fallback;
+            }, value -> set.accept((String) value), values));
+            return this;
+        }
+
+        /**
+         * A text option the mod keeps itself, shown as a text field and saved through {@code set} on Done. A
+         * {@link #validator} for {@code key} checks it while the player types, with the error shown in the screen; the
+         * value saved is the text (or what the validator returns, as text). Reset, Defaults and Undo work as for every
+         * option.
+         */
+        public Builder string(String tab, String key, String fallback, Supplier<String> get, Consumer<String> set) {
+            options.add(new Option(key, tabIndex(tab), null, null, false, fallback, () -> get.get(),
+                    value -> set.accept(String.valueOf(value)), null));
+            return this;
+        }
+
+        /**
+         * A picture of the option's effect that follows the value being edited: {@code texture} receives the option's
+         * draft value (as edited, before Done: a {@code Boolean} for a switch, the {@code String} of a choice or text,
+         * the spec's own type otherwise) and returns the picture as {@code "namespace:path"}, or null for none. Fixed
+         * pictures of the same key ({@link #previewFor}, {@code preview}) are used when it returns null.
+         */
+        public Builder preview(String key, Function<Object, @Nullable String> texture, int width, int height) {
+            return previewWhen(key, (value, language) -> texture.apply(value), width, height);
+        }
+
+        /**
+         * As {@link #preview(String, Function, int, int)}, with the game's language code (such as {@code "pt_br"}) as the
+         * second argument, for pictures with text in them.
+         */
+        public Builder previewWhen(String key, BiFunction<Object, String, @Nullable String> texture, int width, int height) {
+            dynamicPreviews.put(key, new DynamicPreview(texture, width, height));
             return this;
         }
 

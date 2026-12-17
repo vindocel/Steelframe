@@ -38,8 +38,13 @@ A disabled component takes the click and does nothing; its reason shows as the l
 | Slider | `Slider.of(Bind<Integer>, min, max)` | drag or click the track; wheel and arrows move one `.step(n)` |
 | Text field | `Field.text(Bind<String>)` | one glass well holding `.label(...)` and the value; `.placeholder(...)`, `.maxLength(n)`, `.digits()`, `.hex()`, `.filter(predicate)`; editing, selection and clipboard come from the game's text box |
 | Gauge | `Gauge.segmented(DoubleSupplier)` | ten segments, the last partial one at half strength; `.color(argb)`, `.idle(argb)` |
-| Energy bar | `EnergyGauge.of(DoubleSupplier)` | the shimmering energy bar of the author's mods; `.inAccent()` fills it in the accent; `EnergyGauge.fraction(stored, capacity)` |
+| Energy bar | `EnergyGauge.of(DoubleSupplier)` | the shimmering energy bar of the author's mods; `.inAccent()` fills it in the accent; `EnergyGauge.fraction(stored, capacity)`. `EnergyGauge.horizontal(fraction)` (or `.horizontal()`) lays it on its side: 14 tall, its width the length, filling from the left, the frame and shimmer repeated, never stretched |
 | Liquid gauge | `FluidGauge.of(Supplier<FluidStack>, DoubleSupplier capacity)` | 64 tall, 18 to 30 wide (`.width(w)`); the liquid's own animated texture and color, a shimmering reflection over it, level marks on top; tooltip with the liquid and the amount |
+
+Both gauges can also be painted straight on a `Canvas`, without a widget host, for example in a recipe viewer
+category: `EnergyGauge.draw(canvas, x, y, width, height, fraction, inAccent)`,
+`EnergyGauge.drawHorizontal(canvas, x, y, length, fraction, inAccent)` and
+`FluidGauge.draw(canvas, x, y, width, fluidStack, capacity)`.
 | Color palette | `ColorSwatches.of(Bind<Integer>)` | the 16 dye colors, 8 per row, by default (`.colors(rgb...)`, `.names(...)`, `.perRow(n)`); each swatch a sunken slot, the chosen one outlined in white, a hovered one in the accent; a right click picks the color and runs `.onRightClick(rgb -> ...)`, usually to open the picker; arrows move the choice |
 | Color button | `ColorButton.of(IntSupplier, action)` / `ColorPicker.button(panel, key, Bind<Integer>)` | a button holding a sunken sample of a color, 22×22 alone or with `.label(...)` beside the sample; `.selectedWhen(...)` lights it and checks the sample; `ColorPicker.button` opens the picker for the color it shows |
 | Color picker | `ColorPicker.window(key, Bind<Integer>)` | a window: the color code in a `#` field with Copy and a preview, hue, saturation and brightness tracks painted with the colors they reach, Cancel and Apply; it edits a draft and writes the color only on Apply. Open it with `panel.open(...)` |

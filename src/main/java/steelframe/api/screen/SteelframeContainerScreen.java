@@ -25,7 +25,10 @@ import steelframe.api.paint.Canvas;
  * the menu, the tabs and the windows, and routes the input. Slots and items work as in any container screen.
  *
  * <p>The panel size is given to the constructor (the game needs it before the screen is built); the menu's slots are
- * positioned in panel coordinates as usual.
+ * positioned in panel coordinates as usual. A floating window may hold real slots of the menu ({@link Window#slot}):
+ * the library moves them with the window and draws them in its layer; slots that a window holds, and slots that are
+ * not active, get no well under the panel. Windows cover the panel's slots below them; the item on the cursor and
+ * the tooltips stay above every window.
  *
  * @param <M> the menu
  */
@@ -56,6 +59,7 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         build(spec);
         spec.panel(width, height);
         host = new ScreenHost(spec, title, pinScope());
+        host.enableSlots();
     }
 
     /**
@@ -115,9 +119,13 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         host.updateWindows();
-        // slots and items under a window do not react to the mouse
-        boolean covered = host.covered(mouseX, mouseY);
-        super.extractRenderState(g, covered ? -10000 : mouseX, covered ? -10000 : mouseY, partialTick);
+        // slots under a window do not react to the mouse (isHovering); the carried item and tooltips come after the windows
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractContents(g, mouseX, mouseY, partialTick);
         host.renderContent(g, font, mouseX, mouseY);
     }
 
@@ -125,10 +133,12 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(g, mouseX, mouseY, partialTick);
         host.renderPanel(g, font);
-        Canvas c = Canvas.of(g, font, spec.theme.get()).withStyle(spec.style);
-        for (Slot slot : menu.slots) {
-            c.slot(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
-        }
+        paintWells(Canvas.of(g, font, spec.theme.get()).withStyle(spec.style));
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+        return !host.onChrome(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
     @Override
@@ -178,21 +188,32 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
     /*@Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         host.updateWindows();
-        boolean covered = host.covered(mouseX, mouseY);
-        super.render(g, covered ? -10000 : mouseX, covered ? -10000 : mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
         host.renderContent(g, font, mouseX, mouseY);
-        if (!covered) {
-            renderTooltip(g, mouseX, mouseY);
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, host.topZ() - 300);
+        // the game draws the carried item under the windows; draw it again above them
+        net.minecraft.world.item.ItemStack carried = menu.getCarried();
+        if (host.hasWindows() && !carried.isEmpty()) {
+            g.renderItem(carried, mouseX - 8, mouseY - 8);
+            g.renderItemDecorations(font, carried, mouseX - 8, mouseY - 8);
         }
+        g.flush();
+        g.pose().translate(0, 0, 200);
+        renderTooltip(g, mouseX, mouseY);
+        g.pose().popPose();
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         host.renderPanel(g, font);
-        Canvas c = Canvas.of(g, font, spec.theme.get()).withStyle(spec.style);
-        for (Slot slot : menu.slots) {
-            c.slot(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
-        }
+        paintWells(Canvas.of(g, font, spec.theme.get()).withStyle(spec.style));
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return !host.onChrome(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top, button);
     }
 
     @Override
@@ -238,6 +259,20 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         return super.keyReleased(keyCode, scanCode, modifiers);
     }
     *///?}
+
+    /** A well under every active slot of the panel; slots held by windows are drawn by their window. */
+    private void paintWells(Canvas c) {
+        for (Slot slot : menu.slots) {
+            if (!slot.isActive() || host.isWindowSlot(slot)) continue;
+            c.slot(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
+        }
+    }
+
+    /** A slot (or any area the game tests) under a floating window reacts only when it is that window's own slot. */
+    @Override
+    protected boolean isHovering(int left, int top, int width, int height, double mouseX, double mouseY) {
+        return host.slotReachable(left, top, mouseX, mouseY) && super.isHovering(left, top, width, height, mouseX, mouseY);
+    }
 
     @Override
     public void removed() {

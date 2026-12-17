@@ -72,5 +72,16 @@
   "guide.steelframe_example.processing.note": "Fundição",
   "guide.steelframe_example.processing.summary": "Transforme ferro bruto em barras.",
   "guide.steelframe_example.processing.details": "A fornalha e o alto-forno transformam ferro bruto em barras. O alto-forno é mais rápido. O cartão abaixo alterna entre as receitas disponíveis e mostra a estação e o tempo de cada uma.",
-  "guide.steelframe_example.processing.stone": "Corte de pedra"
+  "guide.steelframe_example.processing.stone": "Corte de pedra",
+  "screen.steelframe_example.tab.upgrade": "Melhoria",
+  "screen.steelframe_example.upgrade.hint": "Redstone a acelera.",
+  "screen.steelframe_example.tab.problems": "Problemas",
+  "screen.steelframe_example.problem.empty": "A máquina está sem energia.",
+  "config.steelframe_example.option.pictureLanguage": "Idioma da imagem",
+  "config.steelframe_example.description.pictureLanguage": "O idioma da imagem abaixo. A imagem muda ao clicar, antes de Concluído.",
+  "config.steelframe_example.choice.en_us": "Inglês",
+  "config.steelframe_example.choice.pt_br": "Português",
+  "config.steelframe_example.option.machineName": "Nome da máquina",
+  "config.steelframe_example.description.machineName": "Uma opção de texto guardada pelo próprio mod, verificada enquanto você digita.",
+  "config.steelframe_example.invalid_name": "Digite um nome de 1 a 24 caracteres."
 }

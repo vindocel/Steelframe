@@ -11,6 +11,9 @@ ${mod_images}
 authors="VindoCel"
 description='''A screen library for NeoForge: build good-looking mod screens with ready components, themes, icons, side tabs and movable windows, in the Steelframe style or a plain vanilla-like style.'''
 
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
 [modproperties.${mod_id}]
 catalogueImageIcon="icon.png"
 

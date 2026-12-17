@@ -39,6 +39,12 @@ Use stable window keys to preserve each window's position. For the other parts o
 | static accent and dark-look state | an immutable `Theme` passed to the screen |
 | dark mode mod guards | `Steelframe.protectScreens(package)` |
 | texture reload guards | `Steelframe.protectTextures(...)` |
+| tabs drawn on a window's edge, page switching | `Window.tab(Tab...)` with `Tab.selectedWhen(...)` |
+| title that follows a page, switches in the title bar | `Window.titleWhen(...)`, `Window.headerButton(Button)` |
+| a real slot moved into a popup (access transformer, `isHovering` and Z-order code) | `Window.slot(slot, x, y, ghost)` |
+| colored rings, hazard stripes, glass warning tabs, drawn tab contents | `Tab.ring`, `warningWhen`, `glass`, `paintContent` |
+| energy bar on its side, gauges in recipe viewer categories | `EnergyGauge.horizontal`, `EnergyGauge.draw*`, `FluidGauge.draw` |
+| config options outside the spec (choice, text), pictures that follow the value | `ConfigScreen.Builder.choice`, `string`, `preview(key, value -> ...)` |
 
 ## Input
 

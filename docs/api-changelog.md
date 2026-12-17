@@ -3,6 +3,26 @@
 Changes to the public API (`steelframe.api`), newest first. Breaking changes come with a major version and a
 migration note.
 
+## Unreleased
+
+Additions for screens with richer windows and machine tabs; every signature is the same on Minecraft 1.21.1, 26.1.2
+and 26.3, and nothing of 0.1.0-beta.3 changes.
+
+- `Window.tab(Tab)`: side tabs on the window's own ears, moving with it, counted in its area and in the recipe viewers'
+  exclusion areas. `Window.titleWhen(Supplier<Component>)`: a title read every frame.
+  `Window.headerButton(Button)`: 10×10 buttons in the top bar, left of the pin; the title keeps the room left.
+- `Window.slot(Slot, x, y)` (also with a hint `ItemStack` or `Supplier<ItemStack>`): a real slot of the menu inside a
+  window of a `SteelframeContainerScreen`, moved with it, hidden while it is closed, drawn in its layer, with clicks,
+  Shift clicks, drags and tooltips; windows block the slots under them and the carried item and tooltips stay above
+  every window. The library declares an access transformer that makes `Slot.x` and `Slot.y` writable.
+- `SteelframeContainerScreen` draws no well for inactive slots or slots held by windows, and keeps clicks on its tab
+  ears and windows from counting as clicks outside the screen.
+- `Tab.selectedWhen`, `Tab.ring`, `Tab.ringWhen`, `Tab.warningWhen`, `Tab.glass`, `Tab.paintContent` (with
+  `Tab.ContentPainter`), on the panel and on windows.
+- `ConfigScreen.Builder.choice`, `.string`, `.preview(String, Function<Object, String>, int, int)` and `.previewWhen`.
+- `EnergyGauge.horizontal(...)`, `EnergyGauge.horizontal()`, `EnergyGauge.draw`, `EnergyGauge.drawHorizontal`,
+  `FluidGauge.draw`.
+
 ## 0.1.0-beta.1
 
 First public beta.

@@ -24,6 +24,8 @@ public final class Panel {
     private final List<Consumer<Canvas>> painters = new ArrayList<>();
     private final Map<String, Widget<?>> reused = new HashMap<>();
     private Map<String, Widget<?>> previous = Map.of();
+    /** The window's own controls (close, pin, header buttons, side tabs): not content, so never measured. */
+    private final java.util.Set<Widget<?>> chrome = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     Panel(ScreenHost screen, int width, int height) {
         this.screen = screen;
@@ -86,7 +88,7 @@ public final class Panel {
     public int contentWidth() {
         int max = reservedRight;
         for (Widget<?> widget : host.widgets()) {
-            if (widget.isVisible() && widget.y() >= 0) {
+            if (widget.isVisible() && widget.y() >= 0 && !chrome.contains(widget)) {
                 max = Math.max(max, widget.x() + widget.width());
             }
         }
@@ -97,7 +99,7 @@ public final class Panel {
     public int contentHeight() {
         int max = reservedBottom;
         for (Widget<?> widget : host.widgets()) {
-            if (widget.isVisible() && widget.y() >= 0) {
+            if (widget.isVisible() && widget.y() >= 0 && !chrome.contains(widget)) {
                 max = Math.max(max, widget.y() + widget.height());
             }
         }
@@ -108,6 +110,12 @@ public final class Panel {
     public <W extends Widget<?>> W add(W widget, int x, int y) {
         widget.at(x, y);
         return host.add(widget);
+    }
+
+    /** Adds one of the window's own controls, which content measurement leaves out. */
+    <W extends Widget<?>> W addChrome(W widget, int x, int y) {
+        chrome.add(widget);
+        return add(widget, x, y);
     }
 
     /**

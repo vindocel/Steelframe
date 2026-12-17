@@ -112,11 +112,31 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
                 .tab(Tab.right(Icons.CONNECTIONS, t("tab.rods")).opens(rods()))
                 .tab(Tab.right(Icons.LIST_SELECT, t("tab.scrolling")).opens(scrollingRods()))
                 .tab(Tab.right(Icons.SETTINGS_SLIDERS, t("tab.live")).opens(live()))
+                .tab(Tab.right(Icons.SIDE_CONFIG, t("tab.sides")).opens(sides()))
+                // a tab drawing its own inside (the speed of the mode as bars), striped while the machine is stopped
+                .tab(Tab.right(Icons.CLOCK, t("tab.speed")).atY(height -> height - 33)
+                        .paintContent((c, x, y, w, h, state) -> {
+                            int bars = MODE.get() + 1;
+                            for (int i = 0; i < 3; i++) {
+                                int barHeight = 4 + i * 4, bx = x + 2 + i * 5;
+                                c.fill(bx, y + h - 1 - barHeight, bx + 3, y + h - 1,
+                                        i < bars ? c.accentAt(bx).displayAccent() : 0xFF4A4F55);
+                            }
+                        })
+                        .tooltipWhen(() -> List.of(t("tab.speed"), t("mode." + MODE.get())))
+                        .onClick(() -> MODE.set((MODE.get() + 1) % 3))
+                        .onRightClick(() -> MODE.set(Math.floorMod(MODE.get() - 1, 3)))
+                        .warningWhen(() -> !RUNNING.get()))
+                // a read-only glass tab, shown only while there is a problem to report
+                .tab(Tab.left(Icons.WARNING_16, t("tab.problems")).atY(height -> height - 58).glass()
+                        .visibleWhen(() -> !RUNNING.get())
+                        .tooltipWhen(() -> List.of(t("tab.problems"), t("problem.stopped"))))
                 .tab(Tab.left(SIGNALS.getFirst(), t("tab.signal")).atY(height -> height - 33)
                         .iconWhen(() -> SIGNALS.get(MODE.get()))
                         .onClick(() -> MODE.set((MODE.get() + 1) % SIGNALS.size()))
                         .onRightClick(() -> MODE.set(Math.floorMod(MODE.get() - 1, SIGNALS.size())))
                         .visibleWhen(() -> CHANNEL.get() != 5)
+                        .ringWhen(() -> CHANNEL_COLORS[Math.max(0, Math.min(4, CHANNEL.get() - 1))])
                         .disabledWhen(() -> !RUNNING.get(), () -> t("running.tip")));
     }
 
@@ -136,6 +156,47 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
         p.add(Label.of(() -> t("hint")).size(160, 9).color(0xFF6B6B6B), 8, 70);
         p.add(Button.text(t("edit_first"), () -> openWindow(editor(RODS.get(0)))).withIcon(Icons.EDIT).size(86, 20), 8, 84);
         p.add(Button.text(t("edit_second"), () -> openWindow(editor(RODS.get(1)))).withIcon(Icons.EDIT).size(56, 20), 96, 84);
+    }
+
+    private static final int[] CHANNEL_COLORS = {0x3A7BD5, 0x4CAF50, 0xE53935, 0xF2C21B, 0x9366DE};
+    private static final List<Icon> SIDE_ICONS = List.of(Icons.ITEMS, Icons.ENERGY, Icons.FLUIDS);
+    private static final String[] SIDE_PAGES = {"items", "energy", "fluids"};
+    private static int sidePage;
+    private static boolean autoInput, autoEject = true;
+
+    /**
+     * A window with its own side tabs (one page each), a title that follows the page, and two switches in its top bar
+     * beside the pin.
+     */
+    private Window sides() {
+        Window window = Window.of("sample.sides", t("tab.sides"), 150, 84).pinnable()
+                .titleWhen(() -> t("sides." + SIDE_PAGES[sidePage]))
+                .refreshWhen(() -> sidePage)
+                .headerButton(Button.icon(Icons.AUTO_EJECT, () -> autoEject = !autoEject).activeWhen(() -> autoEject)
+                        .tooltip(() -> List.of(t(autoEject ? "sides.eject.on" : "sides.eject.off"))))
+                .headerButton(Button.icon(Icons.AUTO_INPUT, () -> autoInput = !autoInput).activeWhen(() -> autoInput)
+                        .tooltip(() -> List.of(t(autoInput ? "sides.input.on" : "sides.input.off"))))
+                .content(p -> {
+                    switch (sidePage) {
+                        case 1 -> {
+                            p.add(steelframe.api.widget.EnergyGauge.horizontal(SampleMachineScreen::progress).inAccent()
+                                    .width(138), 6, 8);
+                            p.add(Label.of(t("sides.energy.hint")).size(138, 9).color(0xFF6B6B6B), 6, 30);
+                        }
+                        case 2 -> p.paint(6, 4, 138, 70, c -> {
+                            steelframe.api.widget.FluidGauge.draw(c, 6, 4, 30, new net.neoforged.neoforge.fluids.FluidStack(
+                                    net.minecraft.world.level.material.Fluids.WATER, (int) (progress() * 8000)), 8000);
+                            c.scrollingPanelText(t("sides.fluids.hint").getString(), 42, 8, 96, c.theme().textMuted());
+                        });
+                        default -> p.add(Label.of(t("sides.items.hint")).size(138, 9).color(0xFF6B6B6B), 6, 8);
+                    }
+                });
+        for (int i = 0; i < SIDE_ICONS.size(); i++) {
+            int page = i;
+            window.tab(Tab.left(SIDE_ICONS.get(i), t("sides." + SIDE_PAGES[i])).selectedWhen(() -> sidePage == page)
+                    .onClick(() -> sidePage = page));
+        }
+        return window;
     }
 
     private Window statistics() {

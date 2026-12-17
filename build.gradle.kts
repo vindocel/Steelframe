@@ -94,6 +94,8 @@ neoForge {
     version = neoVersion
     addModdingDependenciesTo(gametest)
     addModdingDependenciesTo(example)
+    // real menu slots move with the floating window that holds them (Window.slot)
+    accessTransformers.from(rootProject.file("src/main/resources/META-INF/accesstransformer.cfg"))
 
     optional("parchment_mappings_version")?.let { mappings ->
         parchment {

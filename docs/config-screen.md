@@ -53,6 +53,16 @@ From your language files:
 
 - `.toggle(tab, key, default, getter, setter)`: an on/off option your mod keeps itself (a device setting), saved on
   Done.
+- `.choice(tab, key, default, List.of("blue", "purple", "custom"), getter, setter)`: a choice your mod keeps itself,
+  shown as a button that moves to the next choice on each click. Each choice is named by
+  `config.<modid>.choice.<value>` (the value itself without a translation).
+- `.string(tab, key, default, getter, setter)`: a text option your mod keeps itself. Pair it with
+  `.validator(key, ...)` to check it while the player types; the error shows in the row and the side panel.
+- `.preview(key, value -> "yourmod:textures/gui/config/" + value + ".png", width, height)`: a picture that follows the
+  value being edited, before Done (a `Boolean` for a switch, the `String` of a choice or text, the spec's own type
+  otherwise). Return null to fall back to the fixed pictures. `.previewWhen(key, (value, language) -> ..., w, h)`
+  also receives the game language, for pictures with text in them.
+- Choices, text options and switches kept by the mod work with the reset button, Defaults and Undo like spec options.
 - `.preview(key, "yourmod:textures/gui/config/x.png", width, height)`: a picture of the option's effect under its description, drawn at half the
   image size (sharp at GUI scale 2) and shrunk to the panel.
 - `.previewFor("pt_br", key, texture, width, height)` adds a variant for the current Minecraft language. Other

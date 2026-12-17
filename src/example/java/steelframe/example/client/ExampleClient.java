@@ -1,5 +1,6 @@
 package steelframe.example.client;
 
+import java.util.List;
 import java.util.Map;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -16,6 +17,8 @@ import steelframe.example.SteelframeExample;
 @Mod(value = SteelframeExample.MOD_ID, dist = Dist.CLIENT)
 public final class ExampleClient {
     private static boolean previewOverrides;
+    private static String pictureLanguage = "en_us";
+    private static String machineName = "Example Machine";
     private static final String EXACT = "machine.exactLimit";
 
     public ExampleClient(IEventBus modBus, ModContainer container) {
@@ -31,6 +34,14 @@ public final class ExampleClient {
                         .tab("machine", ExampleConfig.SERVER_SPEC, true, "machine")
                         .tabRemaining("world", ExampleConfig.SERVER_SPEC, true, "machine")
                         .toggle("client", "previewOverrides", false, () -> previewOverrides, value -> previewOverrides = value)
+                        // options kept by the mod itself: a choice and a text checked while typing
+                        .choice("client", "pictureLanguage", "en_us", List.of("en_us", "pt_br"), () -> pictureLanguage,
+                                value -> pictureLanguage = value)
+                        .string("client", "machineName", "Example Machine", () -> machineName, value -> machineName = value)
+                        .validator("machineName", ExampleClient::parseName)
+                        // a picture that follows the value being edited, before Done
+                        .preview("pictureLanguage", value -> preview("pt_br".equals(value) ? "pt_br/exact_limit.png"
+                                : "exact_limit.png"), 160, 48)
                         .values(() -> previewOverrides ? Map.of("machine.capacity", 28_000) : Map.of())
                         .editable(key -> !key.equals(EXACT) || ExampleConfig.SERVER_SPEC.isLoaded())
                         .readOnly(key -> previewOverrides && key.equals("machine.capacity")
@@ -39,6 +50,14 @@ public final class ExampleClient {
                         .onSave(ExampleConfig::save)
                         .preview(EXACT, preview("exact_limit.png"), 160, 48)
                         .previewFor("pt_br", EXACT, preview("pt_br/exact_limit.png"), 160, 48)));
+    }
+
+    private static String parseName(String text) {
+        String name = text.trim();
+        if (name.isEmpty() || name.length() > 24) {
+            throw new IllegalArgumentException(Component.translatable("config.steelframe_example.invalid_name").getString());
+        }
+        return name;
     }
 
     private static long parseLimit(String text) {

@@ -72,5 +72,16 @@
   "guide.steelframe_example.processing.note": "Cooking with heat",
   "guide.steelframe_example.processing.summary": "Turn raw iron into ingots.",
   "guide.steelframe_example.processing.details": "A furnace and a blast furnace both turn raw iron into ingots. The blast furnace works faster. The recipe card below cycles through the available recipes and shows the station and cooking time for each one.",
-  "guide.steelframe_example.processing.stone": "Cutting stone"
+  "guide.steelframe_example.processing.stone": "Cutting stone",
+  "screen.steelframe_example.tab.upgrade": "Upgrade",
+  "screen.steelframe_example.upgrade.hint": "Redstone boosts it.",
+  "screen.steelframe_example.tab.problems": "Problems",
+  "screen.steelframe_example.problem.empty": "The machine has no energy.",
+  "config.steelframe_example.option.pictureLanguage": "Picture language",
+  "config.steelframe_example.description.pictureLanguage": "The language of the picture below. The picture changes as you click, before Done.",
+  "config.steelframe_example.choice.en_us": "English",
+  "config.steelframe_example.choice.pt_br": "Portuguese",
+  "config.steelframe_example.option.machineName": "Machine name",
+  "config.steelframe_example.description.machineName": "A text option the mod keeps itself, checked while you type.",
+  "config.steelframe_example.invalid_name": "Enter a name of 1 to 24 characters."
 }
