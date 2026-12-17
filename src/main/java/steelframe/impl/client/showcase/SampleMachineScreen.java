@@ -6,10 +6,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
+//?} else {
+/*import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+*///?}
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -204,9 +211,15 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
         c.fill(x, y + height / 2, x + 2, y + height, amber);
         var player = Minecraft.getInstance().player;
         if (rod.id() % 2 == 0 && player != null) {
+            //? if >=26.1 {
             PlayerFaceExtractor.extractRenderState(c.graphics(), player.getSkin(), x + 5, y + 4, 16);
         } else {
             c.graphics().fakeItem(new ItemStack(Items.BLAZE_ROD), x + 5, y + 4);
+            //?} else {
+            /*PlayerFaceRenderer.draw(c.graphics(), player.getSkin(), x + 5, y + 4, 16);
+        } else {
+            c.graphics().renderFakeItem(new ItemStack(Items.BLAZE_ROD), x + 5, y + 4);
+            *///?}
         }
         c.scrollingPanelText(rod.name().get(), x + 25, y + 3, 47, c.theme().text());
         c.panelText(insertion + "%", x + 25, y + 13, c.theme().textMuted());
@@ -236,22 +249,29 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
                         c.glass(frame.x(), frame.y(), frame.width(), frame.height());
                         var box = frame.screenBounds();
                         int panX = (int) transform[0], panY = (int) transform[1];
+                        //? if >=26.1 {
                         c.graphics().submitPictureInPictureRenderState(new StructureRenderer.State(VIEW_MODEL,
                                 false, 0, null, (float) transform[2], 25,
                                 box.left() + panX, box.top() + panY, box.right() + panX, box.bottom() + panY,
                                 (float) (12 * transform[3]), c.graphics().peekScissorStack()));
-                    }).onPress((event, twice) -> {
+                        //?} else {
+                        /*StructureRenderer.render(c, VIEW_MODEL, false, 0, null, (float) transform[2], 25,
+                                frame.x() + 1 + panX, frame.y() + 1 + panY,
+                                frame.x() + frame.width() - 1 + panX, frame.y() + frame.height() - 1 + panY,
+                                (float) (12 * transform[3]));
+                        *///?}
+                    }).onPointerPress((mouseX, mouseY, button, twice) -> {
                         notice.clear();
                         if (twice) {
                             transform[0] = transform[1] = 0;
                             transform[2] = 25;
                             transform[3] = 1;
                         }
-                    }).onDrag((event, dx, dy) -> {
-                        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+                    }).onPointerDragged((mouseX, mouseY, button, dx, dy) -> {
+                        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                             transform[0] += dx;
                             transform[1] += dy;
-                        } else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+                        } else if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                             transform[2] += dx * 0.8;
                         }
                     }).onScroll(amount -> transform[3] = Math.clamp(transform[3] + amount * 0.15, 0.25, 4))
@@ -279,7 +299,11 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
     }
 
     @Override
+    //? if >=26.1 {
     protected void slotClicked(@Nullable Slot slot, int slotId, int buttonNum, ContainerInput input) {
+    //?} else {
+    /*protected void slotClicked(@Nullable Slot slot, int slotId, int buttonNum, ClickType input) {
+    *///?}
         // the sample menu is client only: slot clicks never reach a server
     }
 }

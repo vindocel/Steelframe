@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.icon.Icons;
@@ -97,8 +96,8 @@ public final class ColorButton extends Widget<ColorButton> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         return onActivate();
     }
 

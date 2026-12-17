@@ -3,8 +3,6 @@ package steelframe.api.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.icon.Icon;
@@ -129,13 +127,7 @@ public final class Button extends Widget<Button> {
     }
 
     private static boolean shiftKeyDown() {
-        //? if >=26.3 {
-        /*return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
-        *///?} else {
-        var window = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT)
-                || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
-        //?}
+        return steelframe.impl.client.Inputs.shiftHeld();
     }
 
     private boolean armed() { return shiftPresses >= 2; }
@@ -200,14 +192,14 @@ public final class Button extends Widget<Button> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && rightClick != null) {
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && rightClick != null) {
             if (shiftGuard) shiftPresses = 0;
             Sounds.click();
             rightClick.run();
             return true;
         }
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         return onActivate();
     }
 

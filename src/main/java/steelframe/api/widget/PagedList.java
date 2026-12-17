@@ -7,8 +7,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.paint.Canvas;
@@ -310,23 +308,22 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        int target = pageAt(event.x(), event.y());
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        int target = pageAt(mouseX, mouseY);
         if (target >= 0) {
             if (target != page()) Sounds.click();
             showPage(target);
             return true;
         }
-        int slot = slotAt(event.x(), event.y());
+        int slot = slotAt(mouseX, mouseY);
         T row = rowAt(slot);
-        if (row != null && rowButtons.press(row, event.x() - x,
-                event.y() - y - slotTop(slot), event, doubleClick)) return true;
-        if (row != null && onClick != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+        if (row != null && rowButtons.press(row, mouseX - x, mouseY - y - slotTop(slot), button, doubleClick)) return true;
+        if (row != null && onClick != null && button == InputConstants.MOUSE_BUTTON_LEFT) {
             Sounds.click();
             onClick.accept(row);
             return true;
         }
-        if (row != null && onRightClick != null && event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+        if (row != null && onRightClick != null && button == InputConstants.MOUSE_BUTTON_RIGHT) {
             Sounds.click();
             onRightClick.accept(row);
             return true;
@@ -334,7 +331,7 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
         return false;
     }
 
-    @Override protected void onRelease(MouseButtonEvent event) { rowButtons.release(); }
+    @Override protected void onPointerUp(double mouseX, double mouseY, int button) { rowButtons.release(); }
     @Override protected boolean shiftPressed() { return !isDisabled() && rowButtons.shiftPressed(); }
     @Override protected void shiftReleased() { rowButtons.shiftReleased(); }
 
@@ -346,12 +343,12 @@ public final class PagedList<T> extends Widget<PagedList<T>> {
     }
 
     @Override
-    protected boolean onKey(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_LEFT) {
+    protected boolean onKeyDown(int key, int scanCode, int modifiers) {
+        if (key == InputConstants.KEY_PAGEUP || key == InputConstants.KEY_LEFT) {
             showPage(page() - 1);
             return true;
         }
-        if (event.key() == InputConstants.KEY_PAGEDOWN || event.key() == InputConstants.KEY_RIGHT) {
+        if (key == InputConstants.KEY_PAGEDOWN || key == InputConstants.KEY_RIGHT) {
             showPage(page() + 1);
             return true;
         }

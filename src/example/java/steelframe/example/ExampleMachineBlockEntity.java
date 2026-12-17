@@ -10,8 +10,13 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+//?} else {
+/*import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+*///?}
 
 /**
  * The example machine's state, kept on the server and saved with the world: whether it runs, the energy it holds,
@@ -84,6 +89,7 @@ public final class ExampleMachineBlockEntity extends BlockEntity implements Menu
         return true;
     }
 
+    //? if >=26.1 {
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
@@ -101,6 +107,25 @@ public final class ExampleMachineBlockEntity extends BlockEntity implements Menu
         mode = input.getIntOr("mode", 0);
         color = input.getIntOr("color", 0x3FA7D6);
     }
+    //?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putBoolean("running", running);
+        tag.putInt("energy", energy);
+        tag.putInt("mode", mode);
+        tag.putInt("color", color);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        running = !tag.contains("running") || tag.getBoolean("running");
+        energy = tag.getInt("energy");
+        mode = tag.getInt("mode");
+        color = tag.contains("color") ? tag.getInt("color") : 0x3FA7D6;
+    }
+    *///?}
 
     @Override
     public Component getDisplayName() {

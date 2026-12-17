@@ -3,10 +3,17 @@ package steelframe.impl.guide;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+*///?}
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.guide.GuideContext;
@@ -79,7 +86,8 @@ public final class StructureViewer {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             View view = view(structure);
             int viewH = VIEW_HEIGHT - BUTTON_H - 4;
             SteelframePaint.fill(g, x, y, x + width, y + viewH, WINDOW_EDGE);
@@ -90,9 +98,15 @@ public final class StructureViewer {
             }
             view.lastFrame = now;
             if (!guide.turning()) {
+                //? if >=26.1 {
                 g.submitPictureInPictureRenderState(new StructureRenderer.State(structure, view.formed && structure.formed() != null,
                         view.layer, view.highlight(), view.yaw, view.pitch, x + 1, y + 9, x + width - 1, y + viewH - 1,
                         Math.min(width, viewH) / scaleDivisor(), g.peekScissorStack()));
+                //?} else {
+                /*StructureRenderer.render(Canvas.of(g, guide.font(), Theme.LIGHT), structure,
+                        view.formed && structure.formed() != null, view.layer, view.highlight(), view.yaw, view.pitch,
+                        x + 1, y + 9, x + width - 1, y + viewH - 1, Math.min(width, viewH) / scaleDivisor());
+                *///?}
             }
             guide.fittedText(g, t("drag"), x + 4, y + 4, width - 8, WINDOW_TEXT, false);
             int by = y + viewH + 4, bw = (width - 8) / 3;
@@ -112,7 +126,11 @@ public final class StructureViewer {
             return Math.max(4.6F, span * 1.55F);
         }
 
+        //? if >=26.1 {
         private static void button(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int w, Component label,
+        //?} else {
+        /*private static void button(GuideContext guide, GuiGraphics g, int x, int y, int w, Component label,
+        *///?}
                                    int mouseX, int mouseY, boolean enabled) {
             boolean hover = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + BUTTON_H;
             Canvas c = Canvas.of(g, guide.font(), Theme.LIGHT).withStyle(Styles.STEELFRAME);
@@ -187,7 +205,8 @@ public final class StructureViewer {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             View view = view(structure);
             List<GuideStructure.Part> parts = structure.parts();
             for (int i = 0; i < parts.size(); i++) {

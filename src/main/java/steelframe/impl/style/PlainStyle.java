@@ -1,6 +1,10 @@
 package steelframe.impl.style;
 
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import org.jspecify.annotations.Nullable;
 import steelframe.api.icon.Icon;
 import steelframe.api.paint.Canvas;
@@ -20,6 +24,7 @@ import steelframe.api.widget.WidgetState;
  */
 public final class PlainStyle implements Style {
 
+    //? if >=26.1 {
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
     private static final Identifier BUTTON_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/button_highlighted");
     private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
@@ -28,6 +33,16 @@ public final class PlainStyle implements Style {
     private static final Identifier SLIDER_HANDLE_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/slider_handle_highlighted");
     private static final Identifier TEXT_FIELD = Identifier.withDefaultNamespace("widget/text_field");
     private static final Identifier TEXT_FIELD_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/text_field_highlighted");
+    //?} else {
+    /*private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+    private static final ResourceLocation BUTTON_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+    private static final ResourceLocation BUTTON_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
+    private static final ResourceLocation SLIDER = ResourceLocation.withDefaultNamespace("widget/slider");
+    private static final ResourceLocation SLIDER_HANDLE = ResourceLocation.withDefaultNamespace("widget/slider_handle");
+    private static final ResourceLocation SLIDER_HANDLE_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/slider_handle_highlighted");
+    private static final ResourceLocation TEXT_FIELD = ResourceLocation.withDefaultNamespace("widget/text_field");
+    private static final ResourceLocation TEXT_FIELD_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/text_field_highlighted");
+    *///?}
 
     private static final int OUTLINE = 0xFF000000, LIGHT = 0xFFFFFFFF, SHADOW = 0xFF555555, FILL = Theme.PANEL;
     private static final int WELL = 0xFF8B8B8B, WELL_SHADOW = 0xFF373737;
@@ -134,7 +149,11 @@ public final class PlainStyle implements Style {
 
     @Override
     public void button(Canvas c, int x, int y, int width, int height, WidgetState state) {
+        //? if >=26.1 {
         Identifier sprite = state.disabled() ? BUTTON_DISABLED : state.showsHover() || state.active() ? BUTTON_HIGHLIGHTED : BUTTON;
+        //?} else {
+        /*ResourceLocation sprite = state.disabled() ? BUTTON_DISABLED : state.showsHover() || state.active() ? BUTTON_HIGHLIGHTED : BUTTON;
+        *///?}
         c.sprite(sprite, x, y, width, height, tint(c));
         if (state.active() && !state.disabled()) {
             c.fill(x + 2, y + height - 3, x + width - 2, y + height - 2, c.accentAt(x).hover());
@@ -200,7 +219,11 @@ public final class PlainStyle implements Style {
         int h = Metrics.SLIDER_HEIGHT;
         c.sprite(SLIDER, x, y, width, h, tint(c));
         int knobX = x + (int) Math.round(f * (width - 8));
+        //? if >=26.1 {
         Identifier handle = state.showsHover() && !state.disabled() ? SLIDER_HANDLE_HIGHLIGHTED : SLIDER_HANDLE;
+        //?} else {
+        /*ResourceLocation handle = state.showsHover() && !state.disabled() ? SLIDER_HANDLE_HIGHLIGHTED : SLIDER_HANDLE;
+        *///?}
         c.sprite(handle, knobX, y, 8, h, state.disabled() ? c.theme().chrome(0xFFA0A0A0) : tint(c));
         focusRing(c, x, y, width, h, state);
     }

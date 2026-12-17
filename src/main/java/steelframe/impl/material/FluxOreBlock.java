@@ -6,7 +6,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.InteractionResult;
+//?} else {
+/*import net.minecraft.world.ItemInteractionResult;
+*///?}
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -61,6 +65,7 @@ public class FluxOreBlock extends Block {
         super.stepOn(level, pos, state, entity);
     }
 
+    //? if >=26.1 {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                           InteractionHand hand, BlockHitResult hit) {
@@ -72,6 +77,19 @@ public class FluxOreBlock extends Block {
         return stack.getItem() instanceof BlockItem && new BlockPlaceContext(player, hand, stack, hit).canPlace()
                 ? InteractionResult.PASS : InteractionResult.SUCCESS;
     }
+    //?} else {
+    /*@Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide()) {
+            spawnParticles(level, pos);
+        } else {
+            interact(state, level, pos);
+        }
+        return stack.getItem() instanceof BlockItem && new BlockPlaceContext(player, hand, stack, hit).canPlace()
+                ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
+    *///?}
 
     private static void interact(BlockState state, Level level, BlockPos pos) {
         spawnParticles(level, pos);
@@ -106,7 +124,12 @@ public class FluxOreBlock extends Block {
         }
         RandomSource random = level.getRandom();
         for (Direction direction : Direction.values()) {
+            //? if >=26.1 {
             if (level.getBlockState(pos.relative(direction)).isSolidRender()) {
+            //?} else {
+            /*BlockPos neighbor = pos.relative(direction);
+            if (level.getBlockState(neighbor).isSolidRender(level, neighbor)) {
+            *///?}
                 continue;
             }
             Direction.Axis axis = direction.getAxis();

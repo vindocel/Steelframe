@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -12,6 +13,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+*///?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -22,6 +30,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.guide.GuideContext;
 import steelframe.api.guide.GuideElement;
+import steelframe.api.paint.Canvas;
 import steelframe.impl.paint.SteelframePaint;
 
 /** The building blocks of the guide pages, printed in the guide's inks on its paper. */
@@ -37,9 +46,15 @@ public final class GuideElements {
         return new Heading(text);
     }
 
+    //? if >=26.1 {
     public static GuideElement text(Component text, @Nullable String key, List<Identifier> references) {
         return new Text(text, references);
     }
+    //?} else {
+    /*public static GuideElement text(Component text, @Nullable String key, List<ResourceLocation> references) {
+        return new Text(text, references);
+    }
+    *///?}
 
     public static GuideElement note(Component title, Component body, int accent, @Nullable String url) {
         return new Note(title, body, accent, url);
@@ -57,6 +72,7 @@ public final class GuideElements {
         return new ItemRow(stacks);
     }
 
+    //? if >=26.1 {
     public static GuideElement crafting(Identifier recipe) {
         return new Crafting(recipe);
     }
@@ -64,6 +80,15 @@ public final class GuideElements {
     public static GuideElement cooking(List<Identifier> recipes) {
         return new Cooking(recipes);
     }
+    //?} else {
+    /*public static GuideElement crafting(ResourceLocation recipe) {
+        return new Crafting(recipe);
+    }
+
+    public static GuideElement cooking(List<ResourceLocation> recipes) {
+        return new Cooking(recipes);
+    }
+    *///?}
 
     public static GuideElement process(Component title, Supplier<ItemStack> input, Supplier<ItemStack> station,
                                        Supplier<ItemStack> output) {
@@ -86,7 +111,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             guide.fittedText(g, text, x, y + 2, width, guide.palette().heading(), false);
             SteelframePaint.fill(g, x, y + 12, x + width, y + 13, guide.palette().rule());
         }
@@ -100,8 +126,9 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
-            g.item(icon.get(), x, y + 1);
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
+            canvas.item(icon.get(), x, y + 1);
             guide.fittedText(g, title, x + 20, y + 5, width - 20, guide.palette().heading(), false);
             SteelframePaint.fill(g, x, y + 20, x + width, y + 21, guide.palette().rule());
             SteelframePaint.fill(g, x, y + 22, x + width, y + 23, guide.palette().rule());
@@ -117,7 +144,11 @@ public final class GuideElements {
         private int cachedWidth = -1;
         private Lines lines = new Lines(List.of());
 
+        //? if >=26.1 {
         Text(Component text, List<Identifier> references) {
+        //?} else {
+        /*Text(Component text, List<ResourceLocation> references) {
+        *///?}
             this.text = GuideReferences.ink(text, references);
         }
 
@@ -135,9 +166,10 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             lines(guide, width);
-            lines.render(guide, g, x, y, width, mouseX, mouseY);
+            lines.render(guide, canvas, x, y, width, mouseX, mouseY);
         }
     }
 
@@ -164,7 +196,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             if (spans == null) {
                 spans = new ArrayList<>(lines.size());
                 for (FormattedCharSequence line : lines) spans.add(GuideReferences.spans(guide.font(), line));
@@ -208,7 +241,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             int h = height(guide, width);
             SteelframePaint.fill(g, x, y, x + width, y + h, 0x1E000000 | accent & 0xFFFFFF);
             SteelframePaint.fill(g, x, y, x + 2, y + h, accent);
@@ -221,7 +255,7 @@ public final class GuideElements {
                     guide.hoverText(Component.translatable("steelframe.guide.link"));
                 }
             }
-            body.render(guide, g, x + 6, y + 15, width - 10, mouseX, mouseY);
+            body.render(guide, canvas, x + 6, y + 15, width - 10, mouseX, mouseY);
         }
 
         @Override
@@ -254,7 +288,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             GuideScreen screen = (GuideScreen) guide;
             var palette = guide.palette();
             SteelframePaint.fill(g, x, y, x + width, y + HEIGHT, palette.tint());
@@ -304,11 +339,12 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             ItemStack item = stack.get();
             guide.itemSlot(g, item, x, y, mouseX, mouseY);
             guide.fittedText(g, item.getHoverName(), x + 22, y + 1, width - 22, guide.palette().heading(), false);
-            description.render(guide, g, x + 22, y + 12, width - 22, mouseX, mouseY);
+            description.render(guide, canvas, x + 22, y + 12, width - 22, mouseX, mouseY);
         }
     }
 
@@ -325,7 +361,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             List<ItemStack> list = items.get();
             int per = perRow(width);
             for (int i = 0; i < list.size(); i++) {
@@ -335,6 +372,7 @@ public final class GuideElements {
     }
 
     /** A crafting table recipe (shaped or shapeless) read from the synced recipes, tag ingredients cycling. */
+    //? if >=26.1 {
     record Crafting(Identifier id) implements GuideElement {
         @Override
         public int height(GuideContext guide, int width) {
@@ -342,10 +380,24 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             Level level = Minecraft.getInstance().level;
             RecipeHolder<?> holder = level == null ? null
                     : GuideRecipes.byKey(ResourceKey.create(Registries.RECIPE, id)).orElse(null);
+    //?} else {
+    /*record Crafting(ResourceLocation id) implements GuideElement {
+        @Override
+        public int height(GuideContext guide, int width) {
+            return 67;
+        }
+
+        @Override
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
+            Level level = Minecraft.getInstance().level;
+            RecipeHolder<?> holder = level == null ? null : GuideRecipes.byId(id).orElse(null);
+    *///?}
             if (holder == null) {
                 guide.fittedText(g, Component.translatable("steelframe.guide.recipe_missing"), x, y + 4, width,
                         guide.palette().muted(), false);
@@ -396,13 +448,15 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             guide.fittedText(g, title, x, y + 1, width, guide.palette().heading(), false);
             flow(guide, g, x, y + 15, width, mouseX, mouseY, input.get(), station.get(), output.get());
         }
     }
 
     /** Cooking recipe cards show the actual station, result and time from the synced recipe. */
+    //? if >=26.1 {
     record Cooking(List<Identifier> recipes) implements GuideElement {
         @Override
         public int height(GuideContext guide, int width) {
@@ -410,7 +464,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             Level level = Minecraft.getInstance().level;
             List<AbstractCookingRecipe> available = level == null ? List.of() : recipes.stream()
                     .flatMap(id -> GuideRecipes.byKey(ResourceKey.create(Registries.RECIPE, id)).stream())
@@ -439,6 +494,47 @@ public final class GuideElements {
 
     private static void flow(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY,
                              ItemStack input, ItemStack station, ItemStack output) {
+    //?} else {
+    /*record Cooking(List<ResourceLocation> recipes) implements GuideElement {
+        @Override
+        public int height(GuideContext guide, int width) {
+            return 52;
+        }
+
+        @Override
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
+            Level level = Minecraft.getInstance().level;
+            List<AbstractCookingRecipe> available = level == null ? List.of() : recipes.stream()
+                    .flatMap(id -> GuideRecipes.byId(id).stream())
+                    .map(RecipeHolder::value)
+                    .filter(AbstractCookingRecipe.class::isInstance)
+                    .map(AbstractCookingRecipe.class::cast)
+                    .toList();
+            if (level == null || available.isEmpty()) {
+                guide.fittedText(g, Component.translatable("steelframe.guide.recipe_missing"), x, y + 4, width,
+                        guide.palette().muted(), false);
+                return;
+            }
+            long cycle = Util.getMillis() / 1500;
+            AbstractCookingRecipe recipe = available.get((int) (cycle % available.size()));
+            var ingredients = GuideRecipes.grid(recipe);
+            ItemStack[] inputs = ingredients.isEmpty() || ingredients.get(0).isEmpty() ? new ItemStack[0]
+                    : GuideRecipes.stacks(ingredients.get(0).get());
+            ItemStack input = inputs.length == 0 ? ItemStack.EMPTY
+                    : inputs[(int) (cycle / available.size() % inputs.length)];
+            var registries = level.registryAccess();
+            ItemStack result = GuideRecipes.result(registries, recipe);
+            guide.fittedText(g, result.getHoverName(), x, y + 1, width, guide.palette().heading(), false);
+            flow(guide, g, x, y + 15, width, mouseX, mouseY, input, GuideRecipes.station(registries, recipe), result);
+            guide.fittedText(g, Component.translatable("steelframe.guide.cooking_time", recipe.getCookingTime()),
+                    x, y + 40, width, guide.palette().muted(), false);
+        }
+    }
+
+    private static void flow(GuideContext guide, GuiGraphics g, int x, int y, int width, int mouseX, int mouseY,
+                             ItemStack input, ItemStack station, ItemStack output) {
+    *///?}
         int start = x + (width - 114) / 2;
         guide.itemSlot(g, input, start, y, mouseX, mouseY);
         guide.itemSlot(g, station, start + 48, y, mouseX, mouseY);
@@ -478,7 +574,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             int[] starts = new int[columns.length + 1];
             float total = 0;
             for (float c : columns) total += c;
@@ -516,7 +613,8 @@ public final class GuideElements {
         }
 
         @Override
-        public void render(GuideContext guide, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext guide, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
         }
     }
 }

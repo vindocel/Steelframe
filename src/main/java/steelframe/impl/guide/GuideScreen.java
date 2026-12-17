@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.gui.Font;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
@@ -18,6 +19,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+*///?}
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.Steelframe;
@@ -49,8 +61,13 @@ public class GuideScreen extends Screen implements GuideContext {
     private static final int ARROW_H = 13;
 
     /** Spread shown when each guide was last closed, kept while the game runs. */
+    //? if >=26.1 {
     private static final Map<Identifier, Integer> LAST_SPREAD = new HashMap<>();
     private static final Map<Identifier, Set<String>> OPEN_NOTES = new HashMap<>();
+    //?} else {
+    /*private static final Map<ResourceLocation, Integer> LAST_SPREAD = new HashMap<>();
+    private static final Map<ResourceLocation, Set<String>> OPEN_NOTES = new HashMap<>();
+    *///?}
 
     private final Guide guide;
     private final GuidePalette p;
@@ -77,8 +94,13 @@ public class GuideScreen extends Screen implements GuideContext {
 
     private ItemStack hoveredStack = ItemStack.EMPTY;
     private List<Component> hoveredText = List.of();
+    //? if >=26.1 {
     @Nullable
     private Identifier hoveredReference;
+    //?} else {
+    /*@Nullable
+    private ResourceLocation hoveredReference;
+    *///?}
 
     public GuideScreen(Guide guide) {
         super(guide.text("cover.title"));
@@ -191,6 +213,7 @@ public class GuideScreen extends Screen implements GuideContext {
 
     // ---- rendering
 
+    //? if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
@@ -225,6 +248,41 @@ public class GuideScreen extends Screen implements GuideContext {
 
     /** Beveled covers, metal corners with rivets, the spine between them, and the page block. */
     private void renderCover(GuiGraphicsExtractor g) {
+    //?} else {
+    /*@Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        hoveredStack = ItemStack.EMPTY;
+        hoveredText = List.of();
+        hoveredReference = null;
+        float progress = 1.0F;
+        if (turning()) {
+            progress = Math.min(1.0F, (Util.getMillis() - turnStart) / (float) TURN_MS);
+        }
+        renderCover(g);
+        if (!turning()) {
+            renderPage(g, 2 * spread, leftPageX(), true, mouseX, mouseY);
+            renderPage(g, 2 * spread + 1, rightPageX(), false, mouseX, mouseY);
+        } else {
+            renderTurn(g, progress);
+            if (progress >= 1.0F) {
+                turnFrom = -1;
+            }
+        }
+        renderRibbon(g, mouseX, mouseY);
+        renderArrows(g, mouseX, mouseY);
+        GuideReferences.Target reference = hoveredReference == null ? null : GuideReferences.target(hoveredReference);
+        if (reference != null) {
+            renderReference(g, reference, mouseX, mouseY);
+        } else if (!hoveredStack.isEmpty()) {
+            g.renderTooltip(font, hoveredStack, mouseX, mouseY);
+        } else if (!hoveredText.isEmpty()) {
+            g.renderComponentTooltip(font, hoveredText, mouseX, mouseY);
+        }
+    }
+
+    private void renderCover(GuiGraphics g) {
+    *///?}
         int x0 = bookX;
         int y0 = bookY;
         int x1 = bookX + bookW;
@@ -255,7 +313,11 @@ public class GuideScreen extends Screen implements GuideContext {
     }
 
     /** A page: paper with the shade of the spine, its elements and its number. */
+    //? if >=26.1 {
     private void renderPage(GuiGraphicsExtractor g, int index, int x, boolean left, int mouseX, int mouseY) {
+    //?} else {
+    /*private void renderPage(GuiGraphics g, int index, int x, boolean left, int mouseX, int mouseY) {
+    *///?}
         int y = pageY();
         SteelframePaint.fill(g, x, y, x + pageW, y + pageH, p.paper());
         SteelframePaint.fill(g, left ? x : x + pageW - 1, y, left ? x + 1 : x + pageW, y + pageH, p.paperLight());
@@ -290,7 +352,11 @@ public class GuideScreen extends Screen implements GuideContext {
      * The turning sheet: forward, the right page lifts from the spine and lands on the left showing its back (the
      * target's left page); backward, the opposite. Underneath, the target pages are already in place.
      */
+    //? if >=26.1 {
     private void renderTurn(GuiGraphicsExtractor g, float progress) {
+    //?} else {
+    /*private void renderTurn(GuiGraphics g, float progress) {
+    *///?}
         boolean forward = turnTo > turnFrom;
         float eased = (float) (0.5 - 0.5 * Math.cos(Math.PI * progress));
         float angle = eased * 180.0F;
@@ -318,6 +384,7 @@ public class GuideScreen extends Screen implements GuideContext {
         float squash = Math.max(0.02F, Math.abs(cos));
         float lift = 1.0F + 0.04F * Mth.sin(angle * Mth.DEG_TO_RAD);
         int sx = spineX();
+        //? if >=26.1 {
         g.pose().pushMatrix();
         g.pose().translate(sx, pageY() + pageH / 2.0F);
         g.pose().scale(squash, lift);
@@ -332,6 +399,23 @@ public class GuideScreen extends Screen implements GuideContext {
 
     /** The ribbon hanging over the right page: back to the contents. */
     private void renderRibbon(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    //?} else {
+        /*g.flush();
+        g.pose().pushPose();
+        g.pose().translate(sx, pageY() + pageH / 2.0F, 200);
+        g.pose().scale(squash, lift, 1.0F);
+        g.pose().translate(-sx, -(pageY() + pageH / 2.0F), 0);
+        renderPage(g, pageIndex, onLeft ? leftPageX() : rightPageX(), onLeft, -1, -1);
+        // the sheet darkens as it stands up
+        int shade = (int) (0x70 * (1.0F - squash));
+        int px = onLeft ? leftPageX() : rightPageX();
+        SteelframePaint.fill(g, px, pageY(), px + pageW, pageY() + pageH, shade << 24 | p.coverDark() & 0xFFFFFF);
+        g.flush();
+        g.pose().popPose();
+    }
+
+    private void renderRibbon(GuiGraphics g, int mouseX, int mouseY) {
+    *///?}
         int x = ribbonX();
         int y = bookY;
         boolean hover = overRibbon(mouseX, mouseY);
@@ -354,7 +438,11 @@ public class GuideScreen extends Screen implements GuideContext {
         return mouseX >= ribbonX() && mouseX < ribbonX() + 6 && mouseY >= bookY && mouseY < bookY + 24;
     }
 
+    //? if >=26.1 {
     private void renderArrows(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    //?} else {
+    /*private void renderArrows(GuiGraphics g, int mouseX, int mouseY) {
+    *///?}
         if (spread > 0) {
             boolean hover = overBack(mouseX, mouseY);
             arrow(g, backX(), arrowY(), false, hover);
@@ -366,7 +454,11 @@ public class GuideScreen extends Screen implements GuideContext {
     }
 
     /** The page arrows: neutral textures tinted with the guide's arrow colors, protected from external recoloring. */
+    //? if >=26.1 {
     private void arrow(GuiGraphicsExtractor g, int x, int y, boolean forward, boolean hover) {
+    //?} else {
+    /*private void arrow(GuiGraphics g, int x, int y, boolean forward, boolean hover) {
+    *///?}
         String name = "page_" + (forward ? "forward" : "backward") + (hover ? "_highlighted" : "");
         var arrows = guide.pageArrows();
         var texture = arrows == null ? Steelframe.id("textures/gui/guide/" + name + ".png") : arrows.texture(forward, hover);
@@ -404,6 +496,7 @@ public class GuideScreen extends Screen implements GuideContext {
     // ---- helpers for the elements
 
     /** A recessed inventory slot with an item; hovering it shows the item tooltip. */
+    //? if >=26.1 {
     @Override
     public void itemSlot(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int mouseX, int mouseY) {
         SteelframePaint.fill(g, x, y, x + 18, y + 18, 0xFF8B8B8B);
@@ -476,6 +569,75 @@ public class GuideScreen extends Screen implements GuideContext {
         SteelframePaint.text(g, font, text, 0, 0, color, false);
         g.pose().popMatrix();
     }
+    //?} else {
+    /*@Override
+    public void itemSlot(GuiGraphics g, ItemStack stack, int x, int y, int mouseX, int mouseY) {
+        SteelframePaint.fill(g, x, y, x + 18, y + 18, 0xFF8B8B8B);
+        SteelframePaint.fill(g, x, y, x + 17, y + 1, 0xFF373737);
+        SteelframePaint.fill(g, x, y, x + 1, y + 17, 0xFF373737);
+        SteelframePaint.fill(g, x + 1, y + 17, x + 18, y + 18, 0xFFFFFFFF);
+        SteelframePaint.fill(g, x + 17, y + 1, x + 18, y + 18, 0xFFFFFFFF);
+        if (stack.isEmpty()) {
+            return;
+        }
+        g.renderItem(stack, x + 1, y + 1);
+        g.renderItemDecorations(font, stack, x + 1, y + 1);
+        if (mouseX >= x + 1 && mouseX < x + 17 && mouseY >= y + 1 && mouseY < y + 17) {
+            SteelframePaint.fill(g, x + 1, y + 1, x + 17, y + 17, 0x80FFFFFF);
+            hoveredStack = stack;
+        }
+    }
+
+    @Override
+    public void hoverReference(ResourceLocation id) {
+        hoveredReference = id;
+    }
+
+    private void renderReference(GuiGraphics g, GuideReferences.Target reference, int mouseX, int mouseY) {
+        Component name = reference.name().copy().withStyle(reference.stack().getRarity().getStyleModifier());
+        int w = 32 + 6 + font.width(name);
+        int h = 32;
+        int x = mouseX + 12;
+        if (x + w + 4 > width) {
+            x = Math.max(4, mouseX - 12 - w);
+        }
+        int y = Mth.clamp(mouseY - 12, 4, height - h - 4);
+        var pose = g.pose();
+        pose.pushPose();
+        TooltipRenderUtil.renderTooltipBackground(g, x, y, w, h, 400);
+        pose.pushPose();
+        pose.translate(x, y, 420);
+        pose.scale(2.0F, 2.0F, 1.0F);
+        g.renderItem(reference.stack(), 0, 0);
+        pose.popPose();
+        pose.translate(0, 0, 420);
+        SteelframePaint.text(g, font, name, x + 38, y + 12, 0xFFFFFFFF, true);
+        pose.popPose();
+    }
+
+    @Override
+    public void fittedText(GuiGraphics g, Component text, int x, int y, int maxWidth, int color, boolean center) {
+        int w = font.width(text);
+        if (w > maxWidth && maxWidth > 0 && !turning()) {
+            int overflow = w - maxWidth;
+            double seconds = Util.getMillis() / 1000.0;
+            double period = Math.max(overflow * 0.5, 3.0);
+            double phase = Math.sin(Math.PI / 2 * Math.cos(2 * Math.PI * seconds / period)) / 2 + 0.5;
+            int offset = (int) Math.round(Mth.lerp(phase, 0, overflow));
+            SteelframePaint.enableScissor(g, x, y - 1, x + maxWidth, y + font.lineHeight + 1);
+            SteelframePaint.text(g, font, text, x - offset, y, color, false);
+            g.disableScissor();
+            return;
+        }
+        float scale = w > maxWidth && w > 0 ? (float) maxWidth / w : 1.0F;
+        g.pose().pushPose();
+        float drawX = center ? x + (maxWidth - w * scale) / 2.0F : x;
+        g.pose().translate(drawX, y + (1 - scale) * 4, 0);
+        g.pose().scale(scale, scale, 1.0F);
+        SteelframePaint.text(g, font, text, 0, 0, color, false);
+        g.pose().popPose();
+    }
+    *///?}
 
     @Override
     public void playClick() {
@@ -484,6 +646,7 @@ public class GuideScreen extends Screen implements GuideContext {
 
     // ---- input
 
+    //? if >=26.1 {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -566,6 +729,88 @@ public class GuideScreen extends Screen implements GuideContext {
         }
         return true;
     }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        if (mouseButton != InputConstants.MOUSE_BUTTON_LEFT && mouseButton != InputConstants.MOUSE_BUTTON_RIGHT) {
+            return super.mouseClicked(mouseX, mouseY, mouseButton);
+        }
+        int button = mouseButton == InputConstants.MOUSE_BUTTON_RIGHT ? 1 : 0;
+        if (turning()) {
+            return true;
+        }
+        if (overRibbon(mouseX, mouseY)) {
+            turnTo(0);
+            return true;
+        }
+        if (overBack(mouseX, mouseY)) {
+            turnTo(spread - 1);
+            return true;
+        }
+        if (overForward(mouseX, mouseY)) {
+            turnTo(spread + 1);
+            return true;
+        }
+        for (int side = 0; side < 2; side++) {
+            int index = 2 * spread + side;
+            int cx = (side == 0 ? leftPageX() : rightPageX()) + PAD_X;
+            int cy = pageY() + PAD_TOP;
+            if (index >= book.pages.size() || mouseX < cx || mouseX >= cx + contentW || mouseY < cy || mouseY >= cy + contentH) {
+                continue;
+            }
+            for (GuideLayout.Placed p : book.pages.get(index).elements()) {
+                int top = cy + p.y();
+                if (mouseY >= top && mouseY < top + p.height() && p.element().click(this, mouseX, mouseY, cx, top, contentW, button)) {
+                    dragTarget = p.element();
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, mouseButton);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (dragTarget != null && dragTarget.drag(this, dragX, dragY)) return true;
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (dragTarget != null) {
+            dragTarget.release();
+            dragTarget = null;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY < 0) {
+            turnTo(spread + 1);
+        } else if (scrollY > 0) {
+            turnTo(spread - 1);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        switch (keyCode) {
+            case InputConstants.KEY_RIGHT, InputConstants.KEY_PAGEDOWN -> turnTo(spread + 1);
+            case InputConstants.KEY_LEFT, InputConstants.KEY_PAGEUP -> turnTo(spread - 1);
+            case InputConstants.KEY_HOME -> turnTo(0);
+            default -> {
+                if (minecraft != null && minecraft.options.keyInventory.matches(keyCode, scanCode)) {
+                    onClose();
+                    return true;
+                }
+                return super.keyPressed(keyCode, scanCode, modifiers);
+            }
+        }
+        return true;
+    }
+    *///?}
 
     /** The screen closed (any way): the book in the hand closes too. */
     @Override

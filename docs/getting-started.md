@@ -50,7 +50,7 @@ In your client entry point:
 // keep Dark Mode and Dark Mode Everywhere off your Steelframe screens
 Steelframe.protectScreens("yourmod.client.screen");
 // load these textures straight from your jar, whatever resource packs do
-Steelframe.protectTextures(Identifier.fromNamespaceAndPath("yourmod", "textures/gui/icons/fuel.png"));
+Steelframe.protectTextures("yourmod:textures/gui/icons/fuel.png");
 ```
 
 Screens built with the library are always protected; `protectScreens` is for your own screen classes.

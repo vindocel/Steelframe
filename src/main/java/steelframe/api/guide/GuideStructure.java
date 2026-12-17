@@ -6,7 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
@@ -29,8 +33,13 @@ public final class GuideStructure {
 
     private final List<Block> blocks;
     private final Map<String, Part> parts;
+    //? if >=26.1 {
     @Nullable
     private final Identifier formed;
+    //?} else {
+    /*@Nullable
+    private final ResourceLocation formed;
+    *///?}
     private final float formedX, formedY, formedZ, formedYaw;
 
     private GuideStructure(Builder builder) {
@@ -57,7 +66,11 @@ public final class GuideStructure {
     }
 
     /** The standalone model of the formed machine, or null. */
+    //? if >=26.1 {
     public @Nullable Identifier formed() {
+    //?} else {
+    /*public @Nullable ResourceLocation formed() {
+    *///?}
         return formed;
     }
 
@@ -80,8 +93,13 @@ public final class GuideStructure {
     public static final class Builder {
         private final List<Block> blocks = new ArrayList<>();
         private final Map<String, Part> parts = new LinkedHashMap<>();
+        //? if >=26.1 {
         @Nullable
         private Identifier formed;
+        //?} else {
+        /*@Nullable
+        private ResourceLocation formed;
+        *///?}
         private float formedX, formedY, formedZ, formedYaw;
 
         private Builder() {
@@ -116,13 +134,26 @@ public final class GuideStructure {
          * The formed machine: a standalone model (registered with {@link Guides#model}) placed with its origin at
          * (x, y, z) blocks from the structure's origin, turned by {@code yaw} degrees.
          */
+        //? if >=26.1 {
         public Builder formed(Identifier model, float x, float y, float z, float yaw) {
+        //?} else {
+        /*public Builder formed(ResourceLocation model, float x, float y, float z, float yaw) {
+        *///?}
             formed = model;
             formedX = x;
             formedY = y;
             formedZ = z;
             formedYaw = yaw;
             return this;
+        }
+
+        /**
+         * The formed machine from the model {@code "namespace:path"} (registered with {@link Guides#model(String)}),
+         * placed with its origin at (x, y, z) blocks from the structure's origin, turned by {@code yaw} degrees. The
+         * same call works on every supported Minecraft version.
+         */
+        public Builder formed(String model, float x, float y, float z, float yaw) {
+            return formed(steelframe.impl.Ids.parse(model), x, y, z, yaw);
         }
 
         public GuideStructure build() {

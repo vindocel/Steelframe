@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:item/generated",
+  "loader": "neoforge:item_layers",
+  "textures": {
+    "layer0": "steelframe:item/dimensional_flux_shard"
+  },
+  "neoforge_data": {
+    "layers": {
+      "0": {
+        "block_light": 9,
+        "sky_light": 9
+      }
+    }
+  }
+}

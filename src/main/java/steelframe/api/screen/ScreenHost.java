@@ -8,10 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.client.gui.Font;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -314,7 +318,11 @@ final class ScreenHost {
     // ---- painting --------------------------------------------------------------------------------------------------
 
     /** The panel, its ears and title: drawn first, under the slots and items. */
+    //? if >=26.1 {
     void renderPanel(GuiGraphicsExtractor g, Font font) {
+    //?} else {
+    /*void renderPanel(GuiGraphics g, Font font) {
+    *///?}
         Canvas c = Canvas.of(g, font, theme()).withStyle(spec.style);
         c.panel(panelX, panelY, panelWidth, panelHeight);
         int leftTabs = stackedTabs(true), rightTabs = stackedTabs(false);
@@ -330,6 +338,7 @@ final class ScreenHost {
     }
 
     /** Home content, tabs and windows: drawn over the slots; windows over everything. */
+    //? if >=26.1 {
     void renderContent(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
         Theme theme = theme();
         boolean covered = covered(mouseX, mouseY);
@@ -361,6 +370,56 @@ final class ScreenHost {
             g.pose().popMatrix();
         }
     }
+    //?} else {
+    /*void renderContent(GuiGraphics g, Font font, int mouseX, int mouseY) {
+        Theme theme = theme();
+        boolean covered = covered(mouseX, mouseY);
+        int hx = covered ? -10000 : mouseX, hy = covered ? -10000 : mouseY;
+        g.flush();
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(0, 0, 250);
+        pose.pushPose();
+        pose.translate(panelX, panelY, 0);
+        Canvas home = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(panelWidth / 2);
+        this.home.paintAll(home);
+        List<Component> tooltip = this.home.host().renderCollectTooltip(home, hx - panelX, hy - panelY);
+        pose.popPose();
+        List<Component> tabTip = tabs.renderCollectTooltip(
+                Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(panelX + panelWidth / 2), hx, hy);
+        if (tabTip != null) tooltip = tabTip;
+        OpenWindow top = windowAt(mouseX, mouseY);
+        for (OpenWindow window : windows) {
+            boolean hovered = window == top;
+            g.flush();
+            pose.translate(0, 0, 120);
+            pose.pushPose();
+            pose.translate(window.x, window.y, 0);
+            Canvas c = Canvas.of(g, font, theme).withStyle(spec.style).withSplitAt(window.panel.width() / 2);
+            int wx = hovered ? mouseX - window.x : -10000, wy = hovered ? mouseY - window.y : -10000;
+            c.panel(0, 0, window.panel.width(), window.outerHeight());
+            int titleX = TITLE_X;
+            int titleWidth = window.panel.width() - titleX - 5 - (window.pinKey == null ? 0 : Metrics.CLOSE_BUTTON + 4);
+            if (titleWidth > 0) {
+                c.scrollingPanelText(window.spec.title().getString(), titleX, 6, titleWidth, TITLE_COLOR);
+            }
+            pose.translate(0, Metrics.WINDOW_BAR, 0);
+            window.panel.paintAll(c);
+            List<Component> winTip = window.panel.host().renderCollectTooltip(c, wx, wy - Metrics.WINDOW_BAR);
+            if (winTip != null) tooltip = winTip;
+            pose.popPose();
+        }
+        g.flush();
+        pose.popPose();
+        if (tooltip != null) {
+            pose.pushPose();
+            pose.setIdentity();
+            pose.translate(0, 0, 800);
+            g.renderComponentTooltip(font, tooltip, mouseX, mouseY);
+            pose.popPose();
+        }
+    }
+    *///?}
 
     // ---- areas for recipe viewers ----------------------------------------------------------------------------------
 
@@ -385,6 +444,7 @@ final class ScreenHost {
 
     // ---- input -----------------------------------------------------------------------------------------------------
 
+    //? if >=26.1 {
     boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         OpenWindow window = windowAt(event.x(), event.y());
         if (window != null) {
@@ -480,6 +540,103 @@ final class ScreenHost {
         if (top != null && top.panel.host().focused() != null) return top.panel.host().charTyped(event);
         return home.host().charTyped(event);
     }
+    //?} else {
+    /*boolean mouseClicked(double mouseX, double mouseY, int button) {
+        OpenWindow window = windowAt(mouseX, mouseY);
+        if (window != null) {
+            windows.remove(window);
+            windows.add(window);
+            pressTarget = window;
+            double lx = mouseX - window.x, ly = mouseY - window.y;
+            if (window.panel.host().mouseClicked(lx, mouseY - window.y - Metrics.WINDOW_BAR, button)) {
+                return true;
+            }
+            if (ly < Metrics.WINDOW_BAR) {
+                if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+                    dragging = window;
+                    grabX = lx;
+                    grabY = ly;
+                }
+            }
+            return true;
+        }
+        if (tabs.mouseClicked(mouseX, mouseY, button)) {
+            pressTarget = tabs;
+            return true;
+        }
+        if (home.host().mouseClicked(mouseX - panelX, mouseY - panelY, button)) {
+            pressTarget = home;
+            return true;
+        }
+        pressTarget = null;
+        return false;
+    }
+
+    boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (dragging != null) {
+            finishDrag();
+            return true;
+        }
+        Object target = pressTarget;
+        pressTarget = null;
+        if (target instanceof OpenWindow window) {
+            window.panel.host().mouseReleased(mouseX - window.x, mouseY - window.y - Metrics.WINDOW_BAR, button);
+            return true;
+        }
+        if (target == tabs) return tabs.mouseReleased(mouseX, mouseY, button);
+        if (target == home) return home.host().mouseReleased(mouseX - panelX, mouseY - panelY, button);
+        return false;
+    }
+
+    boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (dragging != null) {
+            dragging.x = (int) Math.round(mouseX - grabX);
+            dragging.y = (int) Math.round(mouseY - grabY);
+            keepOnScreen(dragging);
+            return true;
+        }
+        if (pressTarget instanceof OpenWindow window) {
+            return window.panel.host().mouseDragged(mouseX - window.x, mouseY - window.y - Metrics.WINDOW_BAR, button, dx, dy);
+        }
+        if (pressTarget == home) return home.host().mouseDragged(mouseX - panelX, mouseY - panelY, button, dx, dy);
+        return pressTarget == tabs && tabs.mouseDragged(mouseX, mouseY, button, dx, dy);
+    }
+
+    boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        OpenWindow window = windowAt(mouseX, mouseY);
+        if (window != null) {
+            window.panel.host().mouseScrolled(mouseX - window.x, mouseY - window.y - Metrics.WINDOW_BAR, amount);
+            return true;
+        }
+        return home.host().mouseScrolled(mouseX - panelX, mouseY - panelY, amount);
+    }
+
+    /^* Keys go to the top window when one of its widgets is focused, otherwise to the home. ^/
+    boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        OpenWindow top = windows.isEmpty() ? null : windows.getLast();
+        if (top != null && (keyCode == InputConstants.KEY_LSHIFT || keyCode == InputConstants.KEY_RSHIFT)) {
+            if (top.panel.host().keyPressed(keyCode, scanCode, modifiers)) return true;
+        }
+        if (top != null && top.panel.host().focused() != null) {
+            return top.panel.host().keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (keyCode == InputConstants.KEY_TAB && top != null && home.host().focused() == null) {
+            return top.panel.host().keyPressed(keyCode, scanCode, modifiers);
+        }
+        return home.host().keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    void keyReleased(int keyCode, int scanCode, int modifiers) {
+        home.host().keyReleased(keyCode, scanCode, modifiers);
+        for (OpenWindow window : windows) window.panel.host().keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    boolean charTyped(char codePoint, int modifiers) {
+        OpenWindow top = windows.isEmpty() ? null : windows.getLast();
+        if (top != null && top.panel.host().focused() != null) return top.panel.host().charTyped(codePoint, modifiers);
+        return home.host().charTyped(codePoint, modifiers);
+    }
+    *///?}
 
     /** Whether a text field has the focus, so the screen leaves typing keys (and the inventory key) to it. */
     boolean editingText() {
@@ -490,9 +647,11 @@ final class ScreenHost {
         return false;
     }
 
+    //? if >=26.1 {
     private static MouseButtonEvent shift(MouseButtonEvent event, double dx, double dy) {
         return new MouseButtonEvent(event.x() - dx, event.y() - dy, event.buttonInfo());
     }
+    //?}
 
     // ---- an open window --------------------------------------------------------------------------------------------
 

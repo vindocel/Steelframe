@@ -2,11 +2,16 @@ package steelframe.impl.client.showcase;
 
 import java.util.Comparator;
 import java.util.List;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+*///?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -260,8 +265,13 @@ public final class ShowcaseScreen extends Screen {
     }
 
     @Override
+    //? if >=26.1 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
+    //?} else {
+    /*public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+    *///?}
         host.style(style());
         Canvas c = Canvas.of(g, font, theme()).withStyle(style());
         c.panel(panelX, panelY, panelW, panelH);
@@ -324,7 +334,11 @@ public final class ShowcaseScreen extends Screen {
         }
         c.graphics().disableScissor();
         if (hovered != null) {
+            //? if >=26.1 {
             c.graphics().setTooltipForNextFrame(font, Component.literal(hovered), mouseX, mouseY);
+            //?} else {
+            /*c.graphics().renderTooltip(font, Component.literal(hovered), mouseX, mouseY);
+            *///?}
         }
     }
 
@@ -383,6 +397,7 @@ public final class ShowcaseScreen extends Screen {
 
     // ---- input goes to the widgets first ---------------------------------------------------------------------------
 
+    //? if >=26.1 {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         return host.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
@@ -417,6 +432,42 @@ public final class ShowcaseScreen extends Screen {
     public boolean charTyped(CharacterEvent event) {
         return host.charTyped(event) || super.charTyped(event);
     }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return host.mouseClicked(mouseX, mouseY, button) || super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return host.mouseReleased(mouseX, mouseY, button) || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        return host.mouseDragged(mouseX, mouseY, button, dx, dy) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (sPage == 2 && iconMaxScroll() > 0 && mouseX >= panelX + 4 && mouseX < panelX + panelW - 4
+                && mouseY >= panelY + 14 && mouseY < panelY + panelH - 4) {
+            iconScroll = Math.clamp(iconScroll - (int) Math.round(scrollY * 14), 0, iconMaxScroll());
+            return true;
+        }
+        return host.mouseScrolled(mouseX, mouseY, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        return host.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        return host.charTyped(codePoint, modifiers) || super.charTyped(codePoint, modifiers);
+    }
+    *///?}
 
     @Override
     public void onClose() {

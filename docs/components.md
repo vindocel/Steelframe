@@ -86,14 +86,46 @@ Use `.scaleLabel(...)` to format the scale line independently of individual valu
 
 ## Custom viewport
 
-`Viewport.of(frame -> ...)` clips the drawing to its own bounds. It provides the `Canvas`, raw
-`GuiGraphicsExtractor`, bounds and pointer in panel coordinates. A custom NeoForge picture-in-picture state
-can be submitted through the extractor. Use `frame.screenBounds()` for its translated bounds and
-`frame.canvas().graphics().peekScissorStack()` for the clip. Its renderer registration belongs to the mod. Use `.onPress` for double
-click, `.onDrag` for orbit and pan with the native button from the event, and `.onScroll` for zoom. A drag
-started inside the rectangle continues when the pointer leaves it.
+`Viewport.of(frame -> ...)` clips the drawing to its own bounds. It provides the `Canvas`, bounds and pointer in
+panel coordinates. Pointer handlers take plain values and are the same on every Minecraft version:
+
+```java
+Viewport.of(frame -> drawScene(frame.canvas(), frame))
+        .onPointerPress((x, y, button, doubleClick) -> { if (doubleClick) resetView(); })
+        .onPointerDragged((x, y, button, dx, dy) -> {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) pan(dx, dy); else orbit(dx, dy);
+        })
+        .onPointerRelease((x, y, button) -> stopDragging())
+        .onScroll(amount -> zoom(amount));
+```
+
+A drag started inside the rectangle continues when the pointer leaves it. For picture-in-picture rendering, the
+game's graphics are in `frame.canvas().graphics()` and `frame.screenBounds()` gives the translated bounds; that part
+uses the game's own rendering API, which differs between versions, and its renderer registration belongs to the mod.
+The earlier `onPress`, `onDrag` and `onRelease` with the game's event types are deprecated.
 
 ## Your own component
 
-Extend `Widget<YourType>`, paint in `paint(Canvas, Style, WidgetState, mouseX, mouseY)` and react in `onPress`,
-`onDrag`, `onScroll`, `onKey`, `onChar`, `onActivate`. See [painting](painting.md).
+Extend `Widget<YourType>`, paint in `paint(Canvas, Style, WidgetState, mouseX, mouseY)` and react in
+`onPointerDown(x, y, button, doubleClick)`, `onPointerUp`, `onPointerDrag`, `onScroll`, `onKeyDown(key, scanCode,
+modifiers)`, `onKeyUp`, `onCharInput(codePoint)` and `onActivate`. These hooks take plain values and are the same on
+every Minecraft version; compare keys and buttons with `InputConstants.KEY_*` and `MOUSE_BUTTON_*`, and read modifiers
+and shortcuts with `KeyInput` (`shiftDown`, `controlDown`, `isCopy`, `isPaste`...). See [painting](painting.md).
+
+```java
+@Override
+protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+    if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
+    select(mouseX, mouseY);
+    return true;
+}
+
+@Override
+protected boolean onKeyDown(int key, int scanCode, int modifiers) {
+    if (key == InputConstants.KEY_LEFT) { step(KeyInput.shiftDown(modifiers) ? -10 : -1); return true; }
+    return false;
+}
+```
+
+The older `onPress`, `onRelease`, `onDrag`, `onKey` and `onChar` with the game's event types still work and are
+deprecated.

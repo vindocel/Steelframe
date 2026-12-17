@@ -2,6 +2,7 @@ package steelframe.impl.guide;
 
 import java.util.List;
 import java.util.Optional;
+//? if >=26.1 {
 import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
@@ -15,10 +16,21 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+//?} else {
+/*import net.minecraft.client.Minecraft;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+*///?}
 
 /** The recipes the server sends to this client when a mod has a guide book. */
 public final class GuideRecipes {
 
+    //? if >=26.1 {
     private static volatile RecipeMap sRecipes = RecipeMap.EMPTY;
 
     private GuideRecipes() {
@@ -68,4 +80,36 @@ public final class GuideRecipes {
         if (recipe instanceof ShapedRecipe shaped) return shaped.getIngredients();
         return recipe.placementInfo().ingredients().stream().map(Optional::of).toList();
     }
+    //?} else {
+    /*private GuideRecipes() {
+    }
+
+    static Optional<RecipeHolder<?>> byId(ResourceLocation id) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return Optional.empty();
+        return level.getRecipeManager().byKey(id);
+    }
+
+    /^* One stack of every item the ingredient accepts. ^/
+    static ItemStack[] stacks(Ingredient ingredient) {
+        return ingredient.getItems();
+    }
+
+    /^* The result of one craft, or EMPTY. ^/
+    static ItemStack result(RegistryAccess registries, Recipe<?> recipe) {
+        return recipe.getResultItem(registries);
+    }
+
+    /^* The station pictured for the recipe, or EMPTY. ^/
+    static ItemStack station(RegistryAccess registries, Recipe<?> recipe) {
+        return recipe.getToastSymbol();
+    }
+
+    /^* The crafting grid, row by row; empty ingredients are empty optionals. ^/
+    static List<Optional<Ingredient>> grid(Recipe<?> recipe) {
+        return recipe.getIngredients().stream()
+                .map(ingredient -> ingredient.isEmpty() ? Optional.<Ingredient>empty() : Optional.of(ingredient))
+                .toList();
+    }
+    *///?}
 }

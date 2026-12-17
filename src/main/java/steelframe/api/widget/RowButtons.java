@@ -2,7 +2,6 @@ package steelframe.api.widget;
 
 import java.util.List;
 import java.util.function.Function;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.paint.Canvas;
@@ -24,8 +23,13 @@ final class RowButtons<T> {
         if (over != null) hovered = over;
         var pose = canvas.graphics().pose();
         canvas.clip(x, y, w, h, () -> {
+            //? if >=26.1 {
             pose.pushMatrix();
             pose.translate(x, y);
+            //?} else {
+            /*pose.pushPose();
+            pose.translate(x, y, 0);
+            *///?}
             try {
                 for (Button button : buttons) {
                     if (!button.isVisible()) continue;
@@ -36,7 +40,11 @@ final class RowButtons<T> {
                                     false, state.disabled() || button.isDisabled()), localX, localY);
                 }
             } finally {
+                //? if >=26.1 {
                 pose.popMatrix();
+                //?} else {
+                /*pose.popPose();
+                *///?}
             }
         });
     }
@@ -49,10 +57,15 @@ final class RowButtons<T> {
         return null;
     }
 
-    boolean press(T row, double x, double y, MouseButtonEvent event, boolean doubleClick) {
+    boolean press(T row, double x, double y, int button, boolean doubleClick) {
         pressed = provider == null ? null : hit(provider.apply(row), x, y);
         if (pressed == null) return false;
-        if (!pressed.isDisabled()) pressed.onPress(new MouseButtonEvent(x, y, event.buttonInfo()), doubleClick);
+        // through the game's own hook, so a row widget that still overrides it keeps working
+        //? if >=26.1 {
+        if (!pressed.isDisabled()) pressed.onPress(steelframe.impl.client.Inputs.mouse(x, y, button), doubleClick);
+        //?} else {
+        /*if (!pressed.isDisabled()) pressed.onPress(x, y, button, doubleClick);
+        *///?}
         return true;
     }
 

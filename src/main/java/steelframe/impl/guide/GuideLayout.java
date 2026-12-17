@@ -2,8 +2,12 @@ package steelframe.impl.guide;
 
 import java.util.ArrayList;
 import java.util.List;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
@@ -11,6 +15,7 @@ import steelframe.api.guide.Guide;
 import steelframe.api.guide.GuideContext;
 import steelframe.api.guide.GuideElement;
 import steelframe.api.guide.GuideSpread;
+import steelframe.api.paint.Canvas;
 import steelframe.impl.paint.SteelframePaint;
 
 /**
@@ -198,9 +203,9 @@ final class GuideLayout {
         }
 
         @Override
-        public void render(GuideContext context, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext context, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
             int size = guide.iconSize();
-            g.blit(RenderPipelines.GUI_TEXTURED, guide.icon(), x + (width - 32) / 2, y + 1, 0, 0, 32, 32, size, size, size, size);
+            canvas.texture(guide.icon(), x + (width - 32) / 2, y + 1, 32, 32, 0, 0, size, size, size, size, 0xFFFFFFFF);
         }
     }
 
@@ -211,7 +216,8 @@ final class GuideLayout {
         }
 
         @Override
-        public void render(GuideContext context, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext context, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             context.fittedText(g, text, x, y + 1, width, color, true);
         }
     }
@@ -230,10 +236,10 @@ final class GuideLayout {
         }
 
         @Override
-        public void render(GuideContext context, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext context, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
             int u = variant == 0 ? 64 : 96;
-            g.blit(RenderPipelines.GUI_TEXTURED, guide.bookTexture(), x - GuideScreen.PAD_X, y - GuideScreen.PAD_TOP, u, 0,
-                    screen.pageWidth(), screen.pageHeight(), 32, 48, 128, 128);
+            canvas.texture(guide.bookTexture(), x - GuideScreen.PAD_X, y - GuideScreen.PAD_TOP,
+                    screen.pageWidth(), screen.pageHeight(), u, 0, 32, 48, 128, 128, 0xFFFFFFFF);
         }
     }
 
@@ -257,18 +263,27 @@ final class GuideLayout {
         }
 
         @Override
-        public void render(GuideContext context, GuiGraphicsExtractor g, int x, int y, int width, int mouseX, int mouseY) {
+        public void render(GuideContext context, Canvas canvas, int x, int y, int width, int mouseX, int mouseY) {
+            var g = canvas.graphics();
             int row = row();
             var palette = book.guide.palette();
             for (int c = 0; c < book.chapters.size(); c++) {
                 int ry = y + c * row;
                 boolean over = mouseX >= x && mouseX < x + width && mouseY >= ry && mouseY < ry + row;
                 if (over) SteelframePaint.fill(g, x - 2, ry, x + width + 2, ry + row, palette.tint());
+                //? if >=26.1 {
                 g.pose().pushMatrix();
                 g.pose().translate(x, ry + (row - 13) / 2.0F);
                 g.pose().scale(0.8125F, 0.8125F);
                 g.item(book.chapters.get(c).icon().get(), 0, 0);
                 g.pose().popMatrix();
+                //?} else {
+                /*g.pose().pushPose();
+                g.pose().translate(x, ry + (row - 13) / 2.0F, 0);
+                g.pose().scale(0.8125F, 0.8125F, 1.0F);
+                g.renderItem(book.chapters.get(c).icon().get(), 0, 0);
+                g.pose().popPose();
+                *///?}
                 String page = Integer.toString(book.chapterStart[c] + 1);
                 int pageW = context.font().width(page);
                 int ty = ry + (row - 8) / 2;

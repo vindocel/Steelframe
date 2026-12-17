@@ -2,8 +2,6 @@ package steelframe.api.widget;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.icon.Icon;
@@ -78,20 +76,20 @@ public final class Cycle extends Widget<Cycle> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) step(1);
-        else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) step(-1);
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) step(1);
+        else if (button == InputConstants.MOUSE_BUTTON_RIGHT) step(-1);
         else return false;
         return true;
     }
 
     @Override
-    protected boolean onKey(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_LEFT) {
+    protected boolean onKeyDown(int key, int scanCode, int modifiers) {
+        if (key == InputConstants.KEY_LEFT) {
             step(-1);
             return true;
         }
-        if (event.key() == InputConstants.KEY_RIGHT) {
+        if (key == InputConstants.KEY_RIGHT) {
             step(1);
             return true;
         }

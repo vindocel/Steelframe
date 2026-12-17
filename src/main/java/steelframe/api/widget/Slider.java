@@ -1,8 +1,6 @@
 package steelframe.api.widget;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import steelframe.api.bind.Bind;
 import steelframe.api.paint.Canvas;
 import steelframe.api.style.Metrics;
@@ -63,16 +61,16 @@ public final class Slider extends Widget<Slider> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         Sounds.click();
-        setFromMouse(event.x());
+        setFromMouse(mouseX);
         return true;
     }
 
     @Override
-    protected void onDrag(MouseButtonEvent event, double dx, double dy) {
-        setFromMouse(event.x());
+    protected void onPointerDrag(double mouseX, double mouseY, int button, double dx, double dy) {
+        setFromMouse(mouseX);
     }
 
     @Override
@@ -82,12 +80,12 @@ public final class Slider extends Widget<Slider> {
     }
 
     @Override
-    protected boolean onKey(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_DOWN) {
+    protected boolean onKeyDown(int key, int scanCode, int modifiers) {
+        if (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_DOWN) {
             move(-1);
             return true;
         }
-        if (event.key() == InputConstants.KEY_RIGHT || event.key() == InputConstants.KEY_UP) {
+        if (key == InputConstants.KEY_RIGHT || key == InputConstants.KEY_UP) {
             move(1);
             return true;
         }

@@ -1,5 +1,6 @@
 package steelframe.api.paint;
 
+//? if >=26.1 {
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -7,6 +8,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
+//?} else {
+/*import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.Util;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+*///?}
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.icon.Icon;
 import steelframe.api.style.Style;
@@ -14,6 +25,7 @@ import steelframe.api.style.Styles;
 import steelframe.api.theme.Accent;
 import steelframe.api.theme.Metal;
 import steelframe.api.theme.Theme;
+import steelframe.impl.Ids;
 import steelframe.impl.paint.ColorMath;
 import steelframe.impl.paint.SteelframePaint;
 
@@ -42,7 +54,11 @@ public final class Canvas {
     private static final int FIELD_FILL = 0xFF000000, FIELD_LIGHT = 0xFF636363, FIELD_SHADOW = 0xFF252525;
     private static final int SLOT_FILL = 0xFF8B8B8B, SLOT_SHADOW = 0xFF373737;
 
+    //? if >=26.1 {
     private final GuiGraphicsExtractor graphics;
+    //?} else {
+    /*private final GuiGraphics graphics;
+    *///?}
     private final Font font;
     private final Theme theme;
     private Style style = Styles.STEELFRAME;
@@ -53,13 +69,18 @@ public final class Canvas {
     /** Column where the right (split) half of the last panel starts. */
     private int splitX = Integer.MAX_VALUE;
 
+    //? if >=26.1 {
     private Canvas(GuiGraphicsExtractor graphics, Font font, Theme theme) {
+    //?} else {
+    /*private Canvas(GuiGraphics graphics, Font font, Theme theme) {
+    *///?}
         this.graphics = graphics;
         this.font = font;
         this.theme = theme;
         this.bandAccent = theme.accent();
     }
 
+    //? if >=26.1 {
     /**
      * A canvas for one frame.
      *
@@ -71,6 +92,11 @@ public final class Canvas {
     public static Canvas of(GuiGraphicsExtractor graphics, Font font, Theme theme) {
         return new Canvas(graphics, font, theme);
     }
+    //?} else {
+    /*public static Canvas of(GuiGraphics graphics, Font font, Theme theme) {
+        return new Canvas(graphics, font, theme);
+    }
+    *///?}
 
     /** This canvas painting its panels, ears and displays in {@code value} (the Steelframe style by default). */
     public Canvas withStyle(Style value) {
@@ -103,7 +129,11 @@ public final class Canvas {
      * The game's graphics of this frame, for drawing the library does not offer (items, entities). Its API differs
      * between Minecraft versions; prefer the canvas methods.
      */
+    //? if >=26.1 {
     public GuiGraphicsExtractor graphics() {
+    //?} else {
+    /*public GuiGraphics graphics() {
+    *///?}
         return graphics;
     }
 
@@ -180,7 +210,11 @@ public final class Canvas {
         if (width <= 0) return;
         int offset = scrollOffset(font.width(text), width);
         // the scissor follows the current pose, so it also works in moved windows
+        //? if >=26.1 {
         graphics.enableScissor(x, y - 1, x + width, y + font.lineHeight + 1);
+        //?} else {
+        /*SteelframePaint.enableScissor(graphics, x, y - 1, x + width, y + font.lineHeight + 1);
+        *///?}
         SteelframePaint.text(graphics, font, text, x - offset, y, argb, false);
         graphics.disableScissor();
     }
@@ -223,6 +257,7 @@ public final class Canvas {
      * @param textureHeight height of the texture file
      * @param argb    tint
      */
+    //? if >=26.1 {
     public void texture(Identifier texture, int x, int y, int width, int height, int textureWidth, int textureHeight,
                         int argb) {
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, textureWidth, textureHeight,
@@ -245,6 +280,77 @@ public final class Canvas {
      */
     public void sprite(Identifier sprite, int x, int y, int width, int height, int argb) {
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height, argb);
+    }
+    //?} else {
+    /*public void texture(ResourceLocation texture, int x, int y, int width, int height, int textureWidth, int textureHeight,
+                        int argb) {
+        if ((argb >>> 24) == 0) return;
+        tint(argb);
+        graphics.blit(texture, x, y, 0, 0, width, height, textureWidth, textureHeight);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    public void texture(ResourceLocation texture, int x, int y, int width, int height, float u, float v, int regionWidth,
+                        int regionHeight, int textureWidth, int textureHeight, int argb) {
+        if ((argb >>> 24) == 0) return;
+        tint(argb);
+        graphics.blit(texture, x, y, width, height, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    public void sprite(ResourceLocation sprite, int x, int y, int width, int height, int argb) {
+        if ((argb >>> 24) == 0) return;
+        tint(argb);
+        graphics.blitSprite(sprite, x, y, width, height);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private void tint(int argb) {
+        RenderSystem.enableBlend();
+        graphics.setColor(((argb >>> 16) & 0xFF) / 255.0F, ((argb >>> 8) & 0xFF) / 255.0F,
+                (argb & 0xFF) / 255.0F, ((argb >>> 24) & 0xFF) / 255.0F);
+    }
+    *///?}
+
+    /**
+     * A whole texture from {@code "namespace:path"} (such as {@code "mymod:textures/gui/fuel.png"}), as the other
+     * {@code texture}. The same call works on every supported Minecraft version.
+     *
+     * @throws IllegalArgumentException when {@code texture} is not a valid {@code "namespace:path"}
+     */
+    public void texture(String texture, int x, int y, int width, int height, int textureWidth, int textureHeight,
+                        int argb) {
+        texture(Ids.parse(texture), x, y, width, height, textureWidth, textureHeight, argb);
+    }
+
+    /**
+     * A region of the texture {@code "namespace:path"}, as the other region {@code texture}. The same call works on
+     * every supported Minecraft version.
+     */
+    public void texture(String texture, int x, int y, int width, int height, float u, float v, int regionWidth,
+                        int regionHeight, int textureWidth, int textureHeight, int argb) {
+        texture(Ids.parse(texture), x, y, width, height, u, v, regionWidth, regionHeight, textureWidth, textureHeight,
+                argb);
+    }
+
+    /**
+     * A GUI sprite from {@code "namespace:path"} (such as {@code "minecraft:widget/button"}), as the other
+     * {@code sprite}. The same call works on every supported Minecraft version.
+     */
+    public void sprite(String sprite, int x, int y, int width, int height, int argb) {
+        sprite(Ids.parse(sprite), x, y, width, height, argb);
+    }
+
+    /**
+     * An item with its top-left corner at (x, y), 16×16, without count or durability bar. The same call works on every
+     * supported Minecraft version.
+     */
+    public void item(ItemStack stack, int x, int y) {
+        //? if >=26.1 {
+        graphics.item(stack, x, y);
+        //?} else {
+        /*graphics.renderItem(stack, x, y);
+        *///?}
     }
 
     /** An icon at its native size with its top-left corner at (x, y), tinted with {@code argb} (white keeps its colors). */
@@ -276,7 +382,11 @@ public final class Canvas {
 
     /** Runs {@code drawing} with everything outside the rectangle cut off. */
     public void clip(int x, int y, int width, int height, Runnable drawing) {
+        //? if >=26.1 {
         graphics.enableScissor(x, y, x + width, y + height);
+        //?} else {
+        /*SteelframePaint.enableScissor(graphics, x, y, x + width, y + height);
+        *///?}
         try {
             drawing.run();
         } finally {
@@ -419,7 +529,11 @@ public final class Canvas {
         int top = a.glassTop(), bottom = a.glassBottom(), rim = a.glassRim();
         // a display tall enough for the diagonal shine is hundreds of one-pixel rectangles: draw its cached texture
         if (h - 4 >= 10) {
+            //? if >=26.1 {
             Identifier cached = steelframe.impl.paint.GlassCache.body(w - 2, h - 2, top, bottom, rim);
+            //?} else {
+            /*ResourceLocation cached = steelframe.impl.paint.GlassCache.body(w - 2, h - 2, top, bottom, rim);
+            *///?}
             if (cached != null) {
                 texture(cached, x + 1, y + 1, w - 2, h - 2, w - 2, h - 2, 0xFFFFFFFF);
                 return;

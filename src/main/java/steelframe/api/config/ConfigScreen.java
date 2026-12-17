@@ -15,7 +15,11 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -24,7 +28,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.jspecify.annotations.Nullable;
@@ -50,7 +58,7 @@ import steelframe.impl.paint.SteelframePaint;
  *         .tab("client", YourConfig.CLIENT_SPEC, false)
  *         .tab("machines", YourConfig.SERVER_SPEC, true, "machines")
  *         .tab("world", YourConfig.SERVER_SPEC, true, "worldgen")
- *         .preview("worldgen.enableOres", Identifier.fromNamespaceAndPath("yourmod", "textures/gui/config/ores.png"), 416, 234)));
+ *         .preview("worldgen.enableOres", "yourmod:textures/gui/config/ores.png", 416, 234)));
  * }</pre>
  *
  * <p>Texts come from the mod's language files: the title {@code config.<modid>.title}, the tabs
@@ -71,8 +79,13 @@ public final class ConfigScreen extends Screen {
     private record Row(Option option, int y, AbstractWidget control, Button reset) {
     }
 
+    //? if >=26.1 {
     private record Preview(Identifier texture, int width, int height) {
     }
+    //?} else {
+    /*private record Preview(ResourceLocation texture, int width, int height) {
+    }
+    *///?}
 
     private final Screen parent;
     private final String modId;
@@ -331,6 +344,7 @@ public final class ConfigScreen extends Screen {
 
     // ---- drawing ---------------------------------------------------------------------------------------------------
 
+    //? if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         if (rebuild) {
@@ -350,6 +364,27 @@ public final class ConfigScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(g, mouseX, mouseY, partialTick);
+    //?} else {
+    /*@Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (rebuild) {
+            rebuild = false;
+            rebuildWidgets();
+        }
+        updateControls();
+        for (Row row : rows) {
+            if (mouseX >= 6 && mouseX < panelX - 6 && mouseY >= row.y && mouseY < row.y + ROW
+                    || row.control.isFocused() || row.reset.isFocused()) {
+                inspected = row.option.key;
+            }
+        }
+        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g, mouseX, mouseY, partialTick);
+    *///?}
         Canvas c = Canvas.of(g, font, Theme.DARK);
         for (Row row : rows) {
             boolean focused = Objects.equals(inspected, row.option.key);
@@ -392,7 +427,11 @@ public final class ConfigScreen extends Screen {
         return String.valueOf(fallback);
     }
 
+    //? if >=26.1 {
     private int paragraph(GuiGraphicsExtractor g, Component value, int y, int color) {
+    //?} else {
+    /*private int paragraph(GuiGraphics g, Component value, int y, int color) {
+    *///?}
         for (var line : font.split(value, panelWidth - 16)) {
             if (y + 9 > height - 60) break;
             SteelframePaint.text(g, font, line, panelX + 8, y, color, false);
@@ -586,8 +625,23 @@ public final class ConfigScreen extends Screen {
          * A picture of the option's effect, shown under its description: {@code width}×{@code height} is the size of
          * the image file, drawn at half size (so it is sharp at GUI scale 2) and shrunk to the panel when needed.
          */
+        //? if >=26.1 {
         public Builder preview(String key, Identifier texture, int width, int height) {
+        //?} else {
+        /*public Builder preview(String key, ResourceLocation texture, int width, int height) {
+        *///?}
             previews.put(key, new Preview(texture, width, height));
+            return this;
+        }
+
+        /**
+         * A picture of the option's effect from the texture {@code "namespace:path"}, as the other {@code preview}.
+         * The same call works on every supported Minecraft version.
+         *
+         * @throws IllegalArgumentException when {@code texture} is not a valid {@code "namespace:path"}
+         */
+        public Builder preview(String key, String texture, int width, int height) {
+            previews.put(key, new Preview(steelframe.impl.Ids.parse(texture), width, height));
             return this;
         }
 
@@ -636,9 +690,23 @@ public final class ConfigScreen extends Screen {
         }
 
         /** Adds a localized preview. Falls back to the regular preview for other languages. */
+        //? if >=26.1 {
         public Builder previewFor(String language, String key, Identifier texture, int width, int height) {
+        //?} else {
+        /*public Builder previewFor(String language, String key, ResourceLocation texture, int width, int height) {
+        *///?}
             localizedPreviews.computeIfAbsent(language, unused -> new HashMap<>())
                     .put(key, new Preview(texture, width, height));
+            return this;
+        }
+
+        /**
+         * Adds a localized preview from the texture {@code "namespace:path"}; other languages fall back to the regular
+         * preview. The same call works on every supported Minecraft version.
+         */
+        public Builder previewFor(String language, String key, String texture, int width, int height) {
+            localizedPreviews.computeIfAbsent(language, unused -> new HashMap<>())
+                    .put(key, new Preview(steelframe.impl.Ids.parse(texture), width, height));
             return this;
         }
 

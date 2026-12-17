@@ -1,6 +1,10 @@
 package steelframe.api.icon;
 
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import steelframe.api.Steelframe;
 
 /**
@@ -12,7 +16,11 @@ import steelframe.api.Steelframe;
  * @param width   width of the texture file and of the icon, in pixels
  * @param height  height of the texture file and of the icon, in pixels
  */
+//? if >=26.1 {
 public record Icon(Identifier texture, int width, int height) {
+//?} else {
+/*public record Icon(ResourceLocation texture, int width, int height) {
+*///?}
 
     /**
      * A mod's own icon or picture. It is drawn with its own colors (no tint unless a widget is disabled).
@@ -24,7 +32,11 @@ public record Icon(Identifier texture, int width, int height) {
      * @return the icon
      */
     public static Icon mod(String modId, String path, int width, int height) {
+        //? if >=26.1 {
         return new Icon(Identifier.fromNamespaceAndPath(modId, path), width, height);
+        //?} else {
+        /*return new Icon(ResourceLocation.fromNamespaceAndPath(modId, path), width, height);
+        *///?}
     }
 
     /** Whether this icon is one of the library's own (white, meant to be tinted). */

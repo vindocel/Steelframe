@@ -7,6 +7,30 @@ migration note.
 
 First public beta.
 
+### One API for every Minecraft version
+
+The public API now has the same signatures on Minecraft 1.21.1, 26.1.2 and 26.3, so mods write the same Java code for
+every version (see [versions](versions.md#write-once-for-every-version)). Everything below is additive; the earlier
+signatures keep working.
+
+- Ids as `"namespace:path"` strings: `Guide.builder(String)`, `Guide.Builder#icon(String, int)`, `#book(String)`,
+  `#book(String, String)`, `Guide.PageArrows.of(String...)`, `Guide.Chapter#crafting(String)`,
+  `#cooking(String, String...)` (a bare path uses the guide's namespace), `Guides.model(String)`, `get(String)`,
+  `open(String)`, `GuideBookItem(Properties, String)` and `GuideBookItem.guideId()`,
+  `GuideStructure.Builder#formed(String, ...)`, `ConfigScreen.Builder#preview(String, String, int, int)` and
+  `#previewFor(String, String, String, int, int)`, `Steelframe.protectTextures(String...)`,
+  `Canvas.texture(String, ...)` (whole and region) and `Canvas.sprite(String, ...)`. A malformed id throws
+  `IllegalArgumentException`.
+- Drawing through `Canvas`: `GuideElement.render(GuideContext, Canvas, ...)`, `GuideContext.fittedText(Canvas, ...)`,
+  `GuideContext.itemSlot(Canvas, ...)`, `GuideContext.hoverReference(String)`, `Canvas.item(ItemStack, x, y)`.
+- Plain-value input: `Widget.onPointerDown`, `onPointerUp`, `onPointerDrag`, `onKeyDown`, `onKeyUp`, `onCharInput`;
+  `WidgetHost.pointerDown`, `pointerUp`, `pointerDrag`, `keyDown`, `keyUp`, `charInput`; `Viewport.PointerPress`,
+  `PointerDrag`, `PointerRelease` with `onPointerPress`, `onPointerDragged`, `onPointerRelease`; `KeyInput` for
+  modifiers and clipboard shortcuts. The focused widget now also receives key releases (`onKeyUp`).
+- Deprecated (still working): `GuideElement.render` and `GuideContext.fittedText`/`itemSlot` with the game's
+  graphics type; `Widget.onPress`, `onRelease`, `onDrag`, `onKey`, `onChar` with the game's event types;
+  `Viewport.onPress`, `onDrag`, `onRelease` with `Viewport.Press`, `Drag`, `Release`.
+
 - `Steelframe`: mod id, `id`, `protectTextures`, `protectScreens`.
 - `theme`: `Theme`, `Accent`, `Metal`, `StatusColor`.
 - `paint`: `Canvas`.
@@ -36,7 +60,10 @@ First public beta.
   height, and a separate right-click action.
 - `Canvas` accepts formatted and shadowed text. `Materials.requestGeneration` accepts live conditions.
   `WindowPinning` exposes the shared pin store for screens with their own window host.
-- `Guide.Builder#book(Identifier)` inherits Steelframe's 3D book model and animations automatically while applying a
+- `Guide.Builder#book(texture)` inherits Steelframe's 3D book model and animations automatically while applying a
   mod's custom block texture (custom 3D part folders remain opt-in via `book(texture, modelFolder)`).
 - `Window.auto`, `Window.autoHeight`, `ScreenBuilder.autoPanel`, `ScreenBuilder.autoPanelHeight`, `Panel.reserve`, and
   `Panel.paint(x, y, width, height, painter)` add automatic content-driven sizing for windows and screens.
+- Added Minecraft **1.21.1** (NeoForge 21.1.264, Java 21) target. Its version-specific signatures (`ResourceLocation`,
+  `GuiGraphics`, `Viewport.Release`) remain beside the version-neutral API above. GLSL 150 paint
+  shaders, BEWLR + retextured `BakedModel` guide book rendering, and EMI exclusion-area compatibility alongside JEI/REI.

@@ -2,7 +2,11 @@ package steelframe.impl.guide;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+//? if >=26.1 {
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+*///?}
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**

@@ -7,10 +7,15 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import org.jspecify.annotations.Nullable;
+import steelframe.impl.Ids;
 import steelframe.impl.guide.GuideElements;
 import steelframe.impl.guide.GuideReferences;
 
@@ -38,6 +43,7 @@ import steelframe.impl.guide.GuideReferences;
  */
 public final class Guide {
 
+    //? if >=26.1 {
     private final Identifier id;
     private final String modId;
     private final GuidePalette palette;
@@ -49,6 +55,19 @@ public final class Guide {
     private final Identifier bookModel;
     @Nullable
     private final PageArrows pageArrows;
+    //?} else {
+    /*private final ResourceLocation id;
+    private final String modId;
+    private final GuidePalette palette;
+    private final ResourceLocation icon;
+    private final int iconSize;
+    private final ResourceLocation bookTexture;
+    private final Supplier<String> version;
+    private final Map<String, ChapterSpec> chapters;
+    private final ResourceLocation bookModel;
+    @Nullable
+    private final PageArrows pageArrows;
+    *///?}
 
     private record ChapterSpec(Supplier<ItemStack> icon, Consumer<Chapter> content) {
     }
@@ -70,9 +89,26 @@ public final class Guide {
         this.pageArrows = builder.pageArrows;
     }
 
+    //? if >=26.1 {
     /** A builder for the guide {@code id}; its namespace is the mod whose texts it uses. */
     public static Builder builder(Identifier id) {
         return new Builder(id);
+    }
+    //?} else {
+    /*/^* A builder for the guide {@code id}; its namespace is the mod whose texts it uses. ^/
+    public static Builder builder(ResourceLocation id) {
+        return new Builder(id);
+    }
+    *///?}
+
+    /**
+     * A builder for the guide {@code "namespace:id"}, such as {@code "mymod:guide"}; its namespace is the mod whose
+     * texts it uses. The same call works on every supported Minecraft version.
+     *
+     * @throws IllegalArgumentException when {@code id} is not a valid {@code "namespace:path"}
+     */
+    public static Builder builder(String id) {
+        return new Builder(Ids.parse(id));
     }
 
     /** The guide's version: the {@code guideVersion} property of the mod's metadata, or the mod version. */
@@ -83,6 +119,7 @@ public final class Guide {
         }).orElse("?");
     }
 
+    //? if >=26.1 {
     public Identifier id() {
         return id;
     }
@@ -123,12 +160,74 @@ public final class Guide {
     /** The four 23×13 navigation textures, drawn in their own colors. */
     public record PageArrows(Identifier forward, Identifier forwardHovered, Identifier backward,
                              Identifier backwardHovered) {
+        /**
+         * The four arrows from {@code "namespace:path"} texture locations, the same call on every supported Minecraft
+         * version.
+         */
+        public static PageArrows of(String forward, String forwardHovered, String backward, String backwardHovered) {
+            return new PageArrows(Ids.parse(forward), Ids.parse(forwardHovered), Ids.parse(backward),
+                    Ids.parse(backwardHovered));
+        }
+
         /** Gets the texture for the direction and hover state. */
         public Identifier texture(boolean next, boolean hovered) {
             if (next) return hovered ? forwardHovered : forward;
             return hovered ? backwardHovered : backward;
         }
     }
+    //?} else {
+    /*public ResourceLocation id() {
+        return id;
+    }
+
+    public String modId() {
+        return modId;
+    }
+
+    public GuidePalette palette() {
+        return palette;
+    }
+
+    /^* The picture on the cover page, drawn 32×32 (the library's book icon by default). ^/
+    public ResourceLocation icon() {
+        return icon;
+    }
+
+    /^* The size of the cover picture's image file (square). ^/
+    public int iconSize() {
+        return iconSize;
+    }
+
+    /^* The book texture (128×128, the model's own) whose page illustrations decorate blank pages. ^/
+    public ResourceLocation bookTexture() {
+        return bookTexture;
+    }
+
+    /^* The folder of the book model's parts (back_cover, front_cover, leaf_1, leaf_2, spine). ^/
+    public ResourceLocation bookModel() {
+        return bookModel;
+    }
+
+    /^* Custom navigation artwork, or null to use the palette-tinted library arrows. ^/
+    public @Nullable PageArrows pageArrows() {
+        return pageArrows;
+    }
+
+    /^* The four 23×13 navigation textures, drawn in their own colors. ^/
+    public record PageArrows(ResourceLocation forward, ResourceLocation forwardHovered, ResourceLocation backward,
+                             ResourceLocation backwardHovered) {
+        public static PageArrows of(String forward, String forwardHovered, String backward, String backwardHovered) {
+            return new PageArrows(Ids.parse(forward), Ids.parse(forwardHovered), Ids.parse(backward),
+                    Ids.parse(backwardHovered));
+        }
+
+        /^* Gets the texture for the direction and hover state. ^/
+        public ResourceLocation texture(boolean next, boolean hovered) {
+            if (next) return hovered ? forwardHovered : forward;
+            return hovered ? backwardHovered : backward;
+        }
+    }
+    *///?}
 
     public String version() {
         return version.get();
@@ -153,6 +252,7 @@ public final class Guide {
 
     /** Describes a guide. */
     public static final class Builder {
+        //? if >=26.1 {
         private final Identifier id;
         private GuidePalette palette = GuidePalette.LEATHER;
         private Identifier icon = steelframe.api.Steelframe.id("textures/item/guide_book_icon.png");
@@ -202,6 +302,88 @@ public final class Guide {
             bookModel = modelFolder;
             return this;
         }
+        //?} else {
+        /*private final ResourceLocation id;
+        private GuidePalette palette = GuidePalette.LEATHER;
+        private ResourceLocation icon = steelframe.api.Steelframe.id("textures/item/guide_book_icon.png");
+        private int iconSize = 32;
+        private ResourceLocation bookTexture = steelframe.api.Steelframe.id("textures/block/guide_book.png");
+        private ResourceLocation bookModel = steelframe.api.Steelframe.id("item/guide_book");
+        @Nullable private PageArrows pageArrows;
+        @Nullable
+        private Supplier<String> version;
+        private final Map<String, ChapterSpec> chapters = new LinkedHashMap<>();
+
+        private Builder(ResourceLocation id) {
+            this.id = id;
+        }
+
+        /^* The colors of the open book and its inks ({@link GuidePalette#LEATHER} by default). ^/
+        public Builder palette(GuidePalette value) {
+            palette = value;
+            return this;
+        }
+
+        /^* The picture on the cover page (usually the mod icon), a square image {@code size} pixels wide, drawn 32×32. ^/
+        public Builder icon(ResourceLocation texture, int size) {
+            icon = texture;
+            iconSize = size;
+            return this;
+        }
+
+        /^*
+         * Uses a custom 128×128 book texture (placed under {@code assets/<modid>/textures/block/}) while inheriting the
+         * library's 3D book model and opening/page-turn animations. Also supplies the page illustrations for blank pages.
+         ^/
+        public Builder book(ResourceLocation texture) {
+            bookTexture = texture;
+            bookModel = steelframe.api.Steelframe.id("item/guide_book");
+            return this;
+        }
+
+        /^*
+         * Overrides both the book texture (128×128, laid out like {@code steelframe:block/guide_book}) and the folder
+         * of the five custom 3D part models ({@code back_cover}, {@code front_cover}, {@code leaf_1}, {@code leaf_2},
+         * {@code spine}). Mods that only retexture the library's book should call {@link #book(ResourceLocation)} instead so
+         * they inherit the library's 3D model and animations automatically.
+         ^/
+        public Builder book(ResourceLocation texture, ResourceLocation modelFolder) {
+            bookTexture = texture;
+            bookModel = modelFolder;
+            return this;
+        }
+        *///?}
+
+        /**
+         * The picture on the cover page from a {@code "namespace:path"} texture location, a square image {@code size}
+         * pixels wide, drawn 32×32. The same call works on every supported Minecraft version.
+         */
+        public Builder icon(String texture, int size) {
+            icon = Ids.parse(texture);
+            iconSize = size;
+            return this;
+        }
+
+        /**
+         * Uses a custom 128×128 book texture ({@code "namespace:path"}, such as
+         * {@code "mymod:textures/block/guide_book.png"}) while inheriting the library's 3D book model and its
+         * opening and page-turn animations. The same call works on every supported Minecraft version.
+         */
+        public Builder book(String texture) {
+            bookTexture = Ids.parse(texture);
+            bookModel = steelframe.api.Steelframe.id("item/guide_book");
+            return this;
+        }
+
+        /**
+         * Overrides the book texture and the folder of the five custom 3D part models, both as
+         * {@code "namespace:path"}. Mods that only retexture the library's book should call {@link #book(String)}.
+         */
+        public Builder book(String texture, String modelFolder) {
+            bookTexture = Ids.parse(texture);
+            bookModel = Ids.parse(modelFolder);
+            return this;
+        }
 
         /** Uses mod-supplied page arrow textures, including separate hovered artwork. */
         public Builder pageArrows(PageArrows value) {
@@ -239,9 +421,16 @@ public final class Guide {
             this.guide = guide;
         }
 
+        //? if >=26.1 {
         private Identifier item(String reference) {
             return reference.contains(":") ? Identifier.parse(reference) : Identifier.fromNamespaceAndPath(guide.modId, reference);
         }
+        //?} else {
+        /*private ResourceLocation item(String reference) {
+            return reference.contains(":") ? ResourceLocation.parse(reference)
+                    : ResourceLocation.fromNamespaceAndPath(guide.modId, reference);
+        }
+        *///?}
 
         /**
          * A paragraph from the translation {@code key}. The first mention in the chapter of each item in
@@ -307,16 +496,45 @@ public final class Guide {
         }
 
         /** A crafting table recipe from the recipes the server sends; tag ingredients cycle. */
+        //? if >=26.1 {
         public Chapter crafting(Identifier recipe) {
+        //?} else {
+        /*public Chapter crafting(ResourceLocation recipe) {
+        *///?}
             content.add(GuideElements.crafting(recipe));
             return this;
         }
 
         /** A cooking recipe from the server; supplied alternatives and tag ingredients cycle in the card. */
+        //? if >=26.1 {
         public Chapter cooking(Identifier recipe, Identifier... alternatives) {
             List<Identifier> recipes = new ArrayList<>(alternatives.length + 1);
+        //?} else {
+        /*public Chapter cooking(ResourceLocation recipe, ResourceLocation... alternatives) {
+            List<ResourceLocation> recipes = new ArrayList<>(alternatives.length + 1);
+        *///?}
             recipes.add(recipe);
             recipes.addAll(List.of(alternatives));
+            content.add(GuideElements.cooking(List.copyOf(recipes)));
+            return this;
+        }
+
+        /**
+         * A crafting table recipe by id: {@code "namespace:path"}, or a path in the guide's own namespace. The same
+         * call works on every supported Minecraft version.
+         */
+        public Chapter crafting(String recipe) {
+            content.add(GuideElements.crafting(Ids.parse(recipe, guide.modId)));
+            return this;
+        }
+
+        /**
+         * A cooking recipe by id ({@code "namespace:path"}, or a path in the guide's own namespace) with optional
+         * alternatives that cycle in the card. The same call works on every supported Minecraft version.
+         */
+        public Chapter cooking(String recipe, String... alternatives) {
+            var recipes = new ArrayList<>(List.of(Ids.parse(recipe, guide.modId)));
+            for (String alternative : alternatives) recipes.add(Ids.parse(alternative, guide.modId));
             content.add(GuideElements.cooking(List.copyOf(recipes)));
             return this;
         }

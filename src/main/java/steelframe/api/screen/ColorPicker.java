@@ -5,8 +5,10 @@ import java.awt.Color;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.network.chat.Component;
 import steelframe.api.bind.Bind;
 import steelframe.api.paint.Canvas;
@@ -185,6 +187,7 @@ public final class ColorPicker {
         }
 
         @Override
+        //? if >=26.1 {
         protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
             if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
             Sounds.click();
@@ -206,6 +209,28 @@ public final class ColorPicker {
         @Override
         protected boolean onKey(KeyEvent event) {
             int key = event.key();
+        //?} else {
+        /*protected boolean onPress(double mouseX, double mouseY, int button, boolean doubleClick) {
+            if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
+            Sounds.click();
+            setFromMouse(mouseX);
+            return true;
+        }
+
+        @Override
+        protected void onDrag(double mouseX, double mouseY, int button, double dx, double dy) {
+            setFromMouse(mouseX);
+        }
+
+        @Override
+        protected boolean onScroll(double mouseX, double mouseY, double amount) {
+            draft.set(track, draft.hsb[track] + (amount > 0 ? 0.01F : -0.01F));
+            return true;
+        }
+
+        @Override
+        protected boolean onKey(int key, int scanCode, int modifiers) {
+        *///?}
             if (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_DOWN) {
                 draft.set(track, draft.hsb[track] - 0.01F);
                 return true;

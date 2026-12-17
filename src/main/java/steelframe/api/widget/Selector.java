@@ -3,8 +3,6 @@ package steelframe.api.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.bind.Bind;
@@ -104,9 +102,9 @@ public final class Selector extends Widget<Selector> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        int cell = cellAt(event.x());
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || cell < 0) return false;
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        int cell = cellAt(mouseX);
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || cell < 0) return false;
         choose(cell);
         return true;
     }
@@ -117,8 +115,7 @@ public final class Selector extends Widget<Selector> {
     }
 
     @Override
-    protected boolean onKey(KeyEvent event) {
-        int key = event.key();
+    protected boolean onKeyDown(int key, int scanCode, int modifiers) {
         if (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_RIGHT) {
             int next = Math.floorMod(value.get() + (key == InputConstants.KEY_RIGHT ? 1 : -1), cells);
             choose(next);

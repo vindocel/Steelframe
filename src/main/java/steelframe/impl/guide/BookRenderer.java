@@ -3,6 +3,7 @@ package steelframe.impl.guide;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 import com.mojang.math.Axis;
+//? if >=26.1 {
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,41 @@ import org.slf4j.Logger;
 import steelframe.api.guide.Guide;
 import steelframe.api.guide.GuideBookItem;
 import steelframe.api.guide.Guides;
+//?} else {
+/*import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import steelframe.api.guide.Guide;
+import steelframe.api.guide.GuideBookItem;
+import steelframe.api.guide.Guides;
+*///?}
 
 /**
  * Draws a guide book from its model's parts: standing upright with the cover to the front, and opening like the
@@ -43,6 +79,7 @@ import steelframe.api.guide.Guides;
  * The item model uses it everywhere but in the GUI, which shows the flat icon. Mods that only change the book texture
  * inherit the library's 3D parts and animations automatically; custom 3D part folders remain supported as an override.
  */
+//? if >=26.1 {
 public final class BookRenderer implements SpecialModelRenderer<BookRenderer.RenderState> {
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final Identifier ID = steelframe.api.Steelframe.id("guide_book");
@@ -243,3 +280,203 @@ public final class BookRenderer implements SpecialModelRenderer<BookRenderer.Ren
         }
     }
 }
+//?} else {
+/*public final class BookRenderer extends BlockEntityWithoutLevelRenderer {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    public static final ResourceLocation ID = steelframe.api.Steelframe.id("guide_book");
+    /^* The library's own guide book parts. ^/
+    public static final ResourceLocation DEFAULT_MODEL = steelframe.api.Steelframe.id("item/guide_book");
+    /^* The library's own guide book texture. ^/
+    public static final ResourceLocation DEFAULT_TEXTURE = steelframe.api.Steelframe.id("textures/block/guide_book.png");
+    private static final List<String> PARTS = List.of("back_cover", "front_cover", "leaf_1", "leaf_2", "spine");
+    /^* Half the width of the closed book, in pixels: the closed book is centered, the open one on its spine. ^/
+    private static final float CLOSED_HALF_WIDTH = 4.1F;
+    private static final Map<String, BakedModel> RETEXTURED_MODELS = new ConcurrentHashMap<>();
+
+    private BookRenderer() {
+        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+    }
+
+    public static IClientItemExtensions itemExtension() {
+        return new IClientItemExtensions() {
+            private @Nullable BookRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new BookRenderer();
+                }
+                return renderer;
+            }
+        };
+    }
+
+    /^* Converts a block texture path ({@code mod:textures/block/foo.png}) into its block-atlas sprite id. ^/
+    static ResourceLocation toBlockSprite(ResourceLocation texture) {
+        String path = texture.getPath();
+        if (path.startsWith("textures/")) {
+            path = path.substring("textures/".length());
+        }
+        if (path.endsWith(".png")) {
+            path = path.substring(0, path.length() - ".png".length());
+        }
+        return ResourceLocation.fromNamespaceAndPath(texture.getNamespace(), path);
+    }
+
+    /^* A model loaded as a standalone model (book parts, formed structures). ^/
+    static BakedModel standalone(ResourceLocation id) {
+        return Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(id));
+    }
+
+    /^* Registers every book part and guide structure formed model for baking. ^/
+    public static void registerModels(ModelEvent.RegisterAdditional event) {
+        java.util.Set<ResourceLocation> folders = new java.util.LinkedHashSet<>();
+        folders.add(DEFAULT_MODEL);
+        for (Guide guide : Guides.all()) {
+            if (!guide.bookModel().equals(DEFAULT_MODEL)) {
+                folders.add(guide.bookModel());
+            }
+        }
+        for (ResourceLocation model : Guides.models()) {
+            event.register(ModelResourceLocation.standalone(model));
+        }
+        for (ResourceLocation folder : folders) {
+            for (String name : PARTS) {
+                event.register(ModelResourceLocation.standalone(folder.withSuffix("/" + name)));
+            }
+        }
+    }
+
+    /^* Bakes retextured copies of Steelframe's book parts for guides using a custom block texture. ^/
+    public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        RETEXTURED_MODELS.clear();
+        Map<ModelResourceLocation, BakedModel> models = event.getModels();
+        Function<Material, TextureAtlasSprite> textures = event.getTextureGetter();
+        java.util.Set<ResourceLocation> sprites = new java.util.LinkedHashSet<>();
+        for (Guide guide : Guides.all()) {
+            if (guide.bookModel().equals(DEFAULT_MODEL) && !guide.bookTexture().equals(DEFAULT_TEXTURE)) {
+                sprites.add(toBlockSprite(guide.bookTexture()));
+            }
+        }
+        for (ResourceLocation spriteId : sprites) {
+            TextureAtlasSprite target = textures.apply(new Material(InventoryMenu.BLOCK_ATLAS, spriteId));
+            if (target.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
+                LOGGER.warn("Rejecting guide book texture {}: sprite is not in the blocks atlas (place it under textures/block/)",
+                        spriteId);
+                continue;
+            }
+            for (String partName : PARTS) {
+                BakedModel base = models.get(ModelResourceLocation.standalone(DEFAULT_MODEL.withSuffix("/" + partName)));
+                if (base != null) {
+                    RETEXTURED_MODELS.put(spriteId + "/" + partName, new RetexturedModel(base, target));
+                }
+            }
+        }
+    }
+
+    @Override
+    public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack pose,
+                             MultiBufferSource buffers, int light, int overlay) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        boolean held = player != null && (stack == player.getMainHandItem() || stack == player.getOffhandItem());
+        BookAnimation.Pose p = held ? BookAnimation.pose() : BookAnimation.Pose.CLOSED;
+        ResourceLocation modelFolder = DEFAULT_MODEL;
+        @Nullable ResourceLocation sprite = null;
+        if (stack.getItem() instanceof GuideBookItem bookItem) {
+            Guide guide = Guides.get(bookItem.guide());
+            if (guide != null) {
+                if (!guide.bookModel().equals(DEFAULT_MODEL)) {
+                    modelFolder = guide.bookModel();
+                } else if (!guide.bookTexture().equals(DEFAULT_TEXTURE)) {
+                    sprite = toBlockSprite(guide.bookTexture());
+                }
+            }
+        }
+        var consumer = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        pose.pushPose();
+        // the parts are modeled lying with the cover up; stand the book up with the cover to the front
+        pose.translate(0.5, 0.5, 0.5);
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        pose.translate(-CLOSED_HALF_WIDTH / 16.0 * (1.0F - p.openness()), 0, 0);
+        pose.translate(-0.5, -0.5, -0.5);
+        part(pose, consumer, resolvePart(modelFolder, sprite, "back_cover"), 0, 0, light, overlay);
+        part(pose, consumer, resolvePart(modelFolder, sprite, "front_cover"), p.cover(), 0, light, overlay);
+        part(pose, consumer, resolvePart(modelFolder, sprite, "leaf_1"), p.leaf1(), 0, light, overlay);
+        part(pose, consumer, resolvePart(modelFolder, sprite, "leaf_2"), p.leaf2(), 0, light, overlay);
+        part(pose, consumer, resolvePart(modelFolder, sprite, "spine"), p.spine(), p.spineDrop(), light, overlay);
+        pose.popPose();
+    }
+
+    private static BakedModel resolvePart(ResourceLocation folder, @Nullable ResourceLocation sprite, String name) {
+        if (sprite != null) {
+            BakedModel custom = RETEXTURED_MODELS.get(sprite + "/" + name);
+            if (custom != null) return custom;
+        }
+        return standalone(folder.withSuffix("/" + name));
+    }
+
+    private static void part(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, BakedModel model,
+                             float angle, float drop, int light, int overlay) {
+        pose.pushPose();
+        pose.translate(0.5, 0.5 + drop / 16.0, 0.5);
+        pose.mulPose(Axis.ZP.rotationDegrees(angle));
+        pose.translate(-0.5, -0.5, -0.5);
+        Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(
+                pose.last(), consumer, null, model, 1.0F, 1.0F, 1.0F, light, overlay);
+        pose.popPose();
+    }
+
+    private static final class RetexturedModel implements BakedModel {
+        private final BakedModel delegate;
+        private final TextureAtlasSprite sprite;
+        private final List<BakedQuad> unculled;
+        private final Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
+
+        RetexturedModel(BakedModel delegate, TextureAtlasSprite sprite) {
+            this.delegate = delegate;
+            this.sprite = sprite;
+            RandomSource random = RandomSource.create(0L);
+            this.unculled = remap(delegate.getQuads(null, null, random), sprite);
+            for (Direction dir : Direction.values()) {
+                this.culled.put(dir, remap(delegate.getQuads(null, dir, random), sprite));
+            }
+        }
+
+        private static List<BakedQuad> remap(List<BakedQuad> quads, TextureAtlasSprite target) {
+            if (quads.isEmpty()) return List.of();
+            List<BakedQuad> out = new ArrayList<>(quads.size());
+            for (BakedQuad quad : quads) {
+                TextureAtlasSprite from = quad.getSprite();
+                int[] verts = quad.getVertices().clone();
+                float du = from.getU1() - from.getU0();
+                float dv = from.getV1() - from.getV0();
+                if (du != 0 && dv != 0) {
+                    for (int v = 0; v < 4; v++) {
+                        int o = v * 8;
+                        float lu = (Float.intBitsToFloat(verts[o + 4]) - from.getU0()) / du;
+                        float lv = (Float.intBitsToFloat(verts[o + 5]) - from.getV0()) / dv;
+                        verts[o + 4] = Float.floatToRawIntBits(target.getU0() + lu * (target.getU1() - target.getU0()));
+                        verts[o + 5] = Float.floatToRawIntBits(target.getV0() + lv * (target.getV1() - target.getV0()));
+                    }
+                }
+                out.add(new BakedQuad(verts, quad.getTintIndex(), quad.getDirection(), target,
+                        quad.isShade(), quad.hasAmbientOcclusion()));
+            }
+            return List.copyOf(out);
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return side == null ? unculled : culled.getOrDefault(side, List.of());
+        }
+
+        @Override public boolean useAmbientOcclusion() { return delegate.useAmbientOcclusion(); }
+        @Override public boolean isGui3d() { return delegate.isGui3d(); }
+        @Override public boolean usesBlockLight() { return delegate.usesBlockLight(); }
+        @Override public boolean isCustomRenderer() { return delegate.isCustomRenderer(); }
+        @Override public TextureAtlasSprite getParticleIcon() { return sprite; }
+        @Override public ItemTransforms getTransforms() { return delegate.getTransforms(); }
+        @Override public ItemOverrides getOverrides() { return delegate.getOverrides(); }
+    }
+}
+*///?}

@@ -4,7 +4,11 @@ import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -33,10 +37,17 @@ public final class MaterialContent {
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, Steelframe.MOD_ID);
 
     public static final DeferredItem<Item> SHARD = ITEMS.registerSimpleItem("dimensional_flux_shard");
+    //? if >=26.1 {
     public static final DeferredBlock<Block> SHARD_ORE = BLOCKS.registerBlock("dimensional_flux_shard_ore", FluxOreBlock::new,
             () -> ore(MapColor.STONE, 3.0F, SoundType.STONE));
     public static final DeferredBlock<Block> DEEPSLATE_SHARD_ORE = BLOCKS.registerBlock("deepslate_dimensional_flux_shard_ore",
             FluxOreBlock::new, () -> ore(MapColor.DEEPSLATE, 4.5F, SoundType.DEEPSLATE));
+    //?} else {
+    /*public static final DeferredBlock<Block> SHARD_ORE = BLOCKS.registerBlock("dimensional_flux_shard_ore", FluxOreBlock::new,
+            ore(MapColor.STONE, 3.0F, SoundType.STONE));
+    public static final DeferredBlock<Block> DEEPSLATE_SHARD_ORE = BLOCKS.registerBlock("deepslate_dimensional_flux_shard_ore",
+            FluxOreBlock::new, ore(MapColor.DEEPSLATE, 4.5F, SoundType.DEEPSLATE));
+    *///?}
     public static final DeferredItem<BlockItem> SHARD_ORE_ITEM = ITEMS.registerSimpleBlockItem(SHARD_ORE);
     public static final DeferredItem<BlockItem> DEEPSLATE_SHARD_ORE_ITEM = ITEMS.registerSimpleBlockItem(DEEPSLATE_SHARD_ORE);
     /** The reverse portal particle in any color (the blue of the shard). */
@@ -91,12 +102,20 @@ public final class MaterialContent {
         // the ids Dimensional Flux registered before the library held them
         if (event.getRegistryKey().equals(Registries.BLOCK)) {
             for (String id : new String[]{"dimensional_flux_shard_ore", "deepslate_dimensional_flux_shard_ore"}) {
+                //? if >=26.1 {
                 BuiltInRegistries.BLOCK.addAlias(Identifier.fromNamespaceAndPath(OLD, id), Steelframe.id(id));
+                //?} else {
+                /*BuiltInRegistries.BLOCK.addAlias(ResourceLocation.fromNamespaceAndPath(OLD, id), Steelframe.id(id));
+                *///?}
             }
         }
         if (event.getRegistryKey().equals(Registries.ITEM)) {
             for (String id : new String[]{"dimensional_flux_shard", "dimensional_flux_shard_ore", "deepslate_dimensional_flux_shard_ore"}) {
+                //? if >=26.1 {
                 BuiltInRegistries.ITEM.addAlias(Identifier.fromNamespaceAndPath(OLD, id), Steelframe.id(id));
+                //?} else {
+                /*BuiltInRegistries.ITEM.addAlias(ResourceLocation.fromNamespaceAndPath(OLD, id), Steelframe.id(id));
+                *///?}
             }
         }
     }

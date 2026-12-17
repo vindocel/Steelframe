@@ -2,11 +2,16 @@ package steelframe.api.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+*///?}
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -40,7 +45,13 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
      * @param height    height of the panel
      */
     protected SteelframeContainerScreen(M menu, Inventory inventory, Component title, int width, int height) {
+        //? if >=26.1 {
         super(menu, inventory, title, width, height);
+        //?} else {
+        /*super(menu, inventory, title);
+        this.imageWidth = width;
+        this.imageHeight = height;
+        *///?}
         spec.panel(width, height);
         build(spec);
         spec.panel(width, height);
@@ -100,6 +111,7 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         return host.extraAreas();
     }
 
+    //? if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         host.updateWindows();
@@ -162,6 +174,70 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         host.keyReleased(event);
         return super.keyReleased(event);
     }
+    //?} else {
+    /*@Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        host.updateWindows();
+        boolean covered = host.covered(mouseX, mouseY);
+        super.render(g, covered ? -10000 : mouseX, covered ? -10000 : mouseY, partialTick);
+        host.renderContent(g, font, mouseX, mouseY);
+        if (!covered) {
+            renderTooltip(g, mouseX, mouseY);
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        host.renderPanel(g, font);
+        Canvas c = Canvas.of(g, font, spec.theme.get()).withStyle(spec.style);
+        for (Slot slot : menu.slots) {
+            c.slot(leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
+        }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        // the library writes the title; the mod draws anything else in its home content
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return host.mouseClicked(mouseX, mouseY, button) || super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return host.mouseReleased(mouseX, mouseY, button) || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        return host.mouseDragged(mouseX, mouseY, button, dx, dy) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return host.mouseScrolled(mouseX, mouseY, scrollY) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (host.keyPressed(keyCode, scanCode, modifiers)) return true;
+        if (host.editingText() && keyCode != InputConstants.KEY_ESCAPE) return true;
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        return host.charTyped(codePoint, modifiers) || super.charTyped(codePoint, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        host.keyReleased(keyCode, scanCode, modifiers);
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+    *///?}
 
     @Override
     public void removed() {

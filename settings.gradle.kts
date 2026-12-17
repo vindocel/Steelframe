@@ -16,7 +16,7 @@ rootProject.name = "Steelframe"
 // the active one (stonecutter.gradle.kts) is the version the sources are written for in Git.
 stonecutter {
     create(rootProject) {
-        versions("26.1.2", "26.3")
+        versions("1.21.1", "26.1.2", "26.3")
         vcsVersion = "26.1.2"
     }
 }

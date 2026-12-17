@@ -7,8 +7,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.paint.Canvas;
@@ -189,26 +187,26 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
         thumbGrab = -1;
-        if (!contains(event.x(), event.y())) return false;
+        if (!contains(mouseX, mouseY)) return false;
         List<T> data = rows.get();
         long pixels = (long) clampOffset(data.size());
         long max = maxOffset(data.size());
-        if (hasScrollbar(max) && event.x() >= x + width - BAR_WIDTH) {
-            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        if (hasScrollbar(max) && mouseX >= x + width - BAR_WIDTH) {
+            if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
             int thumbHeight = thumbHeight(max), top = thumbTop(max, thumbHeight);
-            boolean inThumb = event.y() >= top && event.y() < top + thumbHeight;
-            thumbGrab = inThumb ? event.y() - top : thumbHeight / 2.0;
-            if (!inThumb) dragThumb(event.y(), max, thumbHeight);
+            boolean inThumb = mouseY >= top && mouseY < top + thumbHeight;
+            thumbGrab = inThumb ? mouseY - top : thumbHeight / 2.0;
+            if (!inThumb) dragThumb(mouseY, max, thumbHeight);
             return true;
         }
-        int index = rowAt(event.x(), event.y(), data.size(), rowWidth(max), pixels);
+        int index = rowAt(mouseX, mouseY, data.size(), rowWidth(max), pixels);
         if (index < 0) return false;
         T row = data.get(index);
         double rowY = y + (long) index * pitch - pixels;
-        if (rowButtons.press(row, event.x() - x, event.y() - rowY, event, doubleClick)) return true;
-        if (onClick == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        if (rowButtons.press(row, mouseX - x, mouseY - rowY, button, doubleClick)) return true;
+        if (onClick == null || button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         Sounds.click();
         onClick.accept(row);
         return true;
@@ -220,14 +218,14 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     }
 
     @Override
-    protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+    protected void onPointerDrag(double mouseX, double mouseY, int button, double dx, double dy) {
         if (thumbGrab < 0 || isDisabled()) return;
         long max = maxOffset(rows.get().size());
-        if (hasScrollbar(max)) dragThumb(event.y(), max, thumbHeight(max));
+        if (hasScrollbar(max)) dragThumb(mouseY, max, thumbHeight(max));
     }
 
     @Override
-    protected void onRelease(MouseButtonEvent event) {
+    protected void onPointerUp(double mouseX, double mouseY, int button) {
         thumbGrab = -1;
         rowButtons.release();
     }
@@ -245,10 +243,9 @@ public final class ScrollingList<T> extends Widget<ScrollingList<T>> {
     }
 
     @Override
-    protected boolean onKey(KeyEvent event) {
+    protected boolean onKeyDown(int key, int scanCode, int modifiers) {
         int count = rows.get().size();
         double before = clampOffset(count);
-        int key = event.key();
         if (key == InputConstants.KEY_UP) offset = before - pitch;
         else if (key == InputConstants.KEY_DOWN) offset = before + pitch;
         else if (key == InputConstants.KEY_PAGEUP) offset = before - height;

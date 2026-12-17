@@ -2,7 +2,6 @@ package steelframe.example.client;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import steelframe.api.guide.Guide;
@@ -41,18 +40,18 @@ final class ExampleGuide {
                 .build();
     }
 
-    /** The formed view's model, loaded as a standalone model. */
-    static final Identifier FORMED = Identifier.fromNamespaceAndPath(SteelframeExample.MOD_ID, "block/example_machine");
+    /** The formed view's model, loaded as a standalone model ({@code "namespace:path"}). */
+    static final String FORMED = SteelframeExample.MOD_ID + ":block/example_machine";
 
     static Guide create() {
         String g = "guide.steelframe_example.";
         return Guide.builder(SteelframeExample.GUIDE_ID)
-                .book(Identifier.parse("steelframe:textures/block/guide_book.png"))
-                .pageArrows(new Guide.PageArrows(arrow("page_forward"), arrow("page_forward_highlighted"),
+                .book("steelframe:textures/block/guide_book.png")
+                .pageArrows(Guide.PageArrows.of(arrow("page_forward"), arrow("page_forward_highlighted"),
                         arrow("page_backward"), arrow("page_backward_highlighted")))
                 .chapter("start", () -> new ItemStack(SteelframeExample.MACHINE_ITEM.get()), chapter -> chapter
                         .text(g + "start.welcome", "example_machine", "minecraft:redstone")
-                        .crafting(Identifier.fromNamespaceAndPath(SteelframeExample.MOD_ID, "example_machine"))
+                        .crafting("example_machine")
                         .tip(g + "tip", g + "start.tip"))
                 .chapter("screen", () -> new ItemStack(Items.REDSTONE_TORCH), chapter -> chapter
                         .text(g + "screen.intro", "example_machine")
@@ -77,16 +76,15 @@ final class ExampleGuide {
                         .link(g + "link", g + "modes.link", "https://github.com/vindocel/Steelframe"))
                 .chapter("processing", () -> new ItemStack(Items.FURNACE), chapter -> chapter
                         .expandable("cooking", g + "processing.note", g + "processing.summary", g + "processing.details")
-                        .cooking(Identifier.parse("minecraft:iron_ingot_from_smelting_raw_iron"),
-                                Identifier.parse("minecraft:iron_ingot_from_blasting_raw_iron"))
+                        .cooking("minecraft:iron_ingot_from_smelting_raw_iron", "minecraft:iron_ingot_from_blasting_raw_iron")
                         .process(Component.translatable(g + "processing.stone"),
                                 () -> new ItemStack(Items.STONE), () -> new ItemStack(Items.STONECUTTER),
                                 () -> new ItemStack(Items.STONE_BRICKS)))
                 .build();
     }
 
-    private static Identifier arrow(String name) {
-        return Identifier.fromNamespaceAndPath("steelframe", "textures/gui/guide/" + name + ".png");
+    private static String arrow(String name) {
+        return "steelframe:textures/gui/guide/" + name + ".png";
     }
 
     private static String gain(int multiplier) {

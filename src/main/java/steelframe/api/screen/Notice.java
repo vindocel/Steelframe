@@ -4,7 +4,11 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+//? if >=26.1 {
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+*///?}
 import org.jspecify.annotations.Nullable;
 import steelframe.api.paint.Canvas;
 

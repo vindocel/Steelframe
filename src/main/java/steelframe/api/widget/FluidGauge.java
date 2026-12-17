@@ -4,12 +4,22 @@ import java.util.List;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+*///?}
 import net.neoforged.neoforge.fluids.FluidStack;
 import steelframe.api.Steelframe;
 import steelframe.api.paint.Canvas;
@@ -25,11 +35,19 @@ import steelframe.api.style.Style;
  */
 public final class FluidGauge extends Widget<FluidGauge> {
 
+    //? if >=26.1 {
     private static final Identifier EMPTY = Steelframe.id("textures/gui/gauge/fluid_empty.png");
     private static final Identifier MARKS = Steelframe.id("textures/gui/gauge/fluid_marks.png");
     private static final Identifier SHIMMER = Steelframe.id("textures/gui/gauge/fluid_shimmer_sheet.png");
     /** Textures of the gauge, protected from resource packs by the library. */
     public static final Identifier[] TEXTURES = {EMPTY, MARKS, SHIMMER};
+    //?} else {
+    /*private static final ResourceLocation EMPTY = Steelframe.id("textures/gui/gauge/fluid_empty.png");
+    private static final ResourceLocation MARKS = Steelframe.id("textures/gui/gauge/fluid_marks.png");
+    private static final ResourceLocation SHIMMER = Steelframe.id("textures/gui/gauge/fluid_shimmer_sheet.png");
+    /^* Textures of the gauge, protected from resource packs by the library. ^/
+    public static final ResourceLocation[] TEXTURES = {EMPTY, MARKS, SHIMMER};
+    *///?}
 
     /** Widest gauge (the art's own width) and narrowest one. */
     public static final int MAX_WIDTH = 30, MIN_WIDTH = 18;
@@ -93,7 +111,11 @@ public final class FluidGauge extends Widget<FluidGauge> {
     }
 
     /** The frame art at this width: the left part and the right part, central columns left out. */
+    //? if >=26.1 {
     private void frameTexture(Canvas c, Identifier texture, int tint) {
+    //?} else {
+    /*private void frameTexture(Canvas c, ResourceLocation texture, int tint) {
+    *///?}
         int split = width - 2 * FRAME;
         c.texture(texture, x, y, split, HEIGHT, 0, 0, split, HEIGHT, MAX_WIDTH, HEIGHT, tint);
         c.texture(texture, x + split, y, width - split, HEIGHT, split + MAX_WIDTH - width, 0, width - split, HEIGHT,
@@ -107,11 +129,21 @@ public final class FluidGauge extends Widget<FluidGauge> {
 
     /** Interior rows {@code top..HEIGHT - FRAME} tiled with the liquid's still sprite, tinted with its color. */
     private void liquid(Canvas c, int top, FluidStack stack) {
+        //? if >=26.1 {
         FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
                 .get(stack.getFluid().defaultFluidState());
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int tint = model.fluidTintSource() != null ? model.fluidTintSource().colorAsStack(stack) : 0xFFFFFFFF;
         int color = ARGB.color(Math.round(ARGB.alpha(tint) * OPACITY), tint);
+        Identifier atlas = sprite.atlasLocation();
+        //?} else {
+        /*IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(stack.getFluid());
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(ext.getStillTexture(stack));
+        int tint = ext.getTintColor(stack);
+        int color = FastColor.ARGB32.color(Math.round(FastColor.ARGB32.alpha(tint) * OPACITY), tint);
+        ResourceLocation atlas = InventoryMenu.BLOCK_ATLAS;
+        *///?}
         int spriteWidth = sprite.contents().width(), spriteHeight = sprite.contents().height();
         int atlasWidth = Math.round(spriteWidth / (sprite.getU1() - sprite.getU0()));
         int atlasHeight = Math.round(spriteHeight / (sprite.getV1() - sprite.getV0()));
@@ -122,7 +154,7 @@ public final class FluidGauge extends Widget<FluidGauge> {
             if (drawHeight <= 0) continue;
             for (int tileX = FRAME; tileX < width - FRAME; tileX += 16) {
                 int drawWidth = Math.min(16, width - FRAME - tileX);
-                c.texture(sprite.atlasLocation(), x + tileX, y + drawY, drawWidth, drawHeight,
+                c.texture(atlas, x + tileX, y + drawY, drawWidth, drawHeight,
                         spriteU, spriteV + (drawY - tileY) * spriteHeight / 16.0F,
                         drawWidth * spriteWidth / 16, drawHeight * spriteHeight / 16, atlasWidth, atlasHeight, color);
             }

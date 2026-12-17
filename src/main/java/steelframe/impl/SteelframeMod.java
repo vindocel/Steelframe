@@ -28,6 +28,7 @@ public final class SteelframeMod {
         *///?} else {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, steelframe.impl.material.MaterialConfig.SPEC);
         //?}
+        //? if >=26.1 {
         // Guides show recipe cards from the server's data packs.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent event) -> {
             if (steelframe.api.guide.GuideBookItem.used()) {
@@ -35,5 +36,6 @@ public final class SteelframeMod {
                         RecipeType.SMOKING, RecipeType.CAMPFIRE_COOKING);
             }
         });
+        //?}
     }
 }

@@ -53,7 +53,7 @@ From your language files:
 
 - `.toggle(tab, key, default, getter, setter)`: an on/off option your mod keeps itself (a device setting), saved on
   Done.
-- `.preview(key, texture, width, height)`: a picture of the option's effect under its description, drawn at half the
+- `.preview(key, "yourmod:textures/gui/config/x.png", width, height)`: a picture of the option's effect under its description, drawn at half the
   image size (sharp at GUI scale 2) and shrunk to the panel.
 - `.previewFor("pt_br", key, texture, width, height)` adds a variant for the current Minecraft language. Other
   languages use the regular preview.

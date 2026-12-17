@@ -21,6 +21,12 @@ Both describe themselves in `build(ScreenBuilder)`:
 | `tab(Tab)` | a side tab |
 | `noTitle()` | leaves out the title written at the top of the panel |
 
+`build(ScreenBuilder)`, panels, tabs, windows and widgets use only Steelframe types and plain values, so a screen
+built this way is the same Java code on Minecraft 1.21.1, 26.1.2 and 26.3 (the example's `ExampleMachineScreen` has no
+version conditionals). Draw custom content through the `Canvas` of `panel.paint(...)` and pass textures as
+`"namespace:path"` strings (`canvas.texture("yourmod:textures/gui/x.png", ...)`); see
+[versions](versions.md#write-once-for-every-version).
+
 Container screens keep the mod's menu and the usual game synchronization. The example sends its own action ID
 with `menu.containerId` using the normal inventory button packet. Mods can also use their own menu protocol.
 Override `panelOffsetX()` and `panelOffsetY()` to move a container panel from its centered position, in GUI pixels.
@@ -113,10 +119,11 @@ the same window when handling the button click.
 ## Recipe viewers
 
 Every `SteelframeContainerScreen` reports its tab ears and open windows (with their bands) every frame. The library's
-own JEI and REI plugins pass them on, so the ingredient list moves aside when a window is dragged next to it and comes
-back when it leaves. Nothing to write in your mod. A hand-written screen can implement `SteelframeAreas`.
+own JEI and REI plugins pass them on across all supported versions (and its EMI plugin covers **1.21.1**, reporting
+both `SteelframeScreen` and `SteelframeContainerScreen`), so ingredient lists move aside when a window is dragged
+next to them and come back when it leaves. Nothing to write in your mod. A hand-written screen can implement `SteelframeAreas`.
 
-EMI is not supported yet (no EMI build for Minecraft 26.x is used by the library).
+EMI is not wired on Minecraft 26.x yet (no EMI build for Minecraft 26.x is used by the library).
 
 ## Keyboard
 

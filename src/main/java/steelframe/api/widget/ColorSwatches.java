@@ -5,8 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
 import org.jspecify.annotations.Nullable;
@@ -141,11 +139,11 @@ public final class ColorSwatches extends Widget<ColorSwatches> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        int swatch = swatchAt(event.x(), event.y());
-        if (swatch < 0 || (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT)) return false;
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        int swatch = swatchAt(mouseX, mouseY);
+        if (swatch < 0 || (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT)) return false;
         choose(swatch);
-        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && onRightClick != null) onRightClick.accept(colors[swatch]);
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && onRightClick != null) onRightClick.accept(colors[swatch]);
         return true;
     }
 
@@ -155,8 +153,8 @@ public final class ColorSwatches extends Widget<ColorSwatches> {
     }
 
     @Override
-    protected boolean onKey(KeyEvent event) {
-        int key = event.key(), move;
+    protected boolean onKeyDown(int key, int scanCode, int modifiers) {
+        int move;
         if (key == InputConstants.KEY_LEFT) move = -1;
         else if (key == InputConstants.KEY_RIGHT) move = 1;
         else if (key == InputConstants.KEY_UP) move = -perRow;

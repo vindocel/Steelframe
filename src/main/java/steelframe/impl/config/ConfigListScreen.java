@@ -4,7 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -78,12 +82,21 @@ public final class ConfigListScreen extends Screen {
     }
 
     @Override
+    //? if >=26.1 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         if (rebuild) {
             rebuild = false;
             rebuildWidgets();
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
+    //?} else {
+    /*public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (rebuild) {
+            rebuild = false;
+            rebuildWidgets();
+        }
+        super.render(g, mouseX, mouseY, partialTick);
+    *///?}
         SteelframePaint.text(g, font, title, (width - font.width(title)) / 2, 10, accent, false);
         boolean ok = error.getString().isEmpty();
         SteelframePaint.text(g, font, ok ? t("list_hint") : error, 12, 27, ok ? ConfigWidgets.TEXT : ConfigWidgets.ERROR, false);

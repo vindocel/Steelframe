@@ -14,7 +14,11 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +33,7 @@ public final class GuideReferences {
     /** Marks a referenced word through its style's insertion, which survives line wrapping. */
     private static final String PREFIX = "steelframe:guide_ref/";
     /** Items already referenced in the chapter being built: only the first mention is marked. */
+    //? if >=26.1 {
     private static final Set<Identifier> SEEN = new HashSet<>();
     private static String sModId = "minecraft";
 
@@ -42,6 +47,21 @@ public final class GuideReferences {
 
     private record Alias(String text, Identifier id) {
     }
+    //?} else {
+    /*private static final Set<ResourceLocation> SEEN = new HashSet<>();
+    private static String sModId = "minecraft";
+
+    /^* What a reference shows. ^/
+    public record Target(ItemStack stack, Component name) {
+    }
+
+    /^* A referenced word on one line, in pixels from the start of the line. ^/
+    public record Span(int start, int end, ResourceLocation id) {
+    }
+
+    private record Alias(String text, ResourceLocation id) {
+    }
+    *///?}
 
     private GuideReferences() {
     }
@@ -57,7 +77,11 @@ public final class GuideReferences {
      * on paper they print in the darker inks of the same families. The first mention of each referenced item is
      * marked.
      */
+    //? if >=26.1 {
     public static Component ink(Component text, List<Identifier> references) {
+    //?} else {
+    /*public static Component ink(Component text, List<ResourceLocation> references) {
+    *///?}
         String raw = text.getString();
         StringBuilder plain = new StringBuilder(raw.length());
         List<Style> styles = new ArrayList<>(raw.length());
@@ -94,10 +118,18 @@ public final class GuideReferences {
     }
 
     /** Marks the first whole-word mention of each referenced item not yet seen in the chapter, longest name first. */
+    //? if >=26.1 {
     private static void mark(String plain, List<Style> styles, List<Identifier> allowed) {
+    //?} else {
+    /*private static void mark(String plain, List<Style> styles, List<ResourceLocation> allowed) {
+    *///?}
         if (allowed.isEmpty()) return;
         List<Alias> aliases = new ArrayList<>();
+        //? if >=26.1 {
         for (Identifier id : allowed) {
+        //?} else {
+        /*for (ResourceLocation id : allowed) {
+        *///?}
             Target target = target(id);
             if (target == null) continue;
             aliases.add(new Alias(fold(target.name().getString()), id));
@@ -141,11 +173,19 @@ public final class GuideReferences {
     }
 
     /** The item behind an id, or null when nothing is registered under it. */
+    //? if >=26.1 {
     public static @Nullable Target target(Identifier id) {
         if (!BuiltInRegistries.ITEM.containsKey(id)) return null;
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(id));
         return new Target(stack, stack.getHoverName());
     }
+    //?} else {
+    /*public static @Nullable Target target(ResourceLocation id) {
+        if (!BuiltInRegistries.ITEM.containsKey(id)) return null;
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+        return new Target(stack, stack.getHoverName());
+    }
+    *///?}
 
     /** The referenced words of one wrapped line, with their position in pixels. */
     public static List<Span> spans(Font font, FormattedCharSequence line) {
@@ -157,14 +197,22 @@ public final class GuideReferences {
             String insertion = style.getInsertion();
             String id = insertion != null && insertion.startsWith(PREFIX) ? insertion.substring(PREFIX.length()) : null;
             if (!Objects.equals(id, current[0])) {
+                //? if >=26.1 {
                 if (current[0] != null) out.add(new Span(start[0], x[0], Identifier.parse(current[0])));
+                //?} else {
+                /*if (current[0] != null) out.add(new Span(start[0], x[0], ResourceLocation.parse(current[0])));
+                *///?}
                 current[0] = id;
                 start[0] = x[0];
             }
             x[0] += font.width(FormattedCharSequence.codepoint(codePoint, style));
             return true;
         });
+        //? if >=26.1 {
         if (current[0] != null) out.add(new Span(start[0], x[0], Identifier.parse(current[0])));
+        //?} else {
+        /*if (current[0] != null) out.add(new Span(start[0], x[0], ResourceLocation.parse(current[0])));
+        *///?}
         return out;
     }
 }

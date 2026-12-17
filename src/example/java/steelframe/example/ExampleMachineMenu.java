@@ -39,7 +39,18 @@ public final class ExampleMachineMenu extends AbstractContainerMenu {
         this.machine = machine;
         this.data = data;
         this.access = ContainerLevelAccess.create(inventory.player.level(), pos);
+        //? if >=26.1 {
         addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+        //?} else {
+        /*for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
+        }
+        *///?}
         addDataSlots(data);
     }
 

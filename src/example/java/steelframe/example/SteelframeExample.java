@@ -35,16 +35,25 @@ public final class SteelframeExample {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
 
     public static final DeferredBlock<ExampleMachineBlock> MACHINE = BLOCKS.registerBlock("example_machine",
+            //? if >=26.1 {
             ExampleMachineBlock::new, () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(3.0F, 6.0F).sound(SoundType.METAL));
+            //?} else {
+            /*ExampleMachineBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(3.0F, 6.0F).sound(SoundType.METAL));
+            *///?}
     public static final DeferredItem<BlockItem> MACHINE_ITEM = ITEMS.registerSimpleBlockItem(MACHINE);
-    public static final net.minecraft.resources.Identifier GUIDE_ID =
-            net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "guide");
+    /** The example guide's id, {@code "namespace:path"}: the same on every supported Minecraft version. */
+    public static final String GUIDE_ID = MOD_ID + ":guide";
     public static final DeferredItem<steelframe.api.guide.GuideBookItem> GUIDE = ITEMS.registerItem("example_guide",
             props -> new steelframe.api.guide.GuideBookItem(props.stacksTo(1), GUIDE_ID));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ExampleMachineBlockEntity>> MACHINE_ENTITY =
             BLOCK_ENTITIES.register("example_machine",
+                    //? if >=26.1 {
                     () -> new BlockEntityType<>(ExampleMachineBlockEntity::new, MACHINE.get()));
+                    //?} else {
+                    /*() -> BlockEntityType.Builder.of(ExampleMachineBlockEntity::new, MACHINE.get()).build(null));
+                    *///?}
     public static final DeferredHolder<MenuType<?>, MenuType<ExampleMachineMenu>> MACHINE_MENU =
             MENUS.register("example_machine", () -> IMenuTypeExtension.create(ExampleMachineMenu::new));
 

@@ -1,5 +1,6 @@
 package steelframe.impl.paint;
 
+//? if >=26.1 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 //? if >=26.3 {
@@ -29,6 +30,27 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
+//?} else {
+/*import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
+import steelframe.api.Steelframe;
+*///?}
 
 /**
  * How Steelframe Lib puts its rectangles and text on screen (origin: Dimensional Flux {@code SteelframePaint}, by the
@@ -37,10 +59,12 @@ import org.jspecify.annotations.Nullable;
  * Mods that recolor screens usually hook those methods, swap those shaders or tint them with the color modulator; the
  * Steelframe screens have their own light and dark looks, so none of that should reach them. The shaders here draw the
  * exact vertex colors and ignore the color modulator. Elements go in through NeoForge's public
- * {@code submitGuiElementRenderState} and {@code peekScissorStack}, so no reflection is needed.
+ * {@code submitGuiElementRenderState} and {@code peekScissorStack} on 26.x, and dedicated GLSL 150 {@code ShaderInstance}s
+ * on 1.21.1, so no reflection is needed.
  */
 public final class SteelframePaint {
 
+    //? if >=26.1 {
     //? if >=26.3 {
     /*// The game's own GUI pipelines with the Steelframe shaders, which declare their inputs and outputs by location
     // as the game's 26.3 shaders do.
@@ -175,4 +199,107 @@ public final class SteelframePaint {
                     : TextureSetup.singleTextureWithLightmap(renderable.textureView(), sampler);
         }
     }
+    //?} else {
+    /*private static @Nullable ShaderInstance sFillShader;
+    private static @Nullable ShaderInstance sTextShader;
+    private static @Nullable ShaderInstance sTextIntensityShader;
+
+    private static final class Types extends RenderType {
+        private Types(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize,
+                      boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
+            super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setup, clear);
+        }
+
+        private static final RenderType FILL = RenderType.create(
+                "steelframe_fill",
+                DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS,
+                786432,
+                false,
+                true,
+                CompositeState.builder()
+                        .setShaderState(new ShaderStateShard(() -> sFillShader))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .createCompositeState(false));
+    }
+
+    private static final Map<RenderType, RenderType> TEXT_TYPES = new ConcurrentHashMap<>();
+
+    private SteelframePaint() {
+    }
+
+    public static void registerShaders(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Steelframe.id("steelframe_fill"),
+                    DefaultVertexFormat.POSITION_COLOR), shader -> sFillShader = shader);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Steelframe.id("steelframe_text"),
+                    DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP), shader -> sTextShader = shader);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Steelframe.id("steelframe_text_intensity"),
+                    DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP), shader -> sTextIntensityShader = shader);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load Steelframe GUI shaders", e);
+        }
+    }
+
+    /^* Enables scissoring using pose-local coordinates, matching 26.x scissor behavior in translated windows. ^/
+    public static void enableScissor(GuiGraphics g, int x0, int y0, int x1, int y1) {
+        Matrix4f pose = g.pose().last().pose();
+        Vector3f min = pose.transformPosition((float) x0, (float) y0, 0.0F, new Vector3f());
+        Vector3f max = pose.transformPosition((float) x1, (float) y1, 0.0F, new Vector3f());
+        g.enableScissor(Math.round(min.x), Math.round(min.y), Math.round(max.x), Math.round(max.y));
+    }
+
+    /^* A filled rectangle from (x0, y0) to (x1, y1) in any corner order. ^/
+    public static void fill(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
+        if ((color >>> 24) == 0) {
+            return;
+        }
+        g.fill(sFillShader != null ? Types.FILL : RenderType.gui(), x0, y0, x1, y1, color);
+    }
+
+    public static void text(GuiGraphics g, Font font, @Nullable String text, int x, int y, int color, boolean shadow) {
+        if (text != null) {
+            text(g, font, Component.literal(text).getVisualOrderText(), x, y, color, shadow);
+        }
+    }
+
+    public static void text(GuiGraphics g, Font font, Component text, int x, int y, int color, boolean shadow) {
+        text(g, font, text.getVisualOrderText(), x, y, color, shadow);
+    }
+
+    /^* One line of text; a fully transparent color draws nothing, as with the game's own text. ^/
+    public static void text(GuiGraphics g, Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+        if ((color >>> 24) == 0) {
+            return;
+        }
+        MultiBufferSource.BufferSource buffers = g.bufferSource();
+        MultiBufferSource wrapped = type -> buffers.getBuffer(wrapTextType(type));
+        font.drawInBatch(text, (float) x, (float) y, color, shadow, g.pose().last().pose(), wrapped,
+                Font.DisplayMode.NORMAL, 0, 15728880);
+        g.flush();
+    }
+
+    public static void centeredText(GuiGraphics g, Font font, String text, int centerX, int y, int color) {
+        text(g, font, text, centerX - font.width(text) / 2, y, color, true);
+    }
+
+    private static RenderType wrapTextType(RenderType original) {
+        return TEXT_TYPES.computeIfAbsent(original, type -> {
+            boolean flat = type.format() == DefaultVertexFormat.POSITION_COLOR;
+            boolean intensity = !flat && type.toString().contains("intensity");
+            return new RenderType("steelframe_" + type, type.format(), type.mode(), type.bufferSize(),
+                    type.affectsCrumbling(), type.sortOnUpload(),
+                    () -> {
+                        type.setupRenderState();
+                        ShaderInstance shader = flat ? sFillShader : (intensity ? sTextIntensityShader : sTextShader);
+                        if (shader != null) {
+                            RenderSystem.setShader(() -> shader);
+                        }
+                    },
+                    type::clearRenderState) {
+            };
+        });
+    }
+    *///?}
 }

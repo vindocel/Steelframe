@@ -1,7 +1,6 @@
 package steelframe.api.widget;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.input.MouseButtonEvent;
 import org.jspecify.annotations.Nullable;
 import steelframe.api.bind.Bind;
 import steelframe.api.paint.Canvas;
@@ -44,8 +43,8 @@ public final class Toggle extends Widget<Toggle> {
     }
 
     @Override
-    protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
-        return event.button() == InputConstants.MOUSE_BUTTON_LEFT && onActivate();
+    protected boolean onPointerDown(double mouseX, double mouseY, int button, boolean doubleClick) {
+        return button == InputConstants.MOUSE_BUTTON_LEFT && onActivate();
     }
 
     @Override

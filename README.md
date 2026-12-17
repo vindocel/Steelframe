@@ -5,7 +5,7 @@
 
 # Steelframe Lib
 
-A UI library for NeoForge mods on **Minecraft 26.1.2 and 26.3**. Build screens with reusable widgets, side tabs,
+A UI library for NeoForge mods on **Minecraft 1.21.1, 26.1.2, and 26.3**. Build screens with reusable widgets, side tabs,
 and floating windows. Choose the Steelframe style or a plain, vanilla-like style.
 
 ## Install
@@ -14,6 +14,19 @@ Use the JAR for your exact Minecraft version when a mod requires Steelframe Lib.
 server. The first release is a beta.
 
 ## Build with Steelframe Lib
+
+The API is the same on every supported Minecraft version: ids are `"namespace:path"` strings, drawing goes through
+`Canvas`, and input arrives as plain values. A mod's screens, guide and configuration code compile unchanged for
+1.21.1, 26.1.2 and 26.3:
+
+```java
+Guides.register(Guide.builder("yourmod:guide")
+        .book("yourmod:textures/block/guide_book.png")
+        .chapter("start", () -> new ItemStack(YourItems.MACHINE.get()), chapter -> chapter
+                .text("guide.yourmod.start.welcome", "machine")
+                .crafting("yourmod:machine"))
+        .build());
+```
 
 - [Add the dependency and build your first screen](docs/getting-started.md).
 - [Browse the documentation](docs/README.md) for pinnable windows, scrolling lists, charts, config screens,

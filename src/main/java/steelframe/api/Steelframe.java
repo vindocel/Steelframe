@@ -1,7 +1,12 @@
 package steelframe.api;
 
 import java.util.List;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
+import steelframe.impl.Ids;
 import steelframe.impl.Registrations;
 
 /**
@@ -16,6 +21,7 @@ public final class Steelframe {
     private Steelframe() {
     }
 
+    //? if >=26.1 {
     /**
      * A resource location in the library's namespace.
      *
@@ -36,6 +42,27 @@ public final class Steelframe {
      */
     public static void protectTextures(Identifier... textures) {
         Registrations.protectTextures(List.of(textures));
+    }
+    //?} else {
+    /*public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    public static void protectTextures(ResourceLocation... textures) {
+        Registrations.protectTextures(List.of(textures));
+    }
+    *///?}
+
+    /**
+     * Protects textures of a mod from resource packs and recoloring mods, as the other {@code protectTextures}, with
+     * each texture written as {@code "namespace:path"} (such as {@code "mymod:textures/gui/icons/fuel.png"}). The same
+     * call works on every supported Minecraft version.
+     *
+     * @param textures full texture locations as {@code "namespace:path"}
+     * @throws IllegalArgumentException when a text is not a valid {@code "namespace:path"}
+     */
+    public static void protectTextures(String... textures) {
+        Registrations.protectTextures(java.util.Arrays.stream(textures).map(Ids::parse).toList());
     }
 
     /**

@@ -5,7 +5,11 @@ import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import steelframe.api.icon.Icon;
 
 /**
@@ -14,7 +18,11 @@ import steelframe.api.icon.Icon;
  */
 public final class IconBounds {
 
+    //? if >=26.1 {
     private static final Map<Identifier, int[]> CACHE = new ConcurrentHashMap<>();
+    //?} else {
+    /*private static final Map<ResourceLocation, int[]> CACHE = new ConcurrentHashMap<>();
+    *///?}
 
     private IconBounds() {
     }
@@ -35,7 +43,12 @@ public final class IconBounds {
             int x0 = image.getWidth(), y0 = image.getHeight(), x1 = -1, y1 = -1;
             for (int y = 0; y < image.getHeight(); y++) {
                 for (int x = 0; x < image.getWidth(); x++) {
-                    if ((image.getPixel(x, y) >>> 24) != 0) {
+                    //? if >=26.1 {
+                    int pixel = image.getPixel(x, y);
+                    //?} else {
+                    /*int pixel = image.getPixelRGBA(x, y);
+                    *///?}
+                    if ((pixel >>> 24) != 0) {
                         x0 = Math.min(x0, x);
                         y0 = Math.min(y0, y);
                         x1 = Math.max(x1, x);

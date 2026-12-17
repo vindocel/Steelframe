@@ -1,8 +1,13 @@
 package steelframe.api.widget;
 
 import java.util.function.DoubleSupplier;
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+import net.minecraft.resources.ResourceLocation;
+*///?}
 import steelframe.api.Steelframe;
 import steelframe.api.paint.Canvas;
 import steelframe.api.style.Style;
@@ -16,11 +21,19 @@ import steelframe.api.style.Style;
  */
 public final class EnergyGauge extends Widget<EnergyGauge> {
 
+    //? if >=26.1 {
     private static final Identifier EMPTY = Steelframe.id("textures/gui/gauge/energy_empty.png");
     private static final Identifier SHIMMER = Steelframe.id("textures/gui/gauge/energy_shimmer_sheet.png");
     private static final Identifier SHIMMER_NEUTRAL = Steelframe.id("textures/gui/gauge/energy_shimmer_sheet_neutral.png");
     /** Textures of the gauge, protected from resource packs by the library. */
     public static final Identifier[] TEXTURES = {EMPTY, SHIMMER, SHIMMER_NEUTRAL};
+    //?} else {
+    /*private static final ResourceLocation EMPTY = Steelframe.id("textures/gui/gauge/energy_empty.png");
+    private static final ResourceLocation SHIMMER = Steelframe.id("textures/gui/gauge/energy_shimmer_sheet.png");
+    private static final ResourceLocation SHIMMER_NEUTRAL = Steelframe.id("textures/gui/gauge/energy_shimmer_sheet_neutral.png");
+    /^* Textures of the gauge, protected from resource packs by the library. ^/
+    public static final ResourceLocation[] TEXTURES = {EMPTY, SHIMMER, SHIMMER_NEUTRAL};
+    *///?}
 
     private static final int TEXTURE_WIDTH = 14, FRAME_HEIGHT = 72, BORDER = 3, FILL_WIDTH = 8, FILL_HEIGHT = 66;
     private static final int FRAMES = 42;
@@ -77,7 +90,11 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
         int filled = (int) Math.round(area * safe);
         if (filled > 0) {
             int frame = (int) ((Util.getMillis() / FRAME_MS) % FRAMES);
+            //? if >=26.1 {
             Identifier sheet = accent ? SHIMMER_NEUTRAL : SHIMMER;
+            //?} else {
+            /*ResourceLocation sheet = accent ? SHIMMER_NEUTRAL : SHIMMER;
+            *///?}
             int fillTint = accent ? c.accentAt(x).hover() : 0xFFFFFFFF;
             c.texture(sheet, x + BORDER, y + BORDER + area - filled, w - 2 * BORDER, filled,
                     0, frame * FILL_HEIGHT + FILL_HEIGHT - filled, FILL_WIDTH, filled, FILL_WIDTH, FILL_HEIGHT * FRAMES,

@@ -2,10 +2,17 @@ package steelframe.impl.config;
 
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
+//?} else {
+/*import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+*///?}
 import steelframe.api.paint.Canvas;
 import steelframe.api.theme.Theme;
 import steelframe.impl.paint.SteelframePaint;
@@ -54,7 +61,11 @@ public final class ConfigWidgets {
         }
 
         @Override
+        //? if >=26.1 {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        //?} else {
+        /*protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        *///?}
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             SteelframePaint.fill(g, x, y, x + w, y + h, 0xFF000000);
             SteelframePaint.fill(g, x + 1, y + 1, x + w - 1, y + h - 1, !active ? 0x88303030
@@ -86,7 +97,11 @@ public final class ConfigWidgets {
         }
 
         @Override
+        //? if >=26.1 {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        //?} else {
+        /*protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        *///?}
             boolean current = value.getAsBoolean();
             long now = Util.getMillis();
             float progress = Math.min(1, (now - changed) / 140F);

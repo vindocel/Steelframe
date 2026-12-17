@@ -3,9 +3,11 @@ package steelframe.api.widget;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+//? if >=26.1 {
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -69,8 +71,13 @@ public final class Field extends Widget<Field> {
     /** Shows the value as dots (a password); editing works as usual. */
     public Field masked() {
         masked = true;
+        //? if >=26.1 {
         box.addFormatter((text, cursor) -> net.minecraft.util.FormattedCharSequence.forward("\u2022".repeat(text.length()),
                 net.minecraft.network.chat.Style.EMPTY));
+        //?} else {
+        /*box.setFormatter((text, cursor) -> net.minecraft.util.FormattedCharSequence.forward("\u2022".repeat(text.length()),
+                net.minecraft.network.chat.Style.EMPTY));
+        *///?}
         return this;
     }
 
@@ -120,7 +127,11 @@ public final class Field extends Widget<Field> {
         box.setTextColorUneditable(style.displayLabel(c));
         if (focused && !state.disabled()) {
             c.clip(textX, y + 1, inner, height - 2,
+                    //? if >=26.1 {
                     () -> box.extractWidgetRenderState(c.graphics(), mouseX, mouseY, 0));
+                    //?} else {
+                    /*() -> box.draw(c.graphics(), mouseX, mouseY));
+                    *///?}
         } else if (box.getValue().isEmpty() && placeholder != null) {
             c.scrollingText(placeholder.getString(), textX, textY, inner, style.displayLabel(c));
         } else {
@@ -128,6 +139,7 @@ public final class Field extends Widget<Field> {
         }
     }
 
+    //? if >=26.1 {
     @Override
     protected boolean onPress(MouseButtonEvent event, boolean doubleClick) {
         box.setFocused(true);
@@ -153,6 +165,33 @@ public final class Field extends Widget<Field> {
     protected boolean onChar(CharacterEvent event) {
         return box.charTyped(event);
     }
+    //?} else {
+    /*@Override
+    protected boolean onPress(double mouseX, double mouseY, int button, boolean doubleClick) {
+        box.setFocused(true);
+        if (box.isMouseOver(mouseX, mouseY)) {
+            box.mouseClicked(mouseX, mouseY, button);
+        } else {
+            box.moveCursorToEnd(false);
+        }
+        return true;
+    }
+
+    @Override
+    protected void onDrag(double mouseX, double mouseY, int button, double dx, double dy) {
+        box.mouseDragged(mouseX, mouseY, button, dx, dy);
+    }
+
+    @Override
+    protected boolean onKey(int keyCode, int scanCode, int modifiers) {
+        return box.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    protected boolean onChar(char codePoint, int modifiers) {
+        return box.charTyped(codePoint, modifiers);
+    }
+    *///?}
 
     @Override
     protected void onFocus(boolean value) {
@@ -170,6 +209,12 @@ public final class Field extends Widget<Field> {
         Box() {
             super(Minecraft.getInstance().font, 0, 0, 100, 9, CommonComponents.EMPTY);
         }
+
+        //? if <26.1 {
+        /*void draw(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY) {
+            renderWidget(graphics, mouseX, mouseY, 0);
+        }
+        *///?}
 
         @Override
         public void insertText(String text) {

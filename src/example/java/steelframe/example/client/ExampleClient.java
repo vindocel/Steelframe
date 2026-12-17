@@ -2,7 +2,6 @@ package steelframe.example.client;
 
 import java.util.Map;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -52,7 +51,8 @@ public final class ExampleClient {
         throw new IllegalArgumentException(Component.translatable("config.steelframe_example.invalid_long").getString());
     }
 
-    private static Identifier preview(String path) {
-        return Identifier.fromNamespaceAndPath(SteelframeExample.MOD_ID, "textures/gui/config/" + path);
+    /** A config preview texture of the example mod, as {@code "namespace:path"}. */
+    private static String preview(String path) {
+        return SteelframeExample.MOD_ID + ":textures/gui/config/" + path;
     }
 }

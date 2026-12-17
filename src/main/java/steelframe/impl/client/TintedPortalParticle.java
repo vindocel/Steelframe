@@ -14,6 +14,7 @@ import net.minecraft.util.RandomSource;
  */
 public record TintedPortalParticle(SpriteSet sprites) implements ParticleProvider<ColorParticleOption> {
 
+    //? if >=26.1 {
     @Override
     public Particle createParticle(ColorParticleOption options, ClientLevel level, double x, double y, double z,
                                    double xd, double yd, double zd, RandomSource random) {
@@ -22,4 +23,21 @@ public record TintedPortalParticle(SpriteSet sprites) implements ParticleProvide
         particle.setColor(options.getRed() * brightness, options.getGreen() * brightness, options.getBlue() * brightness);
         return particle;
     }
+    //?} else {
+    /*@Override
+    public Particle createParticle(ColorParticleOption options, ClientLevel level, double x, double y, double z,
+                                   double xd, double yd, double zd) {
+        ReversePortalParticle particle = new TintedReversePortal(level, x, y, z, xd, yd, zd);
+        particle.pickSprite(sprites);
+        float brightness = level.random.nextFloat() * 0.6F + 0.4F;
+        particle.setColor(options.getRed() * brightness, options.getGreen() * brightness, options.getBlue() * brightness);
+        return particle;
+    }
+
+    private static final class TintedReversePortal extends ReversePortalParticle {
+        TintedReversePortal(ClientLevel level, double x, double y, double z, double xd, double yd, double zd) {
+            super(level, x, y, z, xd, yd, zd);
+        }
+    }
+    *///?}
 }

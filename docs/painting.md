@@ -47,6 +47,11 @@ public final class Radar extends Widget<Radar> {
 
 ## Drawing in a hand-written screen
 
+A hand-written screen overrides the game's own drawing method, whose name and graphics type differ between
+Minecraft versions (`extractBackground(GuiGraphicsExtractor, ...)` on 26.x, `renderBackground(GuiGraphics, ...)` on
+1.21.1). Extend `SteelframeScreen` or `SteelframeContainerScreen` to avoid that; everything you draw through the
+`Canvas` is the same on every version.
+
 ```java
 @Override
 public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
@@ -59,6 +64,6 @@ public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, fl
 
 ## Protected textures
 
-`Steelframe.protectTextures(ids...)` reloads textures straight from the jars after every resource reload, so resource
+`Steelframe.protectTextures("yourmod:textures/gui/fuel.png", ...)` reloads textures straight from the jars after every resource reload, so resource
 packs and recoloring mods never change them. The library's icons and gauges are protected. `Icon.protect()` does the
 same for one icon.
