@@ -705,6 +705,7 @@ public class GuideScreen extends Screen implements GuideContext {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollElement(mouseX, mouseY, scrollY)) return true;
         if (scrollY < 0) {
             turnTo(spread + 1);
         } else if (scrollY > 0) {
@@ -786,6 +787,7 @@ public class GuideScreen extends Screen implements GuideContext {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollElement(mouseX, mouseY, scrollY)) return true;
         if (scrollY < 0) {
             turnTo(spread + 1);
         } else if (scrollY > 0) {
@@ -811,6 +813,27 @@ public class GuideScreen extends Screen implements GuideContext {
         return true;
     }
     *///?}
+
+    /** Offers the wheel to the element under the pointer before it turns the page. */
+    private boolean scrollElement(double mouseX, double mouseY, double amount) {
+        if (turning() || amount == 0) return false;
+        for (int side = 0; side < 2; side++) {
+            int index = 2 * spread + side;
+            int cx = (side == 0 ? leftPageX() : rightPageX()) + PAD_X;
+            int cy = pageY() + PAD_TOP;
+            if (index >= book.pages.size() || mouseX < cx || mouseX >= cx + contentW || mouseY < cy || mouseY >= cy + contentH) {
+                continue;
+            }
+            for (GuideLayout.Placed p : book.pages.get(index).elements()) {
+                int top = cy + p.y();
+                if (mouseY >= top && mouseY < top + p.height()
+                        && p.element().scroll(this, mouseX, mouseY, cx, top, contentW, amount)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /** The screen closed (any way): the book in the hand closes too. */
     @Override

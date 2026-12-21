@@ -5,6 +5,18 @@ migration note.
 
 ## Unreleased
 
+- 3D structures in guides show working machines. `GuideStructure.Builder`: `walls(part, glassPart, glass)`,
+  `wallChoice(GuideWalls)`, `shell(parts...)`, `arms(x, y, z, length, state, part)`, `rotor(axis, x, y, z, rpm,
+  parts...)` (or a predicate), `liquid(fluid, x0, y0, z0, x1, y1, z1)`, `mark(x, y, z, argb)`, `look(Look)` and
+  `id(String)`, with the matching accessors on `GuideStructure` and the `View`, `Look`, `Walls`, `Rotor`, `Liquid` and
+  `Mark` types. `GuideWalls` holds which wall blocks are glass and tells the mod when it changes. `count(part)` follows
+  it. `Guide.Chapter.structure(structure, height)`, `Guides.structureViewer(structure, height)` and
+  `Guides.structureParts(structure)`. `GuideElement.scroll(...)` (a default method that does nothing) receives the wheel.
+- `Guides.highlightPart(structure, part)`: shows one part in the viewer from a list the mod draws itself.
+- `Canvas.hoverAt(int x)` and `Metal.hover()`. Behavior: with the default accent, metals other than `Metal.STEEL` color
+  the hover and focus outline of the controls with the tone of the frame. Steel frames and chosen accents do not change.
+- Behavior: over a 3D structure in a guide the wheel zooms instead of turning the page, the right button moves the
+  structure, and models that connect to their neighbors connect in the whole view and stand alone in a single layer.
 - `Icons.SETTINGS_LARGE` (`16/settings_large`) and `Icons.SIDE_CONFIG_LARGE` (`16/side_config_large`): optional
   16×16 variants of `Icons.SETTINGS` and `Icons.SIDE_CONFIG` whose drawing fills the 14×14 area of a 20×20 tab button.
   The existing icons do not change.

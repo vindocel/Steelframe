@@ -34,11 +34,12 @@ public final class SteelframeStyle implements Style {
     @Override
     public void button(Canvas c, int x, int y, int width, int height, WidgetState state) {
         Accent accent = c.accentAt(x);
-        int outline = state.showsHover() ? accent.hover() : OUTLINE;
-        c.fillChrome(x, y, x + width, y + 1, outline);
-        c.fillChrome(x, y + height - 1, x + width, y + height, outline);
-        c.fillChrome(x, y + 1, x + 1, y + height - 1, outline);
-        c.fillChrome(x + width - 1, y + 1, x + width, y + height - 1, outline);
+        boolean over = state.showsHover();
+        int outline = over ? c.hoverAt(x) : OUTLINE;
+        edge(c, x, y, x + width, y + 1, outline, over);
+        edge(c, x, y + height - 1, x + width, y + height, outline, over);
+        edge(c, x, y + 1, x + 1, y + height - 1, outline, over);
+        edge(c, x + width - 1, y + 1, x + width, y + height - 1, outline, over);
         int border = state.disabled() ? BORDER_DISABLED : BORDER;
         int lit = state.showsPress() ? BORDER_PRESSED : border;
         c.fillChrome(x + 1, y + 1, x + width - 1, y + 2, lit);
@@ -73,7 +74,7 @@ public final class SteelframeStyle implements Style {
         if (!state.showsFocus()) {
             return;
         }
-        int ring = (c.accentAt(x).hover() & 0x00FFFFFF) | 0x99000000;
+        int ring = (c.hoverAt(x) & 0x00FFFFFF) | 0x99000000;
         c.fill(x - 1, y - 1, x + width + 1, y, ring);
         c.fill(x - 1, y + height, x + width + 1, y + height + 1, ring);
         c.fill(x - 1, y, x, y + height, ring);
@@ -86,7 +87,7 @@ public final class SteelframeStyle implements Style {
     public void toggle(Canvas c, int x, int y, WidgetState state, @Nullable StatusColor status) {
         Accent accent = c.accentAt(x);
         int w = Metrics.SWITCH_WIDTH, h = Metrics.SWITCH_HEIGHT;
-        track(c, x, y, w, h, state, accent);
+        track(c, x, y, w, h, state);
         if (state.active()) {
             int top = status != null ? status.switchTop : accent.litTop();
             int fill = status != null ? status.switchFill : accent.fill();
@@ -104,7 +105,7 @@ public final class SteelframeStyle implements Style {
                          int hoveredCell, WidgetState state) {
         Accent accent = c.accentAt(x);
         int width = Metrics.selectorWidth(cells, height), pitch = Metrics.selectorPitch(height), cellW = pitch - 2;
-        track(c, x, y, width, height, state, accent);
+        track(c, x, y, width, height, state);
         for (int i = 0; i < cells; i++) {
             int cx = x + 3 + pitch * i;
             int dy = state.showsPress() && i == hoveredCell ? 1 : 0;
@@ -127,18 +128,19 @@ public final class SteelframeStyle implements Style {
                 fill = accent.fill();
                 left = 0xFF000000 | ColorMath.mix(top, fill, 0.5f);
             }
-            if (i == hoveredCell && state.showsHover() && i != selected) {
-                top = accent.hover();
+            boolean over = i == hoveredCell && state.showsHover() && i != selected;
+            if (over) {
+                top = c.hoverAt(x);
             }
             c.fillChrome(cx + 1, y + 4 + dy, cx + cellW - 1, y + height - 4 + dy, fill);
-            c.fillChrome(cx + 1, y + 4 + dy, cx + cellW - 1, y + 5 + dy, top);
+            edge(c, cx + 1, y + 4 + dy, cx + cellW - 1, y + 5 + dy, top, over);
             c.fillChrome(cx + 1, y + 5 + dy, cx + 2, y + height - 5 + dy, left);
         }
         focusRing(c, x, y, width, height, state);
     }
 
-    private void track(Canvas c, int x, int y, int width, int height, WidgetState state, Accent accent) {
-        c.fillChrome(x, y, x + width, y + height, state.showsHover() ? accent.hover() : TOGGLE_OUTLINE);
+    private void track(Canvas c, int x, int y, int width, int height, WidgetState state) {
+        edge(c, x, y, x + width, y + height, state.showsHover() ? c.hoverAt(x) : TOGGLE_OUTLINE, state.showsHover());
         c.fillChrome(x + 1, y + 1, x + width - 1, y + height - 1, state.disabled() ? BORDER_DISABLED : BORDER);
         c.fillChrome(x + 2, y + 2, x + width - 2, y + height - 2, TOGGLE_INSET);
         c.fillChrome(x + 3, y + 3, x + width - 3, y + height - 3, TOGGLE_TRACK);
@@ -181,8 +183,8 @@ public final class SteelframeStyle implements Style {
         // the outline, then the 8-wide knob inside it, as on the slider
         int kx = x + 1, ky = y + 1, kh = height - 2;
         boolean off = state.disabled();
-        c.fillChrome(x, y, x + SLIDER_KNOB_WIDTH, y + height,
-                state.showsHover() ? c.accentAt(x).hover() : TOGGLE_OUTLINE);
+        edge(c, x, y, x + SLIDER_KNOB_WIDTH, y + height,
+                state.showsHover() ? c.hoverAt(x) : TOGGLE_OUTLINE, state.showsHover());
         c.fillChrome(kx, ky, kx + 8, ky + kh, off ? KNOB_FILL_DISABLED : KNOB_FILL);
         c.fillChrome(kx + 1, ky, kx + 7, ky + 1, off ? KNOB_TOP_DISABLED : KNOB_TOP);
         if (!state.showsPress()) {
@@ -197,13 +199,12 @@ public final class SteelframeStyle implements Style {
     @Override
     public void field(Canvas c, int x, int y, int width, int height, WidgetState state) {
         c.steelframeGlass(x, y, width, height);
-        Accent accent = c.accentAt(x);
         if (state.disabled()) {
             c.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x55000000);
         } else if (state.focused()) {
-            c.frame(x, y, width, height, accent.hover());
+            c.frame(x, y, width, height, c.hoverAt(x));
         } else if (state.hovered()) {
-            int half = (accent.hover() & 0x00FFFFFF) | 0x80000000;
+            int half = (c.hoverAt(x) & 0x00FFFFFF) | 0x80000000;
             c.fill(x + 1, y + height - 1, x + width - 1, y + height, half);
             c.fill(x + width - 1, y + 1, x + width, y + height - 1, half);
         }
@@ -228,11 +229,20 @@ public final class SteelframeStyle implements Style {
     @Override
     public void listRow(Canvas c, int x, int y, int width, int height, int argb, WidgetState state) {
         int rgb = argb & 0xFFFFFF;
-        int wash = state.showsPress() ? 0x55000000 | (c.accentAt(x).hover() & 0xFFFFFF)
+        int wash = state.showsPress() ? 0x55000000 | (c.hoverAt(x) & 0xFFFFFF)
                 : (state.showsHover() ? 0x55000000 : 0x33000000) | rgb;
         c.fill(x, y, x + width, y + height, wash);
-        c.frame(x, y, width, height, state.active() ? c.accentAt(x).hover() : 0xFF000000 | rgb);
+        c.frame(x, y, width, height, state.active() ? c.hoverAt(x) : 0xFF000000 | rgb);
         focusRing(c, x, y, width, height, state);
+    }
+
+    /**
+     * Part of an outline. While hovered in the color of a metal it is painted as it is: the dark look darkens neutral
+     * colors, and a grey outline would disappear into the button.
+     */
+    private static void edge(Canvas c, int x0, int y0, int x1, int y1, int argb, boolean hover) {
+        if (hover && argb != c.accentAt(x0).hover()) c.fill(x0, y0, x1, y1, argb);
+        else c.fillChrome(x0, y0, x1, y1, argb);
     }
 
     /** One step darker (HSL lightness - 0.06), for pressed fills. */

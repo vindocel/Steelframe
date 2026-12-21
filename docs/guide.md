@@ -107,6 +107,41 @@ chapter.structure(frame);
 List each position once. The formed view's model must be loaded
 as a standalone model: call `Guides.model("yourmod:block/machine_formed")` in your client entry point.
 
+The reader drags to turn the structure, zooms with the wheel, moves it with the right button and steps through its
+layers. A right click on a button goes back. More of a working machine can be shown, all optional:
+
+```java
+GuideWalls walls = new GuideWalls(true).onChange(this::recalculate); // true: every wall starts as glass
+
+GuideStructure machine = GuideStructure.builder()
+        // ... blocks, as above
+        .walls("walls", "windows", () -> YourBlocks.GLASS.get().defaultBlockState()) // a click switches one wall block
+        .wallChoice(walls)                       // read or change the choice from your code
+        .shell("edges", "ports")                 // adds a button: solid, clear or hidden casing (walls always belong)
+        .arms(3, 2, 3, 2, side -> blade(side), "blades") // blocks to the four sides, each turned its own way
+        .rotor(Direction.Axis.Y, 3, 1, 3, () -> 20, "shaft", "blades") // these parts turn, in turns per minute
+        .liquid(() -> new FluidStack(Fluids.WATER, 1000), 1.0625, 1, 1.0625, 1.9375, 4, 1.9375) // a box, in blocks
+        .mark(0, 1, 3, 0xFF57C75E)               // outlines a block, such as a port
+        .look((view, block, state) -> view.whole() ? connected(view, block, state) : state)
+        .id("yourmod:machine")                   // keeps the reader's view and walls when you build it again
+        .build();
+```
+
+- **Whole view and layers.** The whole view is the working machine: liquids, turning rotors and connected textures. A
+  single layer shows only its blocks, loose, with no liquid and the rotor at rest. Models that connect to their
+  neighbors on their own follow this without any code. For block states, `look` chooses the state to draw:
+  `view.whole()` tells the two apart and `view.at(x, y, z)` reads a neighbor. Leave a state as it is in layers when its
+  shape matters, such as a pipe's direction.
+- **Walls.** Put only the blocks that may be glass in the walls part, so edges and corners stay casing. `count(part)`
+  of the structure and the parts list follow each click at once; `GuideWalls.isGlass(x, y, z)` reads one block.
+- **Liquids.** Boxes that touch join into one body without inner faces. The supplier is read each frame, so the fluid
+  may change; an empty stack draws nothing.
+- **Size and position.** `chapter.structure(structure, height)` sets the viewer's height in GUI pixels. Block
+  positions may start anywhere: the picture is centered on the structure. `Guides.structureViewer(structure, height)`
+  and `Guides.structureParts(structure)` give the two elements separately, for your own page layout.
+- **Your own list.** While the reader points at a row of a list you draw, call `Guides.highlightPart(structure, part)`
+  every frame: the viewer shows only that part, as with the library's parts list, and returns by itself.
+
 ## 2. The book item
 
 Register a `GuideBookItem` with the guide's id:

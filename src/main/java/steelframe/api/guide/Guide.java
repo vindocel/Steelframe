@@ -571,7 +571,14 @@ public final class Guide {
             return this;
         }
 
-                /** Content that takes whole pages, from a left page. */
+        /** The same with a viewer {@code height} pixels tall, buttons included. */
+        public Chapter structure(GuideStructure structure, int height) {
+            content.add(Guides.structureViewer(structure, height));
+            content.add(Guides.structureParts(structure));
+            return this;
+        }
+
+        /** Content that takes whole pages, from a left page. */
         public Chapter spread(GuideSpread spread) {
             content.add(spread);
             return this;

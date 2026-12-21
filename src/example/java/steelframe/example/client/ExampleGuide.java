@@ -6,7 +6,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import steelframe.api.guide.Guide;
 import steelframe.api.guide.GuideStructure;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import steelframe.example.SteelframeExample;
 
 /** The example mod's guide book, built with the library's guide builder. */
@@ -40,6 +45,56 @@ final class ExampleGuide {
                 .build();
     }
 
+    /**
+     * A small working plant of vanilla blocks, with everything the viewer can show: walls that are casing or glass (click
+     * one), bars that connect in the whole view and stand alone in a layer, water in the corners and a turning rotor.
+     */
+    private static GuideStructure plant() {
+        GuideStructure.Builder builder = GuideStructure.builder().id(SteelframeExample.MOD_ID + ":plant");
+        for (int y = 0; y < 5; y++) {
+            for (int z = 0; z < 7; z++) {
+                for (int x = 0; x < 7; x++) {
+                    int edges = (x == 0 || x == 6 ? 1 : 0) + (y == 0 || y == 4 ? 1 : 0) + (z == 0 || z == 6 ? 1 : 0);
+                    if (x == 0 && y == 1 && z == 3) {
+                        builder.block(x, y, z, Blocks.GOLD_BLOCK::defaultBlockState, "port").mark(x, y, z, 0xFF57C75E);
+                    } else if (edges > 0) {
+                        builder.block(x, y, z, Blocks.IRON_BLOCK::defaultBlockState, edges > 1 ? "edges" : "walls");
+                    } else if ((x == 1 || x == 5) && (z == 1 || z == 5) || y == 1 && (z == 1 || z == 5)) {
+                        builder.block(x, y, z, Blocks.IRON_BARS::defaultBlockState, "bars");
+                    }
+                }
+            }
+        }
+        for (int x : new int[]{1, 5}) {
+            for (int z : new int[]{1, 5}) {
+                builder.liquid(() -> new FluidStack(Fluids.WATER, 1000), x + 1 / 16.0, 1, z + 1 / 16.0, x + 15 / 16.0, 3.5, z + 15 / 16.0);
+            }
+        }
+        for (int y = 1; y <= 3; y++) builder.block(3, y, 3, () -> log(Direction.Axis.Y), "shaft");
+        for (int y = 2; y <= 3; y++) builder.arms(3, y, 3, 2, side -> log(side.getAxis()), "blades");
+        String g = "guide.steelframe_example.plant.";
+        for (String part : new String[]{"edges", "walls", "windows", "port", "bars", "shaft", "blades"}) {
+            builder.part(part, Component.translatable(g + part), null);
+        }
+        return builder.walls("walls", "windows", Blocks.GLASS::defaultBlockState)
+                .shell("edges", "port")
+                .rotor(Direction.Axis.Y, 3, 1, 3, () -> 20, "shaft", "blades")
+                .look((view, block, state) -> view.whole() && state.is(Blocks.IRON_BARS) ? connected(view, block, state) : state)
+                .build();
+    }
+
+    private static BlockState log(Direction.Axis axis) {
+        return Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS, axis);
+    }
+
+    /** Bars joined to the bars beside them. */
+    private static BlockState connected(GuideStructure.View view, GuideStructure.Block block, BlockState state) {
+        return state.setValue(BlockStateProperties.NORTH, view.at(block.x(), block.y(), block.z() - 1).is(Blocks.IRON_BARS))
+                .setValue(BlockStateProperties.SOUTH, view.at(block.x(), block.y(), block.z() + 1).is(Blocks.IRON_BARS))
+                .setValue(BlockStateProperties.WEST, view.at(block.x() - 1, block.y(), block.z()).is(Blocks.IRON_BARS))
+                .setValue(BlockStateProperties.EAST, view.at(block.x() + 1, block.y(), block.z()).is(Blocks.IRON_BARS));
+    }
+
     /** The formed view's model, loaded as a standalone model ({@code "namespace:path"}). */
     static final String FORMED = SteelframeExample.MOD_ID + ":block/example_machine";
 
@@ -65,7 +120,9 @@ final class ExampleGuide {
                         .warning(g + "warning", g + "screen.warning"))
                 .chapter("structure", () -> new ItemStack(Items.IRON_BLOCK), chapter -> chapter
                         .text(g + "structure.intro")
-                        .structure(structure()))
+                        .structure(structure())
+                        .text(g + "plant.intro")
+                        .structure(plant()))
                 .chapter("modes", () -> new ItemStack(Items.CLOCK), chapter -> chapter
                         .text(g + "modes.intro")
                         .table(List.of(Component.translatable(g + "modes.mode"), Component.translatable(g + "modes.gain")),

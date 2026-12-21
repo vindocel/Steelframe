@@ -51,6 +51,7 @@ import steelframe.api.widget.Slider;
 import steelframe.api.widget.Toggle;
 import steelframe.api.widget.Viewport;
 import steelframe.impl.guide.StructureRenderer;
+import steelframe.impl.guide.StructureViewer;
 
 /**
  * The Showcase sample machine: a container screen built only with the screen builder, as a mod would build one. Home
@@ -320,16 +321,14 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
                         c.glass(frame.x(), frame.y(), frame.width(), frame.height());
                         var box = frame.screenBounds();
                         int panX = (int) transform[0], panY = (int) transform[1];
+                        var scene = StructureViewer.scene(VIEW_MODEL, (float) transform[2], 25, (float) (12 * transform[3]));
                         //? if >=26.1 {
-                        c.graphics().submitPictureInPictureRenderState(new StructureRenderer.State(VIEW_MODEL,
-                                false, 0, null, (float) transform[2], 25,
+                        c.graphics().submitPictureInPictureRenderState(new StructureRenderer.State(scene,
                                 box.left() + panX, box.top() + panY, box.right() + panX, box.bottom() + panY,
-                                (float) (12 * transform[3]), c.graphics().peekScissorStack()));
+                                c.graphics().peekScissorStack()));
                         //?} else {
-                        /*StructureRenderer.render(c, VIEW_MODEL, false, 0, null, (float) transform[2], 25,
-                                frame.x() + 1 + panX, frame.y() + 1 + panY,
-                                frame.x() + frame.width() - 1 + panX, frame.y() + frame.height() - 1 + panY,
-                                (float) (12 * transform[3]));
+                        /*StructureRenderer.render(c, scene, frame.x() + 1 + panX, frame.y() + 1 + panY,
+                                frame.x() + frame.width() - 1 + panX, frame.y() + frame.height() - 1 + panY);
                         *///?}
                     }).onPointerPress((mouseX, mouseY, button, twice) -> {
                         notice.clear();

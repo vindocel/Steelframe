@@ -128,13 +128,13 @@ public final class ColorSwatches extends Widget<ColorSwatches> {
             } else if (i == chosen) {
                 c.frame(sx - 1, sy - 1, SWATCH + 2, SWATCH + 2, 0xFFFFFFFF);
             } else if (i == hovered) {
-                c.frame(sx - 1, sy - 1, SWATCH + 2, SWATCH + 2, c.accentAt(sx).hover());
+                c.frame(sx - 1, sy - 1, SWATCH + 2, SWATCH + 2, c.hoverAt(sx));
             }
         }
         if (state.showsFocus() && chosen < 0) style.focusRing(c, x, y, width, height, state);
         if (state.showsFocus() && chosen >= 0) {
             int sx = x + chosen % perRow * STEP_X, sy = y + chosen / perRow * STEP_Y;
-            c.frame(sx - 2, sy - 2, SWATCH + 4, SWATCH + 4, c.accentAt(sx).hover());
+            c.frame(sx - 2, sy - 2, SWATCH + 4, SWATCH + 4, c.hoverAt(sx));
         }
     }
 

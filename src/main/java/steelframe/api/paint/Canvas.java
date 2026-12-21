@@ -145,6 +145,16 @@ public final class Canvas {
         return split != null && x >= splitX ? split : theme.accent();
     }
 
+    /**
+     * Outline of the component under the mouse at screen column {@code x}, also used for focus: the light shade of the
+     * accent. On a metal with its own tones (every one but {@link Metal#STEEL}) with the default accent, it is the color
+     * of the frame ({@link Metal#hover}); an accent you choose always wins.
+     */
+    public int hoverAt(int x) {
+        Accent accent = accentAt(x);
+        return accent.rgb() < 0 && !theme.metal().followsAccent() ? theme.metal().hover() : accent.hover();
+    }
+
     // ---- primitives ------------------------------------------------------------------------------------------------
 
     /** A rectangle from (x0, y0) to (x1, y1) in exactly {@code argb}, in any corner order. */
@@ -709,7 +719,9 @@ public final class Canvas {
 
     /** A sunken dark field, with light edges at the bottom and right like a vanilla text box; accent edge when focused. */
     public void field(int x, int y, int width, int height, boolean focused) {
-        fillChrome(x - 1, y - 1, x + width + 1, y + height + 1, focused ? accentAt(x).hover() : FIELD_LIGHT);
+        int edge = focused ? hoverAt(x) : FIELD_LIGHT;
+        if (focused && edge != accentAt(x).hover()) fill(x - 1, y - 1, x + width + 1, y + height + 1, edge);
+        else fillChrome(x - 1, y - 1, x + width + 1, y + height + 1, edge);
         fillChrome(x - 1, y - 1, x + width, y, FIELD_SHADOW);
         fillChrome(x - 1, y - 1, x, y + height, FIELD_SHADOW);
         fillChrome(x, y, x + width, y + height, FIELD_FILL);

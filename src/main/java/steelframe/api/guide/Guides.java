@@ -118,6 +118,28 @@ public final class Guides {
     }
 
     /**
+     * The 3D viewer of a structure alone, {@code height} pixels tall with its buttons (0 for the usual height), to place
+     * in a {@link GuideSpread} or inside an element of your own.
+     */
+    public static GuideElement structureViewer(GuideStructure structure, int height) {
+        return steelframe.impl.guide.StructureViewer.viewer(structure, height);
+    }
+
+    /** The parts list of a structure alone: each part with its item and how many blocks it has now. */
+    public static GuideElement structureParts(GuideStructure structure) {
+        return steelframe.impl.guide.StructureViewer.partList(structure);
+    }
+
+    /**
+     * Shows only the part {@code part} in the viewer of {@code structure}, as hovering a row of its parts list does. Call
+     * it every frame while the reader points at a row of your own list; the whole structure comes back by itself right
+     * after the last call. An id the structure does not have changes nothing.
+     */
+    public static void highlightPart(GuideStructure structure, String part) {
+        steelframe.impl.guide.StructureViewer.highlight(structure, part);
+    }
+
+    /**
      * Opens the guide {@code "namespace:path"} (the book in the hand opens behind it). The same call works on every
      * supported Minecraft version.
      */

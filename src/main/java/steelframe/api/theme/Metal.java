@@ -1,5 +1,7 @@
 package steelframe.api.theme;
 
+import steelframe.impl.paint.ColorMath;
+
 /**
  * The metal of the band around a Steelframe panel and of its side-tab ears: ten tones, from the dark outline to the
  * rivets. {@link #STEEL} is the blue-grey steel and is the only metal that takes the shade of the screen's
@@ -42,5 +44,13 @@ public record Metal(int outline, int lightTop, int lightSide, int shade, int bod
     /** Whether the band takes the shade of the screen accent (only {@link #STEEL}). */
     public boolean followsAccent() {
         return this.equals(STEEL);
+    }
+
+    /**
+     * Outline of the component under the mouse on a screen of this metal: the tone of the band in the light shade an
+     * accent uses for it (opaque). {@link steelframe.api.paint.Canvas#hoverAt} says when it applies.
+     */
+    public int hover() {
+        return ColorMath.withLightness(body, 0.58f);
     }
 }

@@ -34,6 +34,10 @@ your mod keeps its settings and pass it in the theme.
 `CYAN`, `GREEN`, `YELLOW`, `BLUE`, `SILVER`) lights a switch or a selector cell when the choice means a status
 rather than "selected".
 
+With the default accent, a metal other than the steel also colors the outline of what is under the mouse or focused, so
+the controls match the frame while buttons keep their slate fill. Choose an accent and the outline takes the accent.
+`Canvas.hoverAt(x)` gives your own painting the same color.
+
 ### Readable text
 
 `theme.readable(color)` keeps any color readable on the panel of the look; `theme.text()`, `textMuted()`,

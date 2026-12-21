@@ -75,6 +75,14 @@ public interface GuideElement {
         return false;
     }
 
+    /**
+     * The wheel turned over the element (x, y: its top-left corner), {@code amount} above 0 away from the reader; true
+     * when used. Otherwise the wheel turns the page.
+     */
+    default boolean scroll(GuideContext guide, double mouseX, double mouseY, int x, int y, int width, double amount) {
+        return false;
+    }
+
     /** The button of a click this element handled was released. */
     default void release() {
     }
