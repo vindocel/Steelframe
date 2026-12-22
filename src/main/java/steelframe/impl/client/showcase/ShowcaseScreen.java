@@ -54,7 +54,7 @@ public final class ShowcaseScreen extends Screen {
     private static final String[] PAGES = {"paint", "widgets", "icons"};
 
     /** The page settings, kept while the game runs. */
-    private static boolean sDark;
+    private static boolean sDark, sFixedMetal;
     private static int sAccent, sSplit = -1, sMetal, sPage = 1, sStyle, sCustomAccent = -1;
     // live sample values of the Widgets page
     private static final Bind<Boolean> ON = Bind.holder(true);
@@ -111,7 +111,7 @@ public final class ShowcaseScreen extends Screen {
     /** The theme the page settings describe. */
     public static Theme theme() {
         Theme theme = sDark ? Theme.DARK : Theme.LIGHT;
-        theme = theme.withAccent(accentColor()).withMetal(METALS.get(sMetal));
+        theme = theme.withAccent(accentColor()).withMetal(METALS.get(sMetal)).withFixedMetal(sFixedMetal);
         return sSplit < 0 ? theme : theme.withSplit(Accent.of(ACCENTS[sSplit]));
     }
 
@@ -136,6 +136,8 @@ public final class ShowcaseScreen extends Screen {
         if (sPage == 0) paintPageWidgets();
         else if (sPage == 1) widgetsPage();
         host.add(Button.text(CommonComponents.GUI_DONE, this::onClose).size(100, 20).at(width / 2 - 50, height - 26));
+        host.add(Cycle.of(Bind.of(() -> sFixedMetal ? 1 : 0, v -> sFixedMetal = v == 1), t("frame.darkens"), t("frame.fixed"))
+                .tooltip(t("frame.tip")).size(110, 20).at(width / 2 - 166, height - 26));
         host.add(Button.text(t("sample"), SampleMachineScreen::open).withIcon(Icons.MACHINES).size(110, 20)
                 .disabledWhen(() -> minecraft == null || minecraft.player == null, t("sample.needs_world"))
                 .at(width / 2 + 56, height - 26));

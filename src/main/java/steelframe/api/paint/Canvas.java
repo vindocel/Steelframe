@@ -64,7 +64,7 @@ public final class Canvas {
     private Style style = Styles.STEELFRAME;
     /** Accent of the band being drawn (the split accent on the right half). */
     private Accent bandAccent;
-    /** Columns a chrome fill is kept within, so each half of a split window takes its own color. */
+    /** Columns a chrome or metal fill is kept within, so each half of a split window takes its own color. */
     private int clipX0 = Integer.MIN_VALUE, clipX1 = Integer.MAX_VALUE;
     /** Width of the ear being drawn. */
     private int earWidth = EAR;
@@ -164,8 +164,17 @@ public final class Canvas {
 
     /** A rectangle in a neutral chrome color: unchanged in the light look, darkened in the dark one. */
     public void fillChrome(int x0, int y0, int x1, int y1, int argb) {
+        fillClipped(x0, y0, x1, y1, theme.chrome(argb));
+    }
+
+    /** A rectangle of the band or an ear: a chrome color, unless the theme keeps the metal as it is in both looks. */
+    private void fillMetal(int x0, int y0, int x1, int y1, int argb) {
+        fillClipped(x0, y0, x1, y1, theme.fixedMetal() ? argb : theme.chrome(argb));
+    }
+
+    private void fillClipped(int x0, int y0, int x1, int y1, int argb) {
         int left = Math.max(x0, clipX0), right = Math.min(x1, clipX1);
-        if (right > left) SteelframePaint.fill(graphics, left, y0, right, y1, theme.chrome(argb));
+        if (right > left) SteelframePaint.fill(graphics, left, y0, right, y1, argb);
     }
 
     /** One pixel in exactly {@code argb}. */
@@ -526,28 +535,28 @@ public final class Canvas {
         fillChrome(x0 + 2, y1, x1 - 2, y1 + 1, SHADOW);
         fillChrome(x0 + 3, y1 + 1, x1 - 3, y1 + 2, SHADOW);
         int outline = band(m.outline());
-        fillChrome(x0 + 2, y0, x1 - 2, y0 + 1, outline);
-        fillChrome(x0 + 2, y1 - 1, x1 - 2, y1, outline);
-        fillChrome(x0, y0 + 2, x0 + 1, y1 - 2, outline);
-        fillChrome(x1 - 1, y0 + 2, x1, y1 - 2, outline);
-        chromePixel(x0 + 1, y0 + 1, outline);
-        chromePixel(x1 - 2, y0 + 1, outline);
-        chromePixel(x0 + 1, y1 - 2, outline);
-        chromePixel(x1 - 2, y1 - 2, outline);
-        fillChrome(x0 + 2, y0 + 1, x1 - 2, y0 + 2, band(m.lightTop()));
-        fillChrome(x0 + 1, y0 + 2, x0 + 2, y1 - 2, band(m.lightSide()));
-        fillChrome(x0 + 2, y1 - 2, x1 - 2, y1 - 1, band(m.shade()));
-        fillChrome(x1 - 2, y0 + 2, x1 - 1, y1 - 2, band(m.shade()));
-        fillChrome(x0 + 2, y0 + 2, x1 - 2, y1 - 2, band(m.body()));
+        fillMetal(x0 + 2, y0, x1 - 2, y0 + 1, outline);
+        fillMetal(x0 + 2, y1 - 1, x1 - 2, y1, outline);
+        fillMetal(x0, y0 + 2, x0 + 1, y1 - 2, outline);
+        fillMetal(x1 - 1, y0 + 2, x1, y1 - 2, outline);
+        metalPixel(x0 + 1, y0 + 1, outline);
+        metalPixel(x1 - 2, y0 + 1, outline);
+        metalPixel(x0 + 1, y1 - 2, outline);
+        metalPixel(x1 - 2, y1 - 2, outline);
+        fillMetal(x0 + 2, y0 + 1, x1 - 2, y0 + 2, band(m.lightTop()));
+        fillMetal(x0 + 1, y0 + 2, x0 + 2, y1 - 2, band(m.lightSide()));
+        fillMetal(x0 + 2, y1 - 2, x1 - 2, y1 - 1, band(m.shade()));
+        fillMetal(x1 - 2, y0 + 2, x1 - 1, y1 - 2, band(m.shade()));
+        fillMetal(x0 + 2, y0 + 2, x1 - 2, y1 - 2, band(m.body()));
         rivet(x0 + 2, y0 + 2);
         rivet(x1 - 4, y0 + 2);
         rivet(x0 + 2, y1 - 4);
         rivet(x1 - 4, y1 - 4);
         fillChrome(x, y, x + width, y + height, Theme.PANEL);
-        fillChrome(x, y, x + width, y + 1, band(m.inner()));
-        fillChrome(x, y, x + 1, y + height, band(m.inner()));
-        fillChrome(x, y + height - 1, x + width, y + height, band(m.innerLight()));
-        fillChrome(x + width - 1, y + 1, x + width, y + height, band(m.innerLight()));
+        fillMetal(x, y, x + width, y + 1, band(m.inner()));
+        fillMetal(x, y, x + 1, y + height, band(m.inner()));
+        fillMetal(x, y + height - 1, x + width, y + height, band(m.innerLight()));
+        fillMetal(x + width - 1, y + 1, x + width, y + height, band(m.innerLight()));
     }
 
     /**
@@ -745,33 +754,33 @@ public final class Canvas {
         return theme.metal().followsAccent() ? bandAccent.band(tone) : tone;
     }
 
-    private void chromePixel(int x, int y, int argb) {
-        fillChrome(x, y, x + 1, y + 1, argb);
+    private void metalPixel(int x, int y, int argb) {
+        fillMetal(x, y, x + 1, y + 1, argb);
     }
 
     private void rivet(int x, int y) {
         Metal m = theme.metal();
-        chromePixel(x, y, band(m.rivetLight()));
-        chromePixel(x + 1, y, band(m.rivetMid()));
-        chromePixel(x, y + 1, band(m.rivetMid()));
-        chromePixel(x + 1, y + 1, band(m.rivetDark()));
+        metalPixel(x, y, band(m.rivetLight()));
+        metalPixel(x + 1, y, band(m.rivetMid()));
+        metalPixel(x, y + 1, band(m.rivetMid()));
+        metalPixel(x + 1, y + 1, band(m.rivetDark()));
     }
 
     private void earRow(int x, boolean leftSide, int from, int to, int y, int argb) {
         int a = leftSide ? x + from : x + earWidth - 1 - to;
         int b = leftSide ? x + to : x + earWidth - 1 - from;
-        fillChrome(a, y, b + 1, y + 1, argb);
+        fillMetal(a, y, b + 1, y + 1, argb);
     }
 
     private void earBlock(int x, boolean leftSide, int from, int to, int fromY, int toY, int argb) {
         if (toY <= fromY) return;
         int a = leftSide ? x + from : x + earWidth - 1 - to;
         int b = leftSide ? x + to : x + earWidth - 1 - from;
-        fillChrome(a, fromY, b + 1, toY, argb);
+        fillMetal(a, fromY, b + 1, toY, argb);
     }
 
     private void earColumn(int x, boolean leftSide, int col, int fromY, int toY, int argb) {
         int c = leftSide ? x + col : x + earWidth - 1 - col;
-        fillChrome(c, fromY, c + 1, toY, argb);
+        fillMetal(c, fromY, c + 1, toY, argb);
     }
 }

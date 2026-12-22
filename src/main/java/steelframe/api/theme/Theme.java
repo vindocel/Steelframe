@@ -13,8 +13,10 @@ import steelframe.impl.paint.ColorMath;
  * @param split  a second accent for the right half of every window (its band, right ears and the controls drawn
  *               there), or null; Dimensional Flux uses it while a backup network feeds a device
  * @param metal  the metal of the band and ears
+ * @param fixedMetal whether the band and ears keep the colors of the metal in the dark look instead of darkening with
+ *               the panel; off unless you ask for it ({@link #withFixedMetal})
  */
-public record Theme(boolean dark, Accent accent, @Nullable Accent split, Metal metal) {
+public record Theme(boolean dark, Accent accent, @Nullable Accent split, Metal metal, boolean fixedMetal) {
 
     /** Light look, default accent, steel. */
     public static final Theme LIGHT = new Theme(false, Accent.DEFAULT, null, Metal.STEEL);
@@ -36,14 +38,19 @@ public record Theme(boolean dark, Accent accent, @Nullable Accent split, Metal m
         if (metal == null) metal = Metal.STEEL;
     }
 
+    /** A theme whose band and ears darken with the panel in the dark look. */
+    public Theme(boolean dark, Accent accent, @Nullable Accent split, Metal metal) {
+        this(dark, accent, split, metal, false);
+    }
+
     /** This theme in the light or dark look. */
     public Theme withDark(boolean value) {
-        return new Theme(value, accent, split, metal);
+        return new Theme(value, accent, split, metal, fixedMetal);
     }
 
     /** This theme with another accent. */
     public Theme withAccent(Accent value) {
-        return new Theme(dark, value, split, metal);
+        return new Theme(dark, value, split, metal, fixedMetal);
     }
 
     /** This theme with the accent of {@code rgb} ({@code 0xRRGGBB}, negative for the default). */
@@ -53,12 +60,23 @@ public record Theme(boolean dark, Accent accent, @Nullable Accent split, Metal m
 
     /** This theme with a second accent on the right half of each window, or none with null. */
     public Theme withSplit(@Nullable Accent value) {
-        return new Theme(dark, accent, value, metal);
+        return new Theme(dark, accent, value, metal, fixedMetal);
     }
 
     /** This theme with another metal. */
     public Theme withMetal(Metal value) {
-        return new Theme(dark, accent, split, value);
+        return new Theme(dark, accent, split, value, fixedMetal);
+    }
+
+    /**
+     * This theme with a frame that looks the same in both looks: with true, the metal band around the panel (rivets and
+     * the line next to the panel included) and the side-tab ears of the screen and its windows keep the exact colors of
+     * the {@link Metal} in the dark look, while the panel and everything on it still darken. Use it when the frame has
+     * the color of the block the screen belongs to. {@link Metal#STEEL} still takes the shade of the accent. Off by
+     * default; it changes nothing in the light look or in {@link steelframe.api.style.Styles#PLAIN}.
+     */
+    public Theme withFixedMetal(boolean value) {
+        return new Theme(dark, accent, split, metal, value);
     }
 
     /** A neutral chrome color in this look: unchanged in the light look, darkened in the dark one. */

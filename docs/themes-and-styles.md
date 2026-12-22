@@ -34,6 +34,17 @@ your mod keeps its settings and pass it in the theme.
 `CYAN`, `GREEN`, `YELLOW`, `BLUE`, `SILVER`) lights a switch or a selector cell when the choice means a status
 rather than "selected".
 
+The frame darkens with the panel in the dark look. When it has the color of the block the screen belongs to, keep it
+the same in both looks:
+
+```java
+screen.theme(() -> Theme.LIGHT.withDark(settings.dark()).withMetal(Metal.WARM_WHITE).withFixedMetal(true));
+```
+
+With `withFixedMetal(true)` the band, its rivets, the line next to the panel and the side-tab ears, on the screen and on
+its windows, use the exact tones of the metal; the panel, text, controls and read-outs still darken. `Metal.STEEL` still
+takes the accent shade. It is off by default, changes nothing in the light look, and does not apply to `Styles.PLAIN`.
+
 With the default accent, a metal other than the steel also colors the outline of what is under the mouse or focused, so
 the controls match the frame while buttons keep their slate fill. Choose an accent and the outline takes the accent.
 `Canvas.hoverAt(x)` gives your own painting the same color.

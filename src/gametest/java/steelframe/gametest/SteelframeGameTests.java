@@ -32,6 +32,7 @@ final class SteelframeGameTests {
     private static final Identifier NEUTRAL_IDS = Steelframe.id("neutral_ids");
     private static final Identifier LIBRARY_ICONS = Steelframe.id("library_icons");
     private static final Identifier TAB_SIZES = Steelframe.id("tab_sizes");
+    private static final Identifier THEME_OPTIONS = Steelframe.id("theme_options");
     private static final Identifier STRUCTURE_PREVIEW = Steelframe.id("structure_preview");
 
     private SteelframeGameTests() {
@@ -45,6 +46,7 @@ final class SteelframeGameTests {
             registry.register(NEUTRAL_IDS, SteelframeGameTests::neutralIds);
             registry.register(LIBRARY_ICONS, SteelframeGameTests::libraryIcons);
             registry.register(TAB_SIZES, SteelframeGameTests::tabSizes);
+            registry.register(THEME_OPTIONS, SteelframeGameTests::themeOptions);
             registry.register(STRUCTURE_PREVIEW, SteelframeGameTests::structurePreview);
         });
     }
@@ -63,6 +65,8 @@ final class SteelframeGameTests {
                 ResourceKey.create(Registries.TEST_FUNCTION, LIBRARY_ICONS), data));
         event.registerTest(TAB_SIZES, new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, TAB_SIZES), data));
+        event.registerTest(THEME_OPTIONS, new FunctionGameTestInstance(
+                ResourceKey.create(Registries.TEST_FUNCTION, THEME_OPTIONS), data));
         event.registerTest(STRUCTURE_PREVIEW, new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, STRUCTURE_PREVIEW), data));
     }
@@ -118,6 +122,13 @@ final class SteelframeGameTests {
     /** The standard and compact side-tab sizes, and their shared geometry: 5 px inset, 3 px to the panel. */
     private static void tabSizes(GameTestHelper helper) {
         String problem = TabSizes.problem();
+        helper.assertTrue(problem == null, String.valueOf(problem));
+        helper.succeed();
+    }
+
+    /** The frame that keeps its colors in the dark look: off by default, kept by every copy of a theme. */
+    private static void themeOptions(GameTestHelper helper) {
+        String problem = ThemeOptions.problem();
         helper.assertTrue(problem == null, String.valueOf(problem));
         helper.succeed();
     }
@@ -199,6 +210,13 @@ public final class SteelframeGameTests {
     @GameTest(template = "empty", templateNamespace = Steelframe.MOD_ID)
     public static void tabSizes(GameTestHelper helper) {
         String problem = TabSizes.problem();
+        helper.assertTrue(problem == null, String.valueOf(problem));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = Steelframe.MOD_ID)
+    public static void themeOptions(GameTestHelper helper) {
+        String problem = ThemeOptions.problem();
         helper.assertTrue(problem == null, String.valueOf(problem));
         helper.succeed();
     }

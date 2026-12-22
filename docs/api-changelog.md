@@ -5,6 +5,10 @@ migration note.
 
 ## Unreleased
 
+- `Theme.withFixedMetal(boolean)` and `Theme.fixedMetal()`: in the dark look, the metal band and the side-tab ears of a
+  screen and its windows keep the exact colors of the `Metal` instead of darkening with the panel. Off by default, and
+  nothing changes without it. `Theme` gained a fifth record component; the constructor `new Theme(dark, accent, split,
+  metal)` stays, with the option off. Only code that takes a `Theme` apart with a record pattern has to add it.
 - 3D structures in guides show working machines. `GuideStructure.Builder`: `walls(part, glassPart, glass)`,
   `wallChoice(GuideWalls)`, `shell(parts...)`, `arms(x, y, z, length, state, part)`, `rotor(axis, x, y, z, rpm,
   parts...)` (or a predicate), `liquid(fluid, x0, y0, z0, x1, y1, z1)`, `mark(x, y, z, argb)`, `look(Look)` and
