@@ -41,6 +41,7 @@ public final class ProtectedTextures {
         event.addListener(LISTENER, (ResourceManagerReloadListener) manager -> {
             IconBounds.clear();
             protect();
+            PlainSprite.reload(manager);
         });
         event.addDependency(VanillaClientListeners.TEXTURES, LISTENER);
     }
@@ -49,6 +50,7 @@ public final class ProtectedTextures {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             IconBounds.clear();
             protect();
+            PlainSprite.reload(manager);
         });
     }
     *///?}

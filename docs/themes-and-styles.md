@@ -61,7 +61,7 @@ A style only changes the painting: components, sizes, layout, tabs and windows a
 | Style | Look |
 | --- | --- |
 | `Styles.STEELFRAME` | light panel in a riveted metal band, metal ears, slate controls, sliding switch, navy glass read-outs; drawn through the library's own pipeline, so recoloring mods and resource packs do not reach it |
-| `Styles.PLAIN` | the vanilla container bevel, the game's own button, slider and text field sprites (resource packs restyle them), grey read-out wells; the accent still marks active controls and focus |
+| `Styles.PLAIN` | the vanilla container bevel, the game's own button, slider and text field sprites (resource packs restyle them, recoloring mods do not), grey read-out wells, energy bars and tanks as sunken slots with level marks; the accent still marks active controls and focus |
 
 Set it for a screen (`screen.style(Styles.PLAIN)`) or one component (`.style(...)`).
 
@@ -76,5 +76,6 @@ Set it for a screen (`screen.style(Styles.PLAIN)`) or one component (`.style(...
 ### Your own style
 
 Implement `Style`: `button`, `buttonLabel`, `iconTint`, `focusRing`, `toggle`, `selector`, `slider`, `field`,
-`gauge`, `listRow`, and optionally `panel`, `ear`, `display`, `displayText`, `displayLabel`, `pressOffset`. Sizes come
+`gauge`, `listRow`, and optionally `panel`, `ear`, `display`, `displayText`, `displayLabel`, `pressOffset`,
+`levelGauge`. Sizes come
 from `Metrics`, so screens laid out for one style fit yours.

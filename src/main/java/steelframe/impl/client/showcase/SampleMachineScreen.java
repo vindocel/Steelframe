@@ -203,6 +203,8 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
         return window;
     }
 
+    private static final steelframe.api.style.GaugeContent HEAT = steelframe.api.style.GaugeContent.color(0xFFE0562B);
+
     private Window statistics() {
         return Window.of("sample.statistics", t("tab.statistics"), 150, 140).pinnable().content(p -> {
             p.add(steelframe.api.widget.FluidGauge.of(() -> new net.neoforged.neoforge.fluids.FluidStack(
@@ -218,6 +220,12 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
             c.displayLabel(t("stat.output").getString(), 12, 22, 60);
             c.scrollingText("1,536 FE/t", 76, 22, 62, theme.outputColor() | 0xFF000000);
             c.panelText(t("stat.hint").getString(), 6, 46, theme.textMuted());
+            // a gauge of the mod's own: the look of the screen's style where it has one, the mod's art otherwise
+            if (!c.style().levelGauge(c, 90, 70, 18, 64, progress(), false, HEAT)) {
+                int hot = (int) Math.round(62 * progress());
+                c.glass(90, 70, 18, 64);
+                HEAT.paint(c, 91, 133 - hot, 16, hot);
+            }
             });
         });
     }

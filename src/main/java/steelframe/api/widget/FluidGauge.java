@@ -33,6 +33,9 @@ import steelframe.api.style.Style;
  * (origin: Dimensional Flux Miner {@code FluidGauge} and Bigger Reactors Rework {@code GaugeBar}, by the same author).
  * Its tooltip shows the liquid and the amount, unless the mod gives its own. {@link #draw} paints the same gauge
  * straight on a {@link Canvas}, for drawing outside a widget host (a recipe viewer category).
+ *
+ * <p>In a style with its own level gauge ({@link Style#levelGauge}), such as the plain one, the tank takes that look, at
+ * the same size, with the liquid's own animated texture and color.
  */
 public final class FluidGauge extends Widget<FluidGauge> {
 
@@ -105,12 +108,17 @@ public final class FluidGauge extends Widget<FluidGauge> {
      */
     public static void draw(Canvas c, int x, int y, int width, FluidStack stack, double capacity) {
         int w = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, width));
+        double fraction = stack.isEmpty() || !(capacity > 0) ? 0 : stack.getAmount() / capacity;
+        if (c.style().levelGauge(c, x, y, w, HEIGHT, fraction, false, (canvas, left, top, inner, tall) ->
+                liquid(canvas, left, left + inner, top + tall - (tall + 15) / 16 * 16, top, top + tall, stack, 1))) {
+            return;
+        }
         int chrome = c.theme().chrome(0xFFFFFFFF);
         frameTexture(c, x, y, w, EMPTY, chrome);
         int bottom = HEIGHT - FRAME;
         int top = bottom - filled(stack, capacity);
         if (top < bottom) {
-            liquid(c, x, y, w, top, stack);
+            liquid(c, x + FRAME, x + w - FRAME, y + FRAME, y + top, y + bottom, stack, OPACITY);
             int frameV = (int) ((Util.getMillis() / FRAME_MS) % FRAMES) * HEIGHT;
             int shimmerU = FRAME + (MAX_WIDTH - w) / 2; // keeps the diagonal reflection whole when narrower
             c.texture(SHIMMER, x + FRAME, y + top, w - 2 * FRAME, bottom - top, shimmerU, frameV + top,
@@ -136,34 +144,38 @@ public final class FluidGauge extends Widget<FluidGauge> {
         return (int) Math.max(1, Math.min(INTERIOR, INTERIOR * (double) stack.getAmount() / capacity));
     }
 
-    /** Interior rows {@code top..HEIGHT - FRAME} tiled with the liquid's still sprite, tinted with its color. */
-    private static void liquid(Canvas c, int x, int y, int width, int top, FluidStack stack) {
+    /**
+     * The rows from {@code top} to {@code bottom} tiled with the liquid's still sprite, tinted with its color. The tiles
+     * start at row {@code origin}, at or above {@code top}.
+     */
+    private static void liquid(Canvas c, int left, int right, int origin, int top, int bottom, FluidStack stack,
+                               float opacity) {
         //? if >=26.1 {
         FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
                 .get(stack.getFluid().defaultFluidState());
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int tint = model.fluidTintSource() != null ? model.fluidTintSource().colorAsStack(stack) : 0xFFFFFFFF;
-        int color = ARGB.color(Math.round(ARGB.alpha(tint) * OPACITY), tint);
+        int color = ARGB.color(Math.round(ARGB.alpha(tint) * opacity), tint);
         Identifier atlas = sprite.atlasLocation();
         //?} else {
         /*IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(stack.getFluid());
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(ext.getStillTexture(stack));
         int tint = ext.getTintColor(stack);
-        int color = FastColor.ARGB32.color(Math.round(FastColor.ARGB32.alpha(tint) * OPACITY), tint);
+        int color = FastColor.ARGB32.color(Math.round(FastColor.ARGB32.alpha(tint) * opacity), tint);
         ResourceLocation atlas = InventoryMenu.BLOCK_ATLAS;
         *///?}
         int spriteWidth = sprite.contents().width(), spriteHeight = sprite.contents().height();
         int atlasWidth = Math.round(spriteWidth / (sprite.getU1() - sprite.getU0()));
         int atlasHeight = Math.round(spriteHeight / (sprite.getV1() - sprite.getV0()));
         float spriteU = sprite.getU0() * atlasWidth, spriteV = sprite.getV0() * atlasHeight;
-        for (int tileY = FRAME; tileY < HEIGHT - FRAME; tileY += 16) {
+        for (int tileY = origin; tileY < bottom; tileY += 16) {
             int drawY = Math.max(tileY, top);
-            int drawHeight = Math.min(tileY + 16, HEIGHT - FRAME) - drawY;
+            int drawHeight = Math.min(tileY + 16, bottom) - drawY;
             if (drawHeight <= 0) continue;
-            for (int tileX = FRAME; tileX < width - FRAME; tileX += 16) {
-                int drawWidth = Math.min(16, width - FRAME - tileX);
-                c.texture(atlas, x + tileX, y + drawY, drawWidth, drawHeight,
+            for (int tileX = left; tileX < right; tileX += 16) {
+                int drawWidth = Math.min(16, right - tileX);
+                c.texture(atlas, tileX, drawY, drawWidth, drawHeight,
                         spriteU, spriteV + (drawY - tileY) * spriteHeight / 16.0F,
                         drawWidth * spriteWidth / 16, drawHeight * spriteHeight / 16, atlasWidth, atlasHeight, color);
             }

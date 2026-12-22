@@ -5,6 +5,13 @@ migration note.
 
 ## Unreleased
 
+- Fix: Dark Mode no longer recolors the buttons, switches, selectors, sliders and text fields of `Styles.PLAIN`. The
+  plain style now draws its own copies of the game's control sprites, read from the resource packs, so packs still
+  restyle them. `Canvas.sprite` still draws from the game's GUI atlas, which such mods rewrite. No signature changes.
+- `Style.levelGauge(canvas, x, y, width, height, fraction, horizontal, content)` and `GaugeContent`: the look of a style
+  for energy bars, tanks and a mod's own level gauges. The default paints nothing and returns false, so existing styles
+  and the Steelframe look do not change.
+- Behavior: with `Styles.PLAIN`, `EnergyGauge` and `FluidGauge` are sunken slots with level marks, at the same sizes.
 - `Theme.withFixedMetal(boolean)` and `Theme.fixedMetal()`: in the dark look, the metal band and the side-tab ears of a
   screen and its windows keep the exact colors of the `Metal` instead of darkening with the panel. Off by default, and
   nothing changes without it. `Theme` gained a fifth record component; the constructor `new Theme(dark, accent, split,

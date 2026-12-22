@@ -106,6 +106,26 @@ public interface Style {
     /** A segmented gauge of {@link Metrics#GAUGE_SEGMENTS} segments, filled to {@code fraction} in {@code argb}. */
     void gauge(Canvas c, int x, int y, int width, int height, double fraction, int argb, int idleArgb);
 
+    /**
+     * A level gauge, such as an energy bar or a tank, with its frame inside the rectangle, filled to {@code fraction}
+     * (0 to 1) with {@code content}: from the bottom, or from the left when {@code horizontal}.
+     *
+     * <p>A style without a look of its own for these gauges paints nothing and returns false, and the caller draws its
+     * own art. This is the default, and what the Steelframe style does; {@link Styles#PLAIN} paints the gauge. A mod
+     * with its own gauge art follows the style of the screen with:
+     * <pre>{@code
+     * if (!canvas.style().levelGauge(canvas, x, y, 18, 64, heat, false, GaugeContent.color(0xFFE0562B))) {
+     *     drawHeatArt(canvas, x, y, heat);
+     * }
+     * }</pre>
+     *
+     * @return whether the style painted the gauge
+     */
+    default boolean levelGauge(Canvas c, int x, int y, int width, int height, double fraction, boolean horizontal,
+                               GaugeContent content) {
+        return false;
+    }
+
     /** A row of a list: a wash and outline in {@code argb}; selected rows take the accent outline. */
     void listRow(Canvas c, int x, int y, int width, int height, int argb, WidgetState state);
 }

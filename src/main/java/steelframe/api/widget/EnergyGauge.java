@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 *///?}
 import steelframe.api.Steelframe;
 import steelframe.api.paint.Canvas;
+import steelframe.api.style.GaugeContent;
 import steelframe.api.style.Style;
 
 /**
@@ -22,6 +23,9 @@ import steelframe.api.style.Style;
  * <p>{@link #horizontal(DoubleSupplier)} lays the bar on its side: 14 pixels tall, as long as wanted (the frame's
  * middle and the shimmer repeat, never stretched), filling from the left. {@link #draw} and {@link #drawHorizontal}
  * paint the same bar straight on a {@link Canvas}, for drawing outside a widget host (a recipe viewer category).
+ *
+ * <p>In a style with its own level gauge ({@link Style#levelGauge}), such as the plain one, the bar takes that look, at
+ * the same size, in one energy blue or in the accent.
  */
 public final class EnergyGauge extends Widget<EnergyGauge> {
 
@@ -42,6 +46,8 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
     private static final int TEXTURE_WIDTH = 14, FRAME_HEIGHT = 72, BORDER = 3, FILL_WIDTH = 8, FILL_HEIGHT = 66;
     private static final int FRAMES = 42;
     private static final long FRAME_MS = 100;
+    /** Energy blue of the bar in a style that paints level gauges itself. */
+    private static final int FLAT = 0xFF2FC4E8;
 
     private final DoubleSupplier fraction;
     private boolean accent, horizontal;
@@ -95,6 +101,10 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
         return false;
     }
 
+    private static GaugeContent flat(Canvas c, int x, boolean inAccent) {
+        return GaugeContent.color(inAccent ? c.accentAt(x).hover() : FLAT);
+    }
+
     private static void frameBand(Canvas c, int x, int y, int width, int v, int h, int tint) {
         int middle = width - 2 * BORDER;
         c.texture(EMPTY, x, y, BORDER, h, 0, v, BORDER, h, TEXTURE_WIDTH, FRAME_HEIGHT, tint);
@@ -116,6 +126,7 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
     public static void draw(Canvas c, int x, int y, int width, int height, double fraction, boolean inAccent) {
         int w = Math.max(TEXTURE_WIDTH, width);
         int h = Math.max(2 * BORDER, Math.min(FRAME_HEIGHT, height));
+        if (c.style().levelGauge(c, x, y, w, h, fraction, false, flat(c, x, inAccent))) return;
         int tint = c.theme().chrome(0xFFFFFFFF);
         boolean accent = inAccent;
         frameBand(c, x, y, w, 0, BORDER, tint);
@@ -145,6 +156,7 @@ public final class EnergyGauge extends Widget<EnergyGauge> {
      */
     public static void drawHorizontal(Canvas c, int x, int y, int length, double fraction, boolean inAccent) {
         int len = Math.max(2 * BORDER, length);
+        if (c.style().levelGauge(c, x, y, len, TEXTURE_WIDTH, fraction, true, flat(c, x, inAccent))) return;
         int tint = c.theme().chrome(0xFFFFFFFF);
         int area = len - 2 * BORDER;
         double safe = Double.isNaN(fraction) ? 0 : Math.max(0, Math.min(1, fraction));
