@@ -2,6 +2,7 @@ package steelframe.impl.client.showcase;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,6 +20,7 @@ import steelframe.api.bind.Bind;
 import steelframe.api.icon.Icon;
 import steelframe.api.icon.Icons;
 import steelframe.api.paint.Canvas;
+import steelframe.api.style.GaugeContent;
 import steelframe.api.style.Metrics;
 import steelframe.api.style.Style;
 import steelframe.api.style.Styles;
@@ -28,9 +30,12 @@ import steelframe.api.theme.StatusColor;
 import steelframe.api.theme.Theme;
 import steelframe.api.widget.Button;
 import steelframe.api.widget.Cycle;
+import steelframe.api.widget.EnergyGauge;
 import steelframe.api.widget.Field;
 import steelframe.api.widget.Gauge;
 import steelframe.api.widget.Label;
+import steelframe.api.widget.LevelGauge;
+import steelframe.api.widget.ProgressArrow;
 import steelframe.api.widget.Selector;
 import steelframe.api.widget.Slider;
 import steelframe.api.widget.Toggle;
@@ -40,8 +45,9 @@ import steelframe.impl.client.ClientScreens;
 
 /**
  * The Showcase: in-game samples of every interface element of the library, usable with no other mod installed. Each
- * implementation stage adds its page. Pages: Paint (stage 2: panel, band, ears, glass, text cells, slots, fields) and
- * Widgets (stage 3: every component, live, and every state side by side). The toolbar (itself library widgets)
+ * implementation stage adds its page. Pages: Paint (stage 2: panel, band, ears, glass, text cells, slots, fields),
+ * Widgets (stage 3: every component, live, and every state side by side), Icons, and Gauges (progress arrows, energy
+ * bar and level gauges with every option). The toolbar (itself library widgets)
  * changes the look, the accent, the split accent and the metal of every page.
  */
 public final class ShowcaseScreen extends Screen {
@@ -51,7 +57,7 @@ public final class ShowcaseScreen extends Screen {
             Metal.REDDISH_BROWN, Metal.WARM_WHITE, Metal.MEDIUM_GREY);
     private static final String[] METAL_KEYS = {"steel", "dark_grey", "light_blue_grey", "reddish_brown", "warm_white",
             "medium_grey"};
-    private static final String[] PAGES = {"paint", "widgets", "icons"};
+    private static final String[] PAGES = {"paint", "widgets", "icons", "gauges"};
 
     /** The page settings, kept while the game runs. */
     private static boolean sDark, sFixedMetal;
@@ -135,6 +141,7 @@ public final class ShowcaseScreen extends Screen {
         toolbar();
         if (sPage == 0) paintPageWidgets();
         else if (sPage == 1) widgetsPage();
+        else if (sPage == 3) gaugesPage();
         host.add(Button.text(CommonComponents.GUI_DONE, this::onClose).size(100, 20).at(width / 2 - 50, height - 26));
         host.add(Cycle.of(Bind.of(() -> sFixedMetal ? 1 : 0, v -> sFixedMetal = v == 1), t("frame.darkens"), t("frame.fixed"))
                 .tooltip(t("frame.tip")).size(110, 20).at(width / 2 - 166, height - 26));
@@ -266,6 +273,43 @@ public final class ShowcaseScreen extends Screen {
                 .tooltip(() -> List.of(Component.literal(LEVEL.get() + "%"))).size(PANEL_W - 16, 6).at(x, y));
     }
 
+    /** Progress arrows and level gauges, all following the slider at the top. */
+    private void gaugesPage() {
+        int x = panelX + 8, y = panelY + 6;
+        host.add(Label.of(t("gauges.title")).size(PANEL_W - 16, 9).at(x, y));
+        host.add(Slider.of(LEVEL, 0, 100).tooltip(() -> List.of(Component.literal(LEVEL.get() + "%")))
+                .size(PANEL_W - 16, 12).at(x, y + 13));
+        y += 32;
+        DoubleSupplier level = () -> LEVEL.get() / 100.0;
+        host.add(ProgressArrow.of(() -> 0).at(x, y));
+        host.add(ProgressArrow.of(level).tooltip(t("gauges.arrow")).at(x + 28, y));
+        host.add(ProgressArrow.of(() -> 1).at(x + 56, y));
+        host.add(ProgressArrow.of(level).onClick(() -> LEVEL.set(LEVEL.get() >= 100 ? 0 : Math.min(100, LEVEL.get() + 10)))
+                .tooltip(t("gauges.arrow.click")).at(x + 96, y));
+        host.add(ProgressArrow.of(level).onClick(() -> { }).disabledWhen(() -> true, t("widgets.locked.reason"))
+                .at(x + 124, y));
+        host.add(EnergyGauge.horizontal(level).tooltip(t("gauges.energy")).width(64).at(x + 156, y + 2));
+        y += 26;
+        for (int width : new int[]{LevelGauge.MIN_WIDTH, LevelGauge.MAX_WIDTH}) {
+            for (int i = 0; i < 4; i++) {
+                boolean marks = i % 2 == 0, background = i < 2;
+                host.add(LevelGauge.of(level, ShowcaseScreen::warmth).flat(GaugeContent.color(0xFFE0562B))
+                        .marks(marks).background(background).width(width)
+                        .tooltip(t("gauges.level", width), t(marks ? "gauges.marks.on" : "gauges.marks.off"),
+                                t(background ? "gauges.background.on" : "gauges.background.off")).at(x, y));
+                x += width + 4;
+            }
+        }
+        host.add(Label.of(t("gauges.hint")).size(PANEL_W - 16, 9).at(panelX + 8, y + 72));
+    }
+
+    /** A mod's own content: rows from yellow at the bottom to red at the top. */
+    private static void warmth(Canvas c, int x, int y, int width, int height) {
+        for (int row = 0; row < height; row++) {
+            c.fill(x, y + row, x + width, y + row + 1, 0xFFE05020 + (0x90 * row / height << 8));
+        }
+    }
+
     @Override
     //? if >=26.1 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
@@ -281,7 +325,7 @@ public final class ShowcaseScreen extends Screen {
             paintPage(c, panelX, panelY);
         } else if (sPage == 1) {
             statesStrip(c, panelX, panelY + panelH - 46);
-        } else {
+        } else if (sPage == 2) {
             iconsPage(c, panelX, panelY, mouseX, mouseY);
         }
         host.render(c, mouseX, mouseY);

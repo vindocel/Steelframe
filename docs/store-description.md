@@ -45,8 +45,9 @@ Describe a screen in a few lines, and the library handles drawing, input, layout
   Pinned windows also keep it across restarts. A window can have its own side tabs, buttons in its top bar, a title
   that follows the page, and real inventory slots.
 - **Widgets with every state built in:** buttons, switches, selectors, cycle buttons, sliders, text fields, gauges,
-  energy and liquid gauges, bar charts, paged and scrolling lists, color palettes and a color picker. Each widget has
-  hover, pressed, selected, focused and disabled states, with tooltips and click sounds.
+  energy and liquid gauges, level gauges with a mod's own art, a progress arrow, bar charts, paged and scrolling lists,
+  color palettes and a color picker. Each widget has hover, pressed, selected, focused and disabled states, with
+  tooltips and click sounds.
 - **Looks:** the Steelframe style or a plain, vanilla-like style that follows resource packs. Screens come in light and
   dark looks, and one accent color recolors the whole screen.
 - **126 button icons** in flat pixel art, and support for your own icons.

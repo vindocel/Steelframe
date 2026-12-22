@@ -54,6 +54,7 @@ public final class SteelframeClient {
         *///?}
         Steelframe.protectTextures(steelframe.api.widget.EnergyGauge.TEXTURES);
         Steelframe.protectTextures(steelframe.api.widget.FluidGauge.TEXTURES);
+        Steelframe.protectTextures(steelframe.impl.paint.ArrowArt.TEXTURES);
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ShowcaseScreen(parent));
         //? if >=26.1 {
         modBus.addListener((RegisterRenderPipelinesEvent event) -> SteelframePaint.registerPipelines(event));

@@ -12,6 +12,13 @@ migration note.
   for energy bars, tanks and a mod's own level gauges. The default paints nothing and returns false, so existing styles
   and the Steelframe look do not change.
 - Behavior: with `Styles.PLAIN`, `EnergyGauge` and `FluidGauge` are sunken slots with level marks, at the same sizes.
+- `LevelGauge`: the tank of `FluidGauge` with a `GaugeContent` your mod paints, complete in every style.
+  `LevelGauge.of(fraction, content)` with `flat(content)`, `marks(boolean)` and `background(boolean)`, and the static
+  `LevelGauge.draw(canvas, x, y, width, fraction, content)` and `draw(canvas, x, y, width, fraction, marks, background,
+  content, flat)`.
+- `ProgressArrow`: a 24×18 arrow that fills from the left. `ProgressArrow.of(fraction)` with `onClick(action)`, the
+  static `ProgressArrow.draw(canvas, x, y, fraction)`, `Style.progressArrow(canvas, x, y, fraction, state)` (a default
+  method) and `Metrics.PROGRESS_ARROW_WIDTH` and `PROGRESS_ARROW_HEIGHT`.
 - `Theme.withFixedMetal(boolean)` and `Theme.fixedMetal()`: in the dark look, the metal band and the side-tab ears of a
   screen and its windows keep the exact colors of the `Metal` instead of darkening with the panel. Off by default, and
   nothing changes without it. `Theme` gained a fifth record component; the constructor `new Theme(dark, accent, split,

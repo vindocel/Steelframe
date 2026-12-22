@@ -10,6 +10,7 @@ import steelframe.api.theme.Accent;
 import steelframe.api.theme.StatusColor;
 import steelframe.api.theme.Theme;
 import steelframe.api.widget.WidgetState;
+import steelframe.impl.paint.ArrowArt;
 import steelframe.impl.paint.PlainSprite;
 
 /**
@@ -262,6 +263,14 @@ public final class PlainStyle implements Style {
             else c.fillChrome(left, top + at, left + mark, top + at + 1, WELL_SHADOW);
         }
         return true;
+    }
+
+    /** The game's flat arrow; under the mouse it takes the white edge and the pale yellow of a highlighted button. */
+    @Override
+    public void progressArrow(Canvas c, int x, int y, double fraction, WidgetState state) {
+        int fill = state.showsHover() ? 0xFFFFFFA0 : c.theme().dark() ? c.theme().text() : 0xFFFFFFFF;
+        ArrowArt.draw(c, x, y + pressOffset(state), fraction, tint(c), fill,
+                state.showsHover() || state.showsFocus() ? 0xFFFFFFFF : 0);
     }
 
     @Override

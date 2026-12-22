@@ -5,6 +5,7 @@ import steelframe.api.icon.Icon;
 import steelframe.api.paint.Canvas;
 import steelframe.api.theme.StatusColor;
 import steelframe.api.widget.WidgetState;
+import steelframe.impl.paint.ArrowArt;
 
 /**
  * How the components are painted. Widgets, layout and input are shared; a style only decides the look of each
@@ -124,6 +125,18 @@ public interface Style {
     default boolean levelGauge(Canvas c, int x, int y, int width, int height, double fraction, boolean horizontal,
                                GaugeContent content) {
         return false;
+    }
+
+    /**
+     * The progress arrow, {@link Metrics#PROGRESS_ARROW_WIDTH}×{@link Metrics#PROGRESS_ARROW_HEIGHT} at (x, y), filled
+     * from the left to {@code fraction} (0 to 1; other values count as the nearest, {@code NaN} as 0). {@code state} is
+     * {@link WidgetState#NORMAL} for an arrow that cannot be clicked. By default the Steelframe arrow: the filled part
+     * keeps bright in the dark look, and hover and focus outline the arrow with {@link Canvas#hoverAt}.
+     */
+    default void progressArrow(Canvas c, int x, int y, double fraction, WidgetState state) {
+        ArrowArt.draw(c, x, y + pressOffset(state), fraction, c.theme().chrome(0xFFFFFFFF),
+                c.theme().dark() ? c.theme().text() : 0xFFFFFFFF,
+                state.showsHover() || state.showsFocus() ? c.hoverAt(x) : 0);
     }
 
     /** A row of a list: a wash and outline in {@code argb}; selected rows take the accent outline. */

@@ -57,7 +57,8 @@ public final class FluidGauge extends Widget<FluidGauge> {
     public static final int MAX_WIDTH = 30, MIN_WIDTH = 18;
     /** Height of the gauge. */
     public static final int HEIGHT = 64;
-    private static final int FRAME = 3, INTERIOR = HEIGHT - 2 * FRAME, FRAMES = 42;
+    static final int FRAME = 3;
+    private static final int INTERIOR = HEIGHT - 2 * FRAME, FRAMES = 42;
     private static final long FRAME_MS = 100;
     private static final float OPACITY = 0.8F;
 
@@ -125,6 +126,28 @@ public final class FluidGauge extends Widget<FluidGauge> {
                     w - 2 * FRAME, bottom - top, MAX_WIDTH, HEIGHT * FRAMES, 0xFFFFFFFF);
         }
         frameTexture(c, x, y, w, MARKS, chrome);
+    }
+
+    /**
+     * The tank art for {@link LevelGauge}: the frame with its level marks and nothing behind them, or the empty tank, or
+     * only the frame.
+     */
+    static void tank(Canvas c, int x, int y, int width, boolean background, boolean marks) {
+        int chrome = c.theme().chrome(0xFFFFFFFF);
+        if (marks || background) {
+            frameTexture(c, x, y, width, marks ? MARKS : EMPTY, chrome);
+            return;
+        }
+        int inner = HEIGHT - 2 * FRAME, right = MAX_WIDTH - FRAME;
+        for (int v : new int[]{0, HEIGHT - FRAME}) {
+            int split = width - 2 * FRAME;
+            c.texture(EMPTY, x, y + v, split, FRAME, 0, v, split, FRAME, MAX_WIDTH, HEIGHT, chrome);
+            c.texture(EMPTY, x + split, y + v, width - split, FRAME, split + MAX_WIDTH - width, v, width - split, FRAME,
+                    MAX_WIDTH, HEIGHT, chrome);
+        }
+        c.texture(EMPTY, x, y + FRAME, FRAME, inner, 0, FRAME, FRAME, inner, MAX_WIDTH, HEIGHT, chrome);
+        c.texture(EMPTY, x + width - FRAME, y + FRAME, FRAME, inner, right, FRAME, FRAME, inner, MAX_WIDTH, HEIGHT,
+                chrome);
     }
 
     /** The frame art at this width: the left part and the right part, central columns left out. */

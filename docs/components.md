@@ -40,6 +40,8 @@ A disabled component takes the click and does nothing; its reason shows as the l
 | Gauge | `Gauge.segmented(DoubleSupplier)` | ten segments, the last partial one at half strength; `.color(argb)`, `.idle(argb)` |
 | Energy bar | `EnergyGauge.of(DoubleSupplier)` | the shimmering energy bar of the author's mods; `.inAccent()` fills it in the accent; `EnergyGauge.fraction(stored, capacity)`. `EnergyGauge.horizontal(fraction)` (or `.horizontal()`) lays it on its side: 14 tall, its width the length, filling from the left, the frame and shimmer repeated, never stretched |
 | Liquid gauge | `FluidGauge.of(Supplier<FluidStack>, DoubleSupplier capacity)` | 64 tall, 18 to 30 wide (`.width(w)`); the liquid's own animated texture and color, a shimmering reflection over it, level marks on top; tooltip with the liquid and the amount |
+| Level gauge | `LevelGauge.of(DoubleSupplier, GaugeContent)` | the tank of the liquid gauge (64 tall, 18 to 30 wide) with a content your mod paints; `.marks(false)` hides the level marks, `.background(false)` the dark inside, `.flat(content)` gives another content to the styles that paint level gauges themselves |
+| Progress arrow | `ProgressArrow.of(DoubleSupplier)` | an arrow to the right, 24×18, filling from the left; `.onClick(action)` makes it a control, with hover, press, focus and the click sound, for example to open the recipes |
 | Color palette | `ColorSwatches.of(Bind<Integer>)` | the 16 dye colors, 8 per row, by default (`.colors(rgb...)`, `.names(...)`, `.perRow(n)`); each swatch a sunken slot, the chosen one outlined in white, a hovered one in the accent; a right click picks the color and runs `.onRightClick(rgb -> ...)`, usually to open the picker; arrows move the choice |
 | Color button | `ColorButton.of(IntSupplier, action)` / `ColorPicker.button(panel, key, Bind<Integer>)` | a button holding a sunken sample of a color, 22×22 alone or with `.label(...)` beside the sample; `.selectedWhen(...)` lights it and checks the sample; `ColorPicker.button` opens the picker for the color it shows |
 | Color picker | `ColorPicker.window(key, Bind<Integer>)` | a window: the color code in a `#` field with Copy and a preview, hue, saturation and brightness tracks painted with the colors they reach, Cancel and Apply; it edits a draft and writes the color only on Apply. Open it with `panel.open(...)` |
@@ -47,13 +49,37 @@ A disabled component takes the click and does nothing; its reason shows as the l
 | Paged list | `PagedList.of(Supplier<List<T>>, rowHeight)` | rows with a wash and outline in their color (`.rowColor`), `.selected(...)`, `.onClick(...)`, `.rowTooltip(...)`, `.rows(painter)`; page bar, wheel, Page Up/Down |
 | Scrolling list | `ScrollingList.of(Supplier<List<T>>, rowHeight)` | continuously scrolls rows with the wheel or draggable scrollbar; same row painter, selection, click and tooltip options as `PagedList`; Up/Down, Page Up/Down and Home/End when focused |
 
-Both gauges can also be painted straight on a `Canvas`, without a widget host, for example in a recipe viewer
+The energy bar and the liquid gauge can also be painted straight on a `Canvas`, without a widget host, for example in a recipe viewer
 category: `EnergyGauge.draw(canvas, x, y, width, height, fraction, inAccent)`,
 `EnergyGauge.drawHorizontal(canvas, x, y, length, fraction, inAccent)` and
 `FluidGauge.draw(canvas, x, y, width, fluidStack, capacity)`.
 
-With `Styles.PLAIN` both gauges become sunken slots with level marks, at the same sizes. A gauge your mod draws itself
-can follow the style too: ask the style first, and draw your art when it has no look of its own.
+With `Styles.PLAIN` both gauges become sunken slots with level marks, at the same sizes.
+
+For heat, fuel or any other level of your mod, `LevelGauge` draws the whole gauge in every style; you only paint what
+fills it. `GaugeContent` paints the whole interior as if the gauge were full (one color, a gradient, your own texture),
+and only the filled part shows. Follow the size it receives: at a width of 18 the interior is 12×58 in the Steelframe
+tank and 16×62 in the plain style.
+
+```java
+panel.add(LevelGauge.of(menu::heat, this::paintHeat)       // your animated art in the Steelframe tank
+        .flat(GaugeContent.color(0xFFE0562B))              // one color in the plain style
+        .marks(false), 90, 20);
+
+// the same on a canvas: x, y, width, fraction, marks, background, content, flat content (or null)
+LevelGauge.draw(canvas, 90, 20, 18, heat, false, true, this::paintHeat, GaugeContent.color(0xFFE0562B));
+```
+
+`marks` and `background` belong to the Steelframe tank; the plain style always draws its slot and its marks.
+
+The progress arrow works the same way, with `ProgressArrow.draw(canvas, x, y, fraction)` for recipe viewer categories:
+
+```java
+panel.add(ProgressArrow.of(menu::progress).onClick(this::openRecipes).tooltip(RECIPES), 80, 30);
+```
+
+A gauge of another size or with a frame of its own can follow the style too: ask the style first, and draw your art when
+it has no look of its own.
 
 ```java
 panel.paint(c -> {
@@ -63,8 +89,7 @@ panel.paint(c -> {
 });
 ```
 
-`GaugeContent` paints the whole interior as if the gauge were full (one color, a liquid, your own texture), and the
-style shows only the filled part. Pass `true` for `horizontal` to fill from the left.
+Pass `true` for `horizontal` to fill from the left.
 
 The color pieces work alone or together: a palette of the colors the mod chooses, a color button that opens the
 picker for any color, or both:

@@ -33,9 +33,9 @@ The library is in **beta**.
 - **Recipe viewers:** JEI and REI move their lists clear of tabs and windows, also while a window is dragged. EMI does
   the same on 1.21.1.
 - **Widgets** with every state built in (hover, pressed, selected, focused, disabled with a reason): text and icon
-  buttons, switches, selectors, cycle buttons, sliders, text fields, segmented gauges, energy and liquid gauges, bar
-  charts, paged and scrolling lists, labels that scroll when they do not fit, color palettes, color buttons and a
-  color picker.
+  buttons, switches, selectors, cycle buttons, sliders, text fields, segmented gauges, energy and liquid gauges, level
+  gauges your mod fills with its own art, a progress arrow, bar charts, paged and scrolling lists, labels that scroll
+  when they do not fit, color palettes, color buttons and a color picker.
 - **Looks:** the Steelframe style and a plain style that follows resource packs. Light and dark looks, one accent
   color that recolors the whole screen, a split accent, and metals for the frame. Steelframe screens draw through the
   library's own shaders, so dark-mode and recoloring mods leave them alone.

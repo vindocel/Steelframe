@@ -38,6 +38,8 @@ public final class Metrics {
     public static final int GAUGE_SEGMENTS = 10;
     /** Height of a slider knob. */
     public static final int SLIDER_HEIGHT = 12;
+    /** Size of the progress arrow. */
+    public static final int PROGRESS_ARROW_WIDTH = 24, PROGRESS_ARROW_HEIGHT = 18;
     /** Height of a text field. */
     public static final int FIELD_HEIGHT = 14;
 
