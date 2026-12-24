@@ -49,7 +49,7 @@ Describe a screen in a few lines, and the library handles drawing, input, layout
   color palettes and a color picker. Each widget has hover, pressed, selected, focused and disabled states, with
   tooltips and click sounds.
 - **Looks:** the Steelframe style or a plain, vanilla-like style that follows resource packs. Screens come in light and
-  dark looks, and one accent color recolors the whole screen.
+  dark looks, one accent color recolors the whole screen, and a metal frame can keep its color in the dark look.
 - **126 button icons** in flat pixel art, and support for your own icons.
 - **Configuration screens** built from your config specs, with validation, previews and read-only options.
 - **Guide books** with a 3D book and page-turn animations, crafting and cooking cards, expandable notes, item flow
