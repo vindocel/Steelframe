@@ -131,7 +131,9 @@ public final class Field extends Widget<Field> {
         box.setTextColorUneditable(style.displayLabel(c));
         if (focused && !state.disabled()) {
             c.clip(textX, y + 1, inner, height - 2,
-                    //? if >=26.1 {
+                    //? if >=26.4 {
+                    /*() -> box.extractWidgetRenderState(c.graphics()));
+                    *///?} else if >=26.1 {
                     () -> box.extractWidgetRenderState(c.graphics(), mouseX, mouseY, 0));
                     //?} else {
                     /*() -> box.draw(c.graphics(), mouseX, mouseY));

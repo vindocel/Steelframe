@@ -61,15 +61,22 @@ public final class ConfigWidgets {
         }
 
         @Override
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*protected void extractContents(GuiGraphicsExtractor g) {
+        *///?} else if >=26.1 {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         //?} else {
         /*protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         *///?}
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             SteelframePaint.fill(g, x, y, x + w, y + h, 0xFF000000);
+            //? if >=26.4 {
+            /*SteelframePaint.fill(g, x + 1, y + 1, x + w - 1, y + h - 1, !active ? 0x88303030
+                    : selected.getAsBoolean() ? 0xE02A2A32 : (isHovered() || isFocused()) ? 0xD038383E : 0xB0202026);
+            *///?} else {
             SteelframePaint.fill(g, x + 1, y + 1, x + w - 1, y + h - 1, !active ? 0x88303030
                     : selected.getAsBoolean() ? 0xE02A2A32 : isHoveredOrFocused() ? 0xD038383E : 0xB0202026);
+            //?}
             if (selected.getAsBoolean()) SteelframePaint.fill(g, x + 1, y + h - 1, x + w - 1, y + h, accent);
             var font = Minecraft.getInstance().font;
             if (icon != null) {
@@ -97,7 +104,9 @@ public final class ConfigWidgets {
         }
 
         @Override
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*protected void extractContents(GuiGraphicsExtractor g) {
+        *///?} else if >=26.1 {
         protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         //?} else {
         /*protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -115,8 +124,13 @@ public final class ConfigWidgets {
             SteelframePaint.fill(g, x, y, x + 28, y + 14, 0xFF000000);
             SteelframePaint.fill(g, x + 1, y + 1, x + 27, y + 13, !active ? 0xFF3A3A3A : current ? 0xFF3FA34D : 0xFF5A5A5A);
             int knob = x + 1 + Math.round(16 * position);
+            //? if >=26.4 {
+            /*SteelframePaint.fill(g, knob, y + 2, knob + 10, y + 12,
+                    !active ? 0xFF8A8A8A : (isHovered() || isFocused()) ? 0xFFFFFFFF : 0xFFE6E6E6);
+            *///?} else {
             SteelframePaint.fill(g, knob, y + 2, knob + 10, y + 12,
                     !active ? 0xFF8A8A8A : isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFE6E6E6);
+            //?}
         }
 
         @Override

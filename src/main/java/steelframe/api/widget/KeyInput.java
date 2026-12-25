@@ -61,7 +61,11 @@ public final class KeyInput {
     }
 
     private static KeyEvent event(int key, int scanCode, int modifiers) {
+        //? if >=26.4 {
+        /*return new KeyEvent(key, scanCode, modifiers, false);
+        *///?} else {
         return new KeyEvent(key, scanCode, modifiers);
+        //?}
     }
     //?} else {
     /*public static boolean shiftDown(int modifiers) {

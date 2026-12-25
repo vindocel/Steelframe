@@ -144,13 +144,17 @@ public class GuideScreen extends Screen implements GuideContext {
         super.added();
         // called before init(): the screen's own minecraft field is not set yet
         var sounds = net.minecraft.client.Minecraft.getInstance().getSoundManager();
+        //? if >=26.4 {
+        /*sounds.play(SimpleSoundInstance.forUI(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOOK_PUT), 1.1F, 0.9F));
+        *///?} else {
         sounds.play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PUT, 1.1F, 0.9F));
+        //?}
         sounds.play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.9F, 0.7F));
     }
 
     @Override
     protected void init() {
-        bookW = Mth.clamp(Math.min(width - 24, Math.round((height - 24) * BOOK_RATIO)), MIN_BOOK_W, MAX_BOOK_W);
+        bookW = Math.clamp(Math.min(width - 24, Math.round((height - 24) * BOOK_RATIO)), MIN_BOOK_W, MAX_BOOK_W);
         bookH = Math.round(bookW / BOOK_RATIO);
         pageW = (bookW - 2 * COVER - SPINE) / 2;
         pageH = bookH - 2 * COVER;
@@ -159,7 +163,7 @@ public class GuideScreen extends Screen implements GuideContext {
         bookX = (width - bookW) / 2;
         bookY = (height - bookH) / 2;
         book = GuideLayout.build(this, guide, contentW, contentH);
-        spread = Mth.clamp(LAST_SPREAD.getOrDefault(guide.id(), 0), 0, book.spreads() - 1);
+        spread = Math.clamp(LAST_SPREAD.getOrDefault(guide.id(), 0), 0, book.spreads() - 1);
         turnFrom = -1;
     }
 
@@ -197,7 +201,7 @@ public class GuideScreen extends Screen implements GuideContext {
 
     @Override
     public void turnTo(int target) {
-        target = Mth.clamp(target, 0, book.spreads() - 1);
+        target = Math.clamp(target, 0, book.spreads() - 1);
         if (target == spread || turning()) {
             return;
         }
@@ -206,17 +210,29 @@ public class GuideScreen extends Screen implements GuideContext {
         turnStart = Util.getMillis();
         spread = target;
         LAST_SPREAD.put(guide.id(), target);
+        //? if >=26.4 {
+        /*minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
+        *///?} else {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+        //?}
         // the book in the player's hand turns a leaf as well
         BookAnimation.pageTurned(turnTo > turnFrom);
     }
 
     // ---- rendering
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
+        super.extractRenderState(g);
+    *///?} else if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
+    //?}
+    //? if >=26.1 {
         hoveredStack = ItemStack.EMPTY;
         hoveredText = List.of();
         hoveredReference = null;
@@ -530,7 +546,7 @@ public class GuideScreen extends Screen implements GuideContext {
         if (x + w + 4 > width) {
             x = Math.max(4, mouseX - 12 - w);
         }
-        int y = Mth.clamp(mouseY - 12, 4, height - h - 4);
+        int y = Math.clamp(mouseY - 12, 4, height - h - 4);
         g.nextStratum();
         g.pose().pushMatrix();
         TooltipRenderUtil.extractTooltipBackground(g, x, y, w, h, null);
@@ -601,7 +617,7 @@ public class GuideScreen extends Screen implements GuideContext {
         if (x + w + 4 > width) {
             x = Math.max(4, mouseX - 12 - w);
         }
-        int y = Mth.clamp(mouseY - 12, 4, height - h - 4);
+        int y = Math.clamp(mouseY - 12, 4, height - h - 4);
         var pose = g.pose();
         pose.pushPose();
         TooltipRenderUtil.renderTooltipBackground(g, x, y, w, h, 400);
@@ -641,7 +657,11 @@ public class GuideScreen extends Screen implements GuideContext {
 
     @Override
     public void playClick() {
+        //? if >=26.4 {
+        /*minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        *///?} else {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        //?}
     }
 
     // ---- input

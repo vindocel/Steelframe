@@ -370,7 +370,28 @@ public final class ConfigScreen extends Screen {
 
     // ---- drawing ---------------------------------------------------------------------------------------------------
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+        if (rebuild) {
+            rebuild = false;
+            rebuildWidgets();
+        }
+        updateControls();
+        for (Row row : rows) {
+            if (mouseX >= 6 && mouseX < panelX - 6 && mouseY >= row.y && mouseY < row.y + ROW
+                    || row.control.isFocused() || row.reset.isFocused()) {
+                inspected = row.option.key;
+            }
+        }
+        super.extractRenderState(g);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g) {
+        super.extractBackground(g);
+    *///?} else if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         if (rebuild) {

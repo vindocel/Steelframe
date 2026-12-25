@@ -49,7 +49,11 @@ public final class ExampleMachineBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof ExampleMachineBlockEntity machine) {
+            //? if >=26.4 {
+            /*serverPlayer.openMenu(machine);
+            *///?} else {
             serverPlayer.openMenu(machine, pos);
+            //?}
         }
         return InteractionResult.SUCCESS;
     }

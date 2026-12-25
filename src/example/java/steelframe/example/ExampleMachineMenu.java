@@ -61,7 +61,11 @@ public final class ExampleMachineMenu extends AbstractContainerMenu {
         }
         *///?}
         // a real slot the screen shows in its Upgrade window (the window moves it; the server keeps it as any slot)
+        //? if >=26.4 {
+        /*upgradeSlot = addSlot(new Slot(upgrade, 0, 0, 0, Slot.Section.INPUT) {
+        *///?} else {
         upgradeSlot = addSlot(new Slot(upgrade, 0, 0, 0) {
+        //?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(Items.REDSTONE);

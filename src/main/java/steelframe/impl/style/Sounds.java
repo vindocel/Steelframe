@@ -11,6 +11,10 @@ public final class Sounds {
     }
 
     public static void click() {
+        //? if >=26.4 {
+        /*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        *///?} else {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        //?}
     }
 }

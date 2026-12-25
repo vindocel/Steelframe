@@ -26,7 +26,7 @@ world. Install it when a mod you play requires it.
 ## For players
 
 - Install the JAR for your exact Minecraft version on **both the client and the server**.
-- Supports **Minecraft 1.21.1** (Java 21) and **Minecraft 26.1.2 and 26.3** (Java 25), on NeoForge.
+- Supports **Minecraft 1.21.1** (Java 21) and **Minecraft 26.1.2, 26.3 and 26.4.1** (Java 25), on NeoForge.
 - Mods built on it get screens with side tabs, windows you can drag and pin, and JEI and REI lists that move out of
   the way of those windows. On 1.21.1, EMI does the same.
 - Their screens keep their intended look with dark-mode and recoloring mods installed.

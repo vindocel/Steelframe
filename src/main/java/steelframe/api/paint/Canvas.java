@@ -1,6 +1,14 @@
 package steelframe.api.paint;
 
-//? if >=26.1 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
+*///?} else if >=26.1 {
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -284,7 +292,23 @@ public final class Canvas {
      * @param textureHeight height of the texture file
      * @param argb    tint
      */
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*public void texture(Identifier texture, int x, int y, int width, int height, int textureWidth, int textureHeight,
+                        int argb) {
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, width, height, textureWidth, textureHeight,
+                textureWidth, textureHeight, argb);
+    }
+
+    public void texture(Identifier texture, int x, int y, int width, int height, float u, float v, int regionWidth,
+                        int regionHeight, int textureWidth, int textureHeight, int argb) {
+        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight,
+                textureWidth, textureHeight, argb);
+    }
+
+    public void sprite(Identifier sprite, int x, int y, int width, int height, int argb) {
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, width, height, argb);
+    }
+    *///?} else if >=26.1 {
     public void texture(Identifier texture, int x, int y, int width, int height, int textureWidth, int textureHeight,
                         int argb) {
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height, textureWidth, textureHeight,

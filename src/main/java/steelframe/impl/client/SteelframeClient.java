@@ -64,12 +64,25 @@ public final class SteelframeClient {
                 (ScreenEvent.Render.Pre event) -> DarkModeGuard.beforeScreen(event.getScreen()));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ScreenEvent.Render.Post event) -> DarkModeGuard.afterScreen());
         // guide books: the book model in the hand, its opening, and the recipes the guides show
+        //? if >=26.4 {
+        /*var specialRenderers = net.neoforged.neoforge.registries.DeferredRegister.create(
+                net.minecraft.client.core.registries.ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, Steelframe.MOD_ID);
+        specialRenderers.register(steelframe.impl.guide.BookRenderer.ID.getPath(),
+                () -> steelframe.impl.guide.BookRenderer.Unbaked.MAP_CODEC);
+        specialRenderers.register(modBus);
+        var particleProviders = net.neoforged.neoforge.client.registries.DependentDeferredRegister
+                .createParticleProviders(Steelframe.MOD_ID);
+        particleProviders.registerSpriteRegistration(
+                steelframe.impl.material.MaterialContent.TINTED_REVERSE_PORTAL, TintedPortalParticle::new);
+        particleProviders.register(modBus);
+        *///?} else {
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) ->
                 event.register(steelframe.impl.guide.BookRenderer.ID, steelframe.impl.guide.BookRenderer.Unbaked.MAP_CODEC));
-        modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterStandalone event) ->
-                steelframe.impl.guide.BookRenderer.registerModels(event));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) ->
                 event.registerSpriteSet(steelframe.impl.material.MaterialContent.TINTED_REVERSE_PORTAL.get(), TintedPortalParticle::new));
+        //?}
+        modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterStandalone event) ->
+                steelframe.impl.guide.BookRenderer.registerModels(event));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent event) ->
                 event.register(steelframe.impl.guide.StructureRenderer.State.class, steelframe.impl.guide.StructureRenderer::new));
         steelframe.api.guide.GuideBookItem.setOpener(steelframe.api.guide.Guides::open);

@@ -1,9 +1,9 @@
 # Versions
 
-Steelframe Lib is built for Minecraft **1.21.1** (NeoForge 21.1.264), **26.1.2** (NeoForge 26.1.2.126), and **26.3**
-(NeoForge 26.3.0.115), one jar per version (`steelframe-<minecraft>-<version>.jar`).
+Steelframe Lib is built for Minecraft **1.21.1** (NeoForge 21.1.264), **26.1.2** (NeoForge 26.1.2.126), **26.3**
+(NeoForge 26.3.0.115), and **26.4.1** (NeoForge 26.4.1.5-beta), one jar per version (`steelframe-<minecraft>-<version>.jar`).
 
-1.21.1 targets **Java 21**, while 26.1.2 and 26.3 target **Java 25**. For the first beta, use the JAR for your exact
+1.21.1 targets **Java 21**, while 26.1.2, 26.3, and 26.4.1 target **Java 25**. For the first beta, use the JAR for your exact
 Minecraft version.
 
 | Minecraft | Java | Distribution JAR | Published version number |
@@ -11,25 +11,27 @@ Minecraft version.
 | 1.21.1 | 21 | `steelframe-1.21.1-0.1.0-beta.1.jar` | `v0.1.0-beta.1+1.21.1` |
 | 26.1.2 | 25 | `steelframe-26.1.2-0.1.0-beta.1.jar` | `v0.1.0-beta.1+26.1.2` |
 | 26.3 | 25 | `steelframe-26.3-0.1.0-beta.1.jar` | `v0.1.0-beta.1+26.3` |
+| 26.4.1 | 25 | `steelframe-26.4.1-0.1.0-alpha.1.jar` | `v0.1.0-alpha.1+26.4.1` |
 
-| Area | 1.21.1 | 26.1.2 | 26.3 |
-| --- | --- | --- | --- |
-| Game identifiers & graphics (internal) | `ResourceLocation` and `GuiGraphics` | `Identifier` and `GuiGraphicsExtractor` | `Identifier` and `GuiGraphicsExtractor` |
-| Opening screens | `Minecraft.setScreen` | `Minecraft.setScreen` | `Minecraft.gui.setScreen` (use `ClientScreens` inside the library) |
-| Game input events (internal) | primitive values | `MouseButtonEvent`, `KeyEvent`, `CharacterEvent` | `MouseButtonEvent`, `KeyEvent`, `CharacterEvent` |
-| Paint rendering | Dedicated GLSL 150 `ShaderInstance`s (`RegisterShadersEvent`) | `com.mojang.blaze3d.pipeline` (`RenderPipeline`) | `com.mojang.renderpearl.api.pipeline`; shaders declare inputs and outputs by location |
-| Recipe viewers | JEI, REI, EMI | JEI, REI | JEI, REI |
-| Guide book item model | `models/item/*.json` (`neoforge:separate_transforms` + `minecraft:builtin/entity`) | `items/*.json` (`minecraft:special` `steelframe:guide_book`) | `items/*.json` (`minecraft:special` `steelframe:guide_book`) |
-| Key codes | GLFW (Escape 256, Tab 258) | GLFW (Escape 256, Tab 258) | SDL (Escape 41, Tab 43) |
-| Mouse button codes | GLFW | GLFW | SDL |
-| Text field filter | `EditBox.setFilter` exists | `EditBox.setFilter` exists | it does not; the library filters in `insertText` |
+| Area | 1.21.1 | 26.1.2 | 26.3 | 26.4.1 |
+| --- | --- | --- | --- | --- |
+| Game identifiers & graphics (internal) | `ResourceLocation` and `GuiGraphics` | `Identifier` and `GuiGraphicsExtractor` | `Identifier` and `GuiGraphicsExtractor` | `Identifier` and `GuiGraphicsExtractor` |
+| Opening screens | `Minecraft.setScreen` | `Minecraft.setScreen` | `Minecraft.gui.setScreen` (use `ClientScreens` inside the library) | `Minecraft.gui.setScreen` (use `ClientScreens` inside the library) |
+| Game input events (internal) | primitive values | `MouseButtonEvent`, `KeyEvent`, `CharacterEvent` | `MouseButtonEvent`, `KeyEvent`, `CharacterEvent` | `MouseButtonEvent`, `KeyEvent` (with `repeat`), `CharacterEvent` |
+| Paint rendering | Dedicated GLSL 150 `ShaderInstance`s (`RegisterShadersEvent`) | `com.mojang.blaze3d.pipeline` (`RenderPipeline`) | `com.mojang.renderpearl.api.pipeline`; shaders declare inputs and outputs by location | `com.mojang.blaze3d.pipeline.RenderPipeline` wrapped in `GuiPipeline`, registered via `registerStaticPipeline(..., RenderPassLayouts.COLOR_ONLY)` |
+| Dynamic/protected textures | `DynamicTexture` | `DynamicTexture` | `DynamicTexture` | `TextureManager.registerProvider` + `TextureResources.from2dImage` |
+| Recipe viewers | JEI, REI, EMI | JEI, REI | JEI, REI | JEI, REI |
+| Guide book item model | `models/item/*.json` (`neoforge:separate_transforms` + `minecraft:builtin/entity`) | `items/*.json` (`minecraft:special` `steelframe:guide_book`) | `items/*.json` (`minecraft:special` `steelframe:guide_book`) | `items/*.json` (`minecraft:special` `steelframe:guide_book`) |
+| Key codes | GLFW (Escape 256, Tab 258) | GLFW (Escape 256, Tab 258) | SDL (Escape 41, Tab 43) | SDL (Escape 41, Tab 43) |
+| Mouse button codes | GLFW | GLFW | SDL | SDL |
+| Text field filter | `EditBox.setFilter` exists | `EditBox.setFilter` exists | it does not; the library filters in `insertText` | it does not; the library filters in `insertText` |
 
 Use `InputConstants.KEY_*` and `InputConstants.MOUSE_BUTTON_*` to route input. Each target compiles the constants
 for its own Minecraft version, so the same source picks the right code everywhere.
 
 ## Write once for every version
 
-The public API (`steelframe.api`) has the same signatures on 1.21.1, 26.1.2 and 26.3. The differences in the table
+The public API (`steelframe.api`) has the same signatures on 1.21.1, 26.1.2, 26.3 and 26.4.1. The differences in the table
 above stay inside the library, so a screen, guide, configuration screen, viewport or component written against the
 API compiles unchanged on every target, without Stonecutter comments or `#if` blocks:
 

@@ -75,7 +75,16 @@ public abstract class SteelframeScreen extends Screen implements SteelframeAreas
         return host.extraAreas();
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+        host.updateWindows();
+        super.extractRenderState(g);
+        host.renderPanel(g, font);
+        host.renderContent(g, font, mouseX, mouseY);
+    }
+    *///?} else if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         host.updateWindows();
@@ -84,6 +93,8 @@ public abstract class SteelframeScreen extends Screen implements SteelframeAreas
         host.renderPanel(g, font);
         host.renderContent(g, font, mouseX, mouseY);
     }
+    //?}
+    //? if >=26.1 {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

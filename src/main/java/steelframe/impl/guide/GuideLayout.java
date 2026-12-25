@@ -2,7 +2,9 @@ package steelframe.impl.guide;
 
 import java.util.ArrayList;
 import java.util.List;
-//? if >=26.1 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 //?} else {

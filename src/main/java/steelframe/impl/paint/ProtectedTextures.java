@@ -5,14 +5,26 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import java.nio.file.Path;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.resources.VanillaClientListeners;
+*///?} else if >=26.1 {
 import net.minecraft.client.renderer.texture.DynamicTexture;
-//? if >=26.1 {
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.resources.VanillaClientListeners;
 //?} else {
-/*import net.minecraft.resources.ResourceLocation;
+/*import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 *///?}
@@ -70,7 +82,9 @@ public final class ProtectedTextures {
                     continue;
                 }
                 NativeImage image = NativeImage.read(in);
-                //? if >=26.1 {
+                //? if >=26.4 {
+                /*registerImage(manager, id, image);
+                *///?} else if >=26.1 {
                 manager.register(id, new DynamicTexture(id::toString, image));
                 //?} else {
                 /*manager.register(id, new DynamicTexture(image));
@@ -80,6 +94,47 @@ public final class ProtectedTextures {
             }
         }
     }
+
+    //? if >=26.4 {
+    /*static void registerImage(TextureManager manager, Identifier id, NativeImage image) {
+        int[] pixels = image.getPixelsABGR();
+        int width = image.getWidth();
+        int height = image.getHeight();
+        image.close();
+        manager.registerProvider(id, new TextureProvider<TextureContents, TextureResources>() {
+            @Override
+            public TextureContents prepareState(ResourceManager resourceManager, Identifier identifier) {
+                NativeImage copy = new NativeImage(width, height, false);
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        copy.setPixelABGR(x, y, pixels[y * width + x]);
+                    }
+                }
+                return new TextureContents(copy, null);
+            }
+
+            @Override
+            public TextureContents missingState() {
+                return TextureContents.createMissing();
+            }
+
+            @Override
+            public TextureResources createTexture(TextureContents state, Identifier identifier) {
+                return TextureResources.from2dImage(identifier::toString, state.image());
+            }
+
+            @Override
+            public void dumpContents(Identifier identifier, Path outputDirectory, TextureResources texture) {
+                texture.dumpContents(identifier, outputDirectory);
+            }
+
+            @Override
+            public void releaseTexture(TextureResources texture) {
+                texture.close();
+            }
+        });
+    }
+    *///?}
 
     /**
      * The file from the jars of the mods: the mods share one class loader, and asset paths are not Java packages, so

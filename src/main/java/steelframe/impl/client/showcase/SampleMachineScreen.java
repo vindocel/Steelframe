@@ -377,7 +377,9 @@ public final class SampleMachineScreen extends SteelframeContainerScreen<SampleM
     }
 
     @Override
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*protected void slotClicked(net.minecraft.client.gui.components.inventory.@Nullable SlotWidget slot, int slotId, int buttonNum, ContainerInput input) {
+    *///?} else if >=26.1 {
     protected void slotClicked(@Nullable Slot slot, int slotId, int buttonNum, ContainerInput input) {
     //?} else {
     /*protected void slotClicked(@Nullable Slot slot, int slotId, int buttonNum, ClickType input) {

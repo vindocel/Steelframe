@@ -82,7 +82,14 @@ public final class ConfigListScreen extends Screen {
     }
 
     @Override
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*public void extractRenderState(GuiGraphicsExtractor g) {
+        if (rebuild) {
+            rebuild = false;
+            rebuildWidgets();
+        }
+        super.extractRenderState(g);
+    *///?} else if >=26.1 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         if (rebuild) {
             rebuild = false;

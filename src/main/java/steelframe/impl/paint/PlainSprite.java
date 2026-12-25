@@ -3,7 +3,9 @@ package steelframe.impl.paint;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
@@ -86,12 +88,15 @@ public enum PlainSprite {
         if (animation != null) {
             image = firstFrame(image, animation.calculateFrameSize(image.getWidth(), image.getHeight()));
         }
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*ProtectedTextures.registerImage(Minecraft.getInstance().getTextureManager(), texture, image);
+        *///?} else if >=26.1 {
         DynamicTexture copy = new DynamicTexture(texture::toString, image);
+        Minecraft.getInstance().getTextureManager().register(texture, copy);
         //?} else {
         /*DynamicTexture copy = new DynamicTexture(image);
-        *///?}
         Minecraft.getInstance().getTextureManager().register(texture, copy);
+        *///?}
         scaling = read;
     }
 

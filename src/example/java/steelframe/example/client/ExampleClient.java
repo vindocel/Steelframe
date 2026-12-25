@@ -7,7 +7,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+*///?} else {
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+//?}
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import steelframe.api.config.ConfigScreen;
 import steelframe.example.ExampleConfig;
@@ -22,8 +26,14 @@ public final class ExampleClient {
     private static final String EXACT = "machine.exactLimit";
 
     public ExampleClient(IEventBus modBus, ModContainer container) {
+        //? if >=26.4 {
+        /*var menus = DependentDeferredRegister.createMenuScreens(SteelframeExample.MOD_ID);
+        menus.registerScreen(SteelframeExample.MACHINE_MENU, ExampleMachineScreen::new);
+        menus.register(modBus);
+        *///?} else {
         modBus.addListener((RegisterMenuScreensEvent event) ->
                 event.register(SteelframeExample.MACHINE_MENU.get(), ExampleMachineScreen::new));
+        //?}
         // the guide opened by the example guide book
         steelframe.api.guide.Guides.model(ExampleGuide.FORMED);
         steelframe.api.guide.Guides.register(ExampleGuide.create());

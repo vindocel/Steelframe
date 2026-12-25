@@ -334,7 +334,7 @@ public final class StructureViewer {
                 view.panY += (float) dragY;
             } else if (pressed == null || moved > CLICK) {
                 view.yaw = (float) ((view.yaw + dragX * 1.5) % 360.0);
-                view.pitch = Mth.clamp((float) (view.pitch + dragY * 1.2), -10.0F, 85.0F);
+                view.pitch = Math.clamp((float) (view.pitch + dragY * 1.2), -10.0F, 85.0F);
             }
             return true;
         }
@@ -354,7 +354,7 @@ public final class StructureViewer {
         public boolean scroll(GuideContext guide, double mouseX, double mouseY, int x, int y, int width, double amount) {
             if (mouseY >= y + viewHeight(guide, width)) return false;
             View view = view(structure);
-            view.zoom = Mth.clamp((float) (view.zoom * Math.pow(1.2, amount)), MIN_ZOOM, MAX_ZOOM);
+            view.zoom = Math.clamp((float) (view.zoom * Math.pow(1.2, amount)), MIN_ZOOM, MAX_ZOOM);
             // zoomed out again, the structure is back in the middle
             if (view.zoom <= 1) view.panX = view.panY = 0;
             return true;

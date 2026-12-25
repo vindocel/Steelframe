@@ -311,7 +311,11 @@ public final class ShowcaseScreen extends Screen {
     }
 
     @Override
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(), mouseY = g.mouseY();
+        super.extractRenderState(g);
+    *///?} else if >=26.1 {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     //?} else {

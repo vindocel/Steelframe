@@ -3,7 +3,19 @@ package steelframe.impl.paint;
 //? if >=26.1 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-//? if >=26.3 {
+//? if >=26.4 {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import java.util.Optional;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+*///?} else if >=26.3 {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 *///?} else {
@@ -20,7 +32,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+//? if <26.4 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.client.renderer.state.gui.ColoredRectangleRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.network.chat.Component;
@@ -65,7 +79,34 @@ import steelframe.api.Steelframe;
 public final class SteelframePaint {
 
     //? if >=26.1 {
-    //? if >=26.3 {
+    //? if >=26.4 {
+    /*private static final RenderPipeline FILL_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(Steelframe.id("pipeline/steelframe_fill"))
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withVertexShader(Steelframe.id("core/separate/steelframe_fill"))
+            .withFragmentShader(Steelframe.id("core/separate/steelframe_fill"))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .build();
+
+    private static final RenderPipeline TEXT_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(Steelframe.id("pipeline/steelframe_text"))
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withVertexShader(Steelframe.id("core/separate/steelframe_text"))
+            .withFragmentShader(Steelframe.id("core/separate/steelframe_text"))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+            .build();
+
+    public static final GuiPipeline FILL = GuiPipeline.of(() -> FILL_PIPELINE);
+    public static final GuiPipeline TEXT = GuiPipeline.of(() -> TEXT_PIPELINE);
+    *///?} else if >=26.3 {
     /*// The game's own GUI pipelines with the Steelframe shaders, which declare their inputs and outputs by location
     // as the game's 26.3 shaders do.
     /^* Plain colored rectangles. ^/
@@ -106,8 +147,13 @@ public final class SteelframePaint {
     }
 
     public static void registerPipelines(RegisterRenderPipelinesEvent event) {
+        //? if >=26.4 {
+        /*event.registerStaticPipeline(FILL_PIPELINE, RenderPassLayouts.COLOR_ONLY);
+        event.registerStaticPipeline(TEXT_PIPELINE, RenderPassLayouts.COLOR_ONLY);
+        *///?} else {
         event.registerPipeline(FILL);
         event.registerPipeline(TEXT);
+        //?}
     }
 
     /** A filled rectangle from (x0, y0) to (x1, y1) in any corner order. */
@@ -183,6 +229,27 @@ public final class SteelframePaint {
             renderable.render(new Matrix4f().mul(pose), consumer, 15728880, true);
         }
 
+        //? if >=26.4 {
+        /*@Override
+        public GuiPipeline pipeline() {
+            GuiPipeline own = renderable.guiPipeline();
+            if (own == GuiPipeline.TEXT) {
+                return TEXT;
+            }
+            return own == GuiPipeline.DEFAULT ? FILL : own;
+        }
+
+        @Override
+        public TextureSetup textureSetup() {
+            GuiPipeline own = renderable.guiPipeline();
+            if (own == GuiPipeline.DEFAULT) {
+                return TextureSetup.noTexture();
+            }
+            var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+            return own == GuiPipeline.TEXT ? TextureSetup.singleTexture(renderable.textureView(), sampler)
+                    : TextureSetup.singleTextureWithLightmap(renderable.textureView(), sampler);
+        }
+        *///?} else {
         @Override
         public RenderPipeline pipeline() {
             RenderPipeline own = renderable.guiPipeline();
@@ -202,6 +269,7 @@ public final class SteelframePaint {
             return own == RenderPipelines.GUI_TEXT ? TextureSetup.singleTexture(renderable.textureView(), sampler)
                     : TextureSetup.singleTextureWithLightmap(renderable.textureView(), sampler);
         }
+        //?}
     }
     //?} else {
     /*private static @Nullable ShaderInstance sFillShader;

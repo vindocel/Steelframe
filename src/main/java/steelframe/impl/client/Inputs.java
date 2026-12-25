@@ -62,7 +62,11 @@ public final class Inputs {
 
     /** A key event from its neutral parts. */
     public static KeyEvent key(int key, int scanCode, int modifiers) {
+        //? if >=26.4 {
+        /*return new KeyEvent(key, scanCode, modifiers, false);
+        *///?} else {
         return new KeyEvent(key, scanCode, modifiers);
+        //?}
     }
 
     /** The second code of a key event: the scan code on 26.1, the platform key code on 26.3. */

@@ -5,7 +5,7 @@
 
 # Steelframe Lib
 
-A UI library for NeoForge mods on **Minecraft 1.21.1, 26.1.2, and 26.3**. Describe a screen, and the library handles
+A UI library for NeoForge mods on **Minecraft 1.21.1, 26.1.2, 26.3, and 26.4.1**. Describe a screen, and the library handles
 drawing, input, layout, sounds and localization: side tabs, floating windows, ready-made widgets, configuration screens
 and in-game guide books, in the Steelframe style or a plain, vanilla-like style.
 
@@ -19,6 +19,7 @@ The library is in **beta**.
 | 1.21.1 | 21.1.264 or later | 21 |
 | 26.1.2 | 26.1.2.126 or later | 25 |
 | 26.3 | 26.3.0.115 or later | 25 |
+| 26.4.1 | 26.4.1.5-beta or later | 25 |
 
 ## What it gives a mod
 
@@ -46,7 +47,7 @@ The library is in **beta**.
   item flow diagrams and a 3D structure viewer. A mod supplies only its content, colors and optionally its own cover
   texture.
 - **One API for every version:** ids are `"namespace:path"` strings, drawing goes through `Canvas`, and input arrives as
-  plain values, so the same code compiles for 1.21.1, 26.1.2 and 26.3.
+  plain values, so the same code compiles for 1.21.1, 26.1.2, 26.3 and 26.4.1.
 
 ## Build with Steelframe Lib
 

@@ -115,7 +115,37 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
         return host.extraAreas();
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        host.updateWindows();
+        // slots under a window do not react to the mouse (isHovering); the carried item and tooltips come after the windows
+        super.extractRenderState(g);
+    }
+
+    @Override
+    public void extractContents(GuiGraphicsExtractor g) {
+        super.extractContents(g);
+        host.renderContent(g, font, g.mouseX(), g.mouseY());
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g) {
+        super.extractBackground(g);
+        host.renderPanel(g, font);
+        paintWells(Canvas.of(g, font, spec.theme.get()).withStyle(spec.style));
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return !host.onChrome(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY);
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor g) {
+        // the library writes the title; the mod draws anything else in its home content
+    }
+    *///?} else if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         host.updateWindows();
@@ -145,6 +175,8 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         // the library writes the title; the mod draws anything else in its home content
     }
+    //?}
+    //? if >=26.1 {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

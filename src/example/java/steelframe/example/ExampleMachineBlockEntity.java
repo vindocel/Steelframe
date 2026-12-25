@@ -136,4 +136,11 @@ public final class ExampleMachineBlockEntity extends BlockEntity implements Menu
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
         return new ExampleMachineMenu(containerId, inventory, this);
     }
+
+    //? if >=26.4 {
+    /*@Override
+    public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+    *///?}
 }

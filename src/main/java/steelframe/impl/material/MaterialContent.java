@@ -4,16 +4,30 @@ import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-//? if >=26.1 {
+//? if >=26.4 {
+/*import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+*///?} else if >=26.1 {
 import net.minecraft.resources.Identifier;
-//?} else {
-/*import net.minecraft.resources.ResourceLocation;
-*///?}
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+*///?}
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -37,7 +51,12 @@ public final class MaterialContent {
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, Steelframe.MOD_ID);
 
     public static final DeferredItem<Item> SHARD = ITEMS.registerSimpleItem("dimensional_flux_shard");
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*public static final DeferredBlock<Block> SHARD_ORE = BLOCKS.registerBlock("dimensional_flux_shard_ore", FluxOreBlock::new,
+            () -> ore(MapColor.STONE, 3.0F, BlockSoundSets.STONE));
+    public static final DeferredBlock<Block> DEEPSLATE_SHARD_ORE = BLOCKS.registerBlock("deepslate_dimensional_flux_shard_ore",
+            FluxOreBlock::new, () -> ore(MapColor.DEEPSLATE, 4.5F, BlockSoundSets.DEEPSLATE));
+    *///?} else if >=26.1 {
     public static final DeferredBlock<Block> SHARD_ORE = BLOCKS.registerBlock("dimensional_flux_shard_ore", FluxOreBlock::new,
             () -> ore(MapColor.STONE, 3.0F, SoundType.STONE));
     public static final DeferredBlock<Block> DEEPSLATE_SHARD_ORE = BLOCKS.registerBlock("deepslate_dimensional_flux_shard_ore",
@@ -69,7 +88,11 @@ public final class MaterialContent {
     private MaterialContent() {
     }
 
+    //? if >=26.4 {
+    /*private static BlockBehaviour.Properties ore(MapColor color, float hardness, ResourceKey<BlockSoundSet> sound) {
+    *///?} else {
     private static BlockBehaviour.Properties ore(MapColor color, float hardness, SoundType sound) {
+    //?}
         return BlockBehaviour.Properties.of().mapColor(color).strength(hardness, 3.0F).sound(sound).requiresCorrectToolForDrops()
                 // the crystals light up while the ore is touched, like redstone ore
                 .lightLevel(state -> state.getValue(FluxOreBlock.LIT) ? FluxOreBlock.LIGHT : 0)

@@ -4,7 +4,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
 //? if >=26.1 {
 import net.minecraft.resources.Identifier;
 //?} else {
@@ -64,7 +66,11 @@ public final class GlassCache {
             NativeImage image = new NativeImage(width, height, false);
             paint(image, width, height, top, bottom, rim);
             id = steelframe.api.Steelframe.id("glass/" + (sNext++));
+            //? if >=26.4 {
+            /*ProtectedTextures.registerImage(Minecraft.getInstance().getTextureManager(), id, image);
+            *///?} else {
             Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+            //?}
             TEXTURES.put(key, id);
             return id;
         } catch (RuntimeException failed) {
