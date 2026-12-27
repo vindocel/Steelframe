@@ -117,9 +117,44 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
 
     //? if >=26.4 {
     /*@Override
+    protected void updateSlotWidgets() {
+        List<net.minecraft.client.gui.components.inventory.SlotWidget> widgets = new java.util.ArrayList<>();
+        var tooltips = net.minecraft.client.gui.components.inventory.SlotWidget.defaultTooltip(this.minecraft);
+        for (Slot slot : this.menu.slots) {
+            widgets.add(new WindowSlotWidget(slot, tooltips));
+        }
+        this.setSlotWidgets(widgets);
+    }
+
+    private final class WindowSlotWidget extends net.minecraft.client.gui.components.inventory.SlotWidget {
+        WindowSlotWidget(Slot slot, TooltipProvider tooltips) {
+            super(slot, SteelframeContainerScreen.this.minecraft, SteelframeContainerScreen.this.imageWidth,
+                    SteelframeContainerScreen.this.leftPos, SteelframeContainerScreen.this.topPos, tooltips);
+        }
+
+        @Override
+        public void updateX(int leftPos) {
+            this.setPosition(this.slot().x + leftPos - 1, this.slot().y + topPos - 1);
+        }
+
+        @Override
+        protected boolean areCoordinatesInRectangle(double mx, double my) {
+            return super.areCoordinatesInRectangle(mx, my) && host.slotReachable(this.slot().x, this.slot().y, mx, my);
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            // Window slots are drawn in their window's own layer by SlotPaint; keep only their tooltip/hit widget here.
+            if (host.isWindowSlot(this.slot())) return;
+            super.extractWidgetRenderState(graphics);
+        }
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         host.updateWindows();
-        // slots under a window do not react to the mouse (isHovering); the carried item and tooltips come after the windows
+        this.updateScreenPositions();
+        // slots under a window do not react to the mouse (WindowSlotWidget); the carried item and tooltips come after the windows
         super.extractRenderState(g);
     }
 
@@ -180,17 +215,29 @@ public abstract class SteelframeContainerScreen<M extends AbstractContainerMenu>
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        return host.mouseClicked(event, doubleClick) || super.mouseClicked(event, doubleClick);
+        boolean handled = host.mouseClicked(event, doubleClick);
+        //? if >=26.4 {
+        /*if (handled) this.updateScreenPositions();
+        *///?}
+        return handled || super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        return host.mouseReleased(event) || super.mouseReleased(event);
+        boolean handled = host.mouseReleased(event);
+        //? if >=26.4 {
+        /*if (handled) this.updateScreenPositions();
+        *///?}
+        return handled || super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        return host.mouseDragged(event, dx, dy) || super.mouseDragged(event, dx, dy);
+        boolean handled = host.mouseDragged(event, dx, dy);
+        //? if >=26.4 {
+        /*if (handled) this.updateScreenPositions();
+        *///?}
+        return handled || super.mouseDragged(event, dx, dy);
     }
 
     @Override

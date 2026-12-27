@@ -104,8 +104,23 @@ public final class SteelframePaint {
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
             .build();
 
+    private static final RenderPipeline TEXT_GRAYSCALE_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(Steelframe.id("pipeline/steelframe_text_grayscale"))
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withVertexShader(Steelframe.id("core/separate/steelframe_text"))
+            .withFragmentShader(Steelframe.id("core/separate/steelframe_text"))
+            .withShaderDefine("IS_GRAYSCALE")
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+            .build();
+
     public static final GuiPipeline FILL = GuiPipeline.of(() -> FILL_PIPELINE);
     public static final GuiPipeline TEXT = GuiPipeline.of(() -> TEXT_PIPELINE);
+    public static final GuiPipeline TEXT_GRAYSCALE = GuiPipeline.of(() -> TEXT_GRAYSCALE_PIPELINE);
     *///?} else if >=26.3 {
     /*// The game's own GUI pipelines with the Steelframe shaders, which declare their inputs and outputs by location
     // as the game's 26.3 shaders do.
@@ -150,6 +165,7 @@ public final class SteelframePaint {
         //? if >=26.4 {
         /*event.registerStaticPipeline(FILL_PIPELINE, RenderPassLayouts.COLOR_ONLY);
         event.registerStaticPipeline(TEXT_PIPELINE, RenderPassLayouts.COLOR_ONLY);
+        event.registerStaticPipeline(TEXT_GRAYSCALE_PIPELINE, RenderPassLayouts.COLOR_ONLY);
         *///?} else {
         event.registerPipeline(FILL);
         event.registerPipeline(TEXT);
@@ -236,6 +252,9 @@ public final class SteelframePaint {
             if (own == GuiPipeline.TEXT) {
                 return TEXT;
             }
+            if (own == GuiPipeline.TEXT_GRAYSCALE) {
+                return TEXT_GRAYSCALE;
+            }
             return own == GuiPipeline.DEFAULT ? FILL : own;
         }
 
@@ -246,7 +265,8 @@ public final class SteelframePaint {
                 return TextureSetup.noTexture();
             }
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-            return own == GuiPipeline.TEXT ? TextureSetup.singleTexture(renderable.textureView(), sampler)
+            return own == GuiPipeline.TEXT || own == GuiPipeline.TEXT_GRAYSCALE
+                    ? TextureSetup.singleTexture(renderable.textureView(), sampler)
                     : TextureSetup.singleTextureWithLightmap(renderable.textureView(), sampler);
         }
         *///?} else {

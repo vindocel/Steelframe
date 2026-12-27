@@ -19,7 +19,7 @@ The library is in **beta**.
 | 1.21.1 | 21.1.264 or later | 21 |
 | 26.1.2 | 26.1.2.126 or later | 25 |
 | 26.3 | 26.3.0.115 or later | 25 |
-| 26.4.1 | 26.4.1.5-beta or later | 25 |
+| 26.4.1 | 26.4.1.7-beta or later | 25 |
 
 ## What it gives a mod
 

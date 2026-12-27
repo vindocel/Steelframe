@@ -1,7 +1,7 @@
 # Versions
 
 Steelframe Lib is built for Minecraft **1.21.1** (NeoForge 21.1.264), **26.1.2** (NeoForge 26.1.2.126), **26.3**
-(NeoForge 26.3.0.115), and **26.4.1** (NeoForge 26.4.1.5-beta), one jar per version (`steelframe-<minecraft>-<version>.jar`).
+(NeoForge 26.3.0.115), and **26.4.1** (NeoForge 26.4.1.7-beta), one jar per version (`steelframe-<minecraft>-<version>.jar`).
 
 1.21.1 targets **Java 21**, while 26.1.2, 26.3, and 26.4.1 target **Java 25**. For the first beta, use the JAR for your exact
 Minecraft version.
@@ -11,7 +11,7 @@ Minecraft version.
 | 1.21.1 | 21 | `steelframe-1.21.1-0.1.0-beta.1.jar` | `v0.1.0-beta.1+1.21.1` |
 | 26.1.2 | 25 | `steelframe-26.1.2-0.1.0-beta.1.jar` | `v0.1.0-beta.1+26.1.2` |
 | 26.3 | 25 | `steelframe-26.3-0.1.0-beta.1.jar` | `v0.1.0-beta.1+26.3` |
-| 26.4.1 | 25 | `steelframe-26.4.1-0.1.0-alpha.1.jar` | `v0.1.0-alpha.1+26.4.1` |
+| 26.4.1 | 25 | `steelframe-26.4.1-0.1.0-beta.8.jar` | `v0.1.0-beta.8+26.4.1` |
 
 | Area | 1.21.1 | 26.1.2 | 26.3 | 26.4.1 |
 | --- | --- | --- | --- | --- |

@@ -80,7 +80,11 @@ public abstract class SteelframeScreen extends Screen implements SteelframeAreas
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mouseX = g.mouseX(), mouseY = g.mouseY();
         host.updateWindows();
-        super.extractRenderState(g);
+        if (host.covered(mouseX, mouseY)) {
+            g.extractWithoutMouse(() -> super.extractRenderState(g));
+        } else {
+            super.extractRenderState(g);
+        }
         host.renderPanel(g, font);
         host.renderContent(g, font, mouseX, mouseY);
     }
