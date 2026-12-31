@@ -51,6 +51,28 @@ The library is in **beta**.
 
 ## Build with Steelframe Lib
 
+Mod developers can get the library from the Modrinth Maven, with no login. Add this to your `build.gradle.kts`:
+
+```kotlin
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeGroup("maven.modrinth") }
+    }
+}
+
+dependencies {
+    // v<Steelframe version>+<Minecraft version>
+    implementation("maven.modrinth:XFvjc8tt:v0.1.0-beta.8+26.1.2")
+}
+```
+
+The version is `v`, the Steelframe version, `+`, and the Minecraft version. To target another Minecraft version, change
+the part after `+` to `1.21.1`, `26.3` or `26.4.1`. Minecraft 1.21.1 uses Java 21; the others use Java 25.
+See [getting started](docs/getting-started.md) for the full setup.
+
+Then describe your screen:
+
 ```java
 public final class MachineScreen extends SteelframeContainerScreen<MachineMenu> {
 

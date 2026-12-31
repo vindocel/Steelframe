@@ -6,8 +6,8 @@ Steelframe Lib is a separate required dependency. Declare it in NeoForge metadat
 each store where you distribute your mod. The library registers shared blocks and items, so installations need
 the matching JAR on both client and server.
 
-For development, use Modrinth Maven once the beta is published. Replace `<project-id-or-slug>` with the exact
-project ID or slug from the published page, and select the version number for your Minecraft target.
+For development, get the library from the Modrinth Maven, with no login. `XFvjc8tt` is the project ID of Steelframe
+Lib on Modrinth.
 
 ```kotlin
 repositories {
@@ -18,15 +18,28 @@ repositories {
 }
 
 dependencies {
-    implementation("maven.modrinth:<project-id-or-slug>:v0.1.0-beta.1+26.1.2")
-    // For Minecraft 26.3, use v0.1.0-beta.1+26.3 instead.
+    // v<Steelframe version>+<Minecraft version>
+    implementation("maven.modrinth:XFvjc8tt:v0.1.0-beta.8+26.1.2")
 }
 ```
 
-To test a local beta build on 26.1.2 before it is available on Maven,
-run `./gradlew :26.1.2:build "-Prelease_version=0.1.0-beta.1"`. Copy the distribution JAR into your development
-JAR directory and use `implementation(files("libs/steelframe-26.1.2-0.1.0-beta.1.jar"))`.
-Use `:26.3:build` and the corresponding JAR for 26.3.
+The version number is `v<Steelframe version>+<Minecraft version>`. Use the one for your Minecraft target:
+
+| Minecraft | Java | Dependency |
+| --- | --- | --- |
+| 1.21.1 | 21 | `maven.modrinth:XFvjc8tt:v0.1.0-beta.8+1.21.1` |
+| 26.1.2 | 25 | `maven.modrinth:XFvjc8tt:v0.1.0-beta.8+26.1.2` |
+| 26.3 | 25 | `maven.modrinth:XFvjc8tt:v0.1.0-beta.8+26.3` |
+| 26.4.1 | 25 | `maven.modrinth:XFvjc8tt:v0.1.0-beta.8+26.4.1` |
+
+The [Maven metadata](https://api.modrinth.com/maven/maven/modrinth/XFvjc8tt/maven-metadata.xml) lists every published
+version.
+
+To test a local build instead, for example on 26.1.2, run
+`./gradlew :26.1.2:build "-Prelease_version=0.1.0-beta.8"` in the Steelframe repository. Copy
+`versions/26.1.2/build/libs/steelframe-26.1.2-0.1.0-beta.8.jar` into the `libs` folder of your mod and use
+`implementation(files("libs/steelframe-26.1.2-0.1.0-beta.8.jar"))`. For another target, replace `26.1.2` with its
+Minecraft version in the command and in the JAR name.
 
 Declare the dependency in your `neoforge.mods.toml`:
 
@@ -34,12 +47,12 @@ Declare the dependency in your `neoforge.mods.toml`:
 [[dependencies.yourmodid]]
 modId = "steelframe"
 type = "required"
-versionRange = "[0.1.0-beta.1]"
+versionRange = "[0.1.0-beta.8]"
 ordering = "NONE"
 side = "BOTH"
 ```
 
-During beta, pin the version you tested. The JAR metadata uses `0.1.0-beta.1`. The published Maven version
+During beta, pin the version you tested. The JAR metadata uses `0.1.0-beta.8`. The published Maven version
 adds `v` and the Minecraft suffix.
 
 ## Register your mod (optional)
